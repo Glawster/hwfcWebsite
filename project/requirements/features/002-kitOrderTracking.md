@@ -2,48 +2,58 @@
 
 ## Status
 
-ToDo
+InProgress
 
 ## Outcome
 
-As a `kit administrator`, I need to track each accepted kit order through payment, supplier fulfilment, receipt and handover so that no member order is lost or left in an unclear state.
+As a `kit administrator`, I need to see every kit order received, track each one through payment, supplier fulfilment, receipt and handover, and view the emails sent to the member and kit manager, so that no member order is lost or left in an unclear state and questions about what was sent can be answered.
 
 ## Context
 
-REQ-001 captures member kit ordering. Once an order has been accepted, the club also needs an internal workflow for following that order through to completion.
+REQ-001 captures member kit ordering and emails the kit manager and member. Once an order has been accepted, the club also needs an internal workflow for following that order through to completion, delivered in the [REQ-006](006-adminPage.md) administration area.
 
-Further detail will be added before implementation.
+Before this requirement, the email text was generated at send time and not kept, so the club could only see what was sent by searching an inbox.
 
 ## Scope
 
-- Track whether payment has been received.
-- Track whether the order has been placed with the supplier.
-- Track whether the goods have been received from the supplier.
-- Track whether the goods have been delivered to, collected by, or otherwise passed on to the member.
-- Provide an administrator-facing way to view and update order progress; an admin portal is the current likely approach.
-- Retain the existing order reference as the link between the member order and its internal tracking record.
+- List every received kit order on a Kit Orders admin page with its reference, member name, received date and time, batch, item count, total, current status, the date it reached that status and the kit-manager and member email states.
+- Default the list to open orders (not `Complete` or `Cancelled`) and allow filtering by status or showing all orders.
+- Provide an order detail page with Order Details, Status and Emails tabs.
+- Track status using the REQ-001 lifecycle with an added supplier-receipt step: `Payment Pending`, `Paid`, `Ordered`, `Goods Received`, `Ready For Collection` (collection orders) or `Dispatched` (delivery orders), `Complete`, or `Cancelled`.
+- Record each status change with the date it happened, an optional note, when it was recorded and who recorded it. Allow a note to be added without changing status. Allow any valid status to be chosen so mistakes can be corrected by a further entry; never edit or delete history.
+- Store an exact copy of every notification attempt (recipient, address, subject, headers, body, time and accepted/failed result) in the order record at send time, including failed attempts and retries.
+- For orders accepted before copies were stored, show a reconstruction from the order record that is clearly identified as not the exact text sent.
+- Keep tracking state in the existing private order record so the order reference remains the link and no duplicate store exists ([ADR-002](../../adr/002-kitOrderTrackingInOrderRecords.md)).
 
 ## Out of scope
 
-- Final workflow states and transition rules, pending further requirements.
-- Authentication and administrator roles, pending further requirements.
-- Supplier integration or automated payment reconciliation, pending further requirements.
+- Emailing the member when status changes.
+- Production authentication and administrator roles; these remain REQ-003. The pages use the REQ-006 development/staging access gate until then.
+- Supplier integration or automated payment reconciliation.
+- Editing order contents, resending emails from the browser or deleting orders.
 
 ## Acceptance criteria
 
-1. Given an accepted kit order, when an administrator views it, then its payment, supplier-order, goods-received and member-handover state can be determined.
-2. Given an accepted kit order, when its fulfilment progresses, then an authorised administrator can record the corresponding status changes.
-3. Given a tracked order, when it is viewed later, then the current state remains associated with the original kit order reference.
+1. Given received kit orders, when an administrator opens Kit Orders, then each open order is listed with its received date, current status, the date of that status and both email states, and orders can be filtered by status or shown in full.
+2. Given an accepted kit order, when an administrator views it, then its payment, supplier-order, goods-received and member-handover state can be determined from its current status and status history.
+3. Given an accepted kit order, when its fulfilment progresses, then an administrator can record the new status with a date and optional note, and the history shows it newest first with when and by whom it was recorded.
+4. Given an invalid change (unknown status, a hand-over step for the other fulfilment method, a future date, a date before the order was received, an unchanged status with no note, an over-long note or an invalid CSRF token), when it is submitted, then it is refused and the order record is unchanged.
+5. Given a newly accepted order, when its notifications are attempted, then the order record keeps exact copies of the kit-manager and member emails, including failed attempts and later retries, and the Emails tab displays them.
+6. Given an order accepted before email copies were stored, when its Emails tab is opened, then a reconstruction is shown with a notice that it may differ from what was sent.
+7. Given a tracked order, when it is viewed later, then the current state remains associated with the original kit order reference.
 
 ## Dependencies and decisions
 
 - Depends on REQ-001 Member kit ordering.
-- Detailed workflow and administration design to follow before implementation.
+- Delivered within REQ-006 Administration page; production access depends on REQ-003 Admin authentication.
+- [ADR-002: Kit order tracking in the private order records](../../adr/002-kitOrderTrackingInOrderRecords.md).
 
 ## Verification
 
-- To be defined when the workflow and administrator interface are specified.
+- `tests/test_kitAdminHttp.py` places real orders through `/kit/` and covers the list and filters, exact email copies against the captured mail, status history, notes without status change, refused changes, delivery-only statuses, failed and retried email copies, reconstructed emails for older orders, unknown references and the admin access gate.
+- Staging retest following [kit order tracking operations](../../../documentation/kitOrderOperations.md#kit-order-tracking).
 
 ## Change history
 
+- 2026-12-07: refined for implementation — added the Kit Orders admin list, detail tabs, status workflow with dated history, stored email copies and reconstruction for older orders; set to InProgress.
 - 2026-10-08: created from initial requirement to track supplier placement, money received, goods received and member handover; detailed design to follow.

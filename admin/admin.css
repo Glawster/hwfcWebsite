@@ -522,3 +522,28 @@
         grid-template-columns: 1fr;
     }
 }
+
+.adminKitFilter {
+    margin: 1rem 0 0;
+    max-width: 480px;
+}
+
+.adminKitNote {
+    overflow-wrap: anywhere;
+    max-width: 28rem;
+}
+
+.adminKitEmail h2 .adminStatus {
+    margin-left: .5rem;
+    vertical-align: middle;
+}
+
+.adminKitEmailBody {
+    margin: 1rem 0 0;
+    padding: 1rem;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+}

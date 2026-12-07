@@ -38,7 +38,28 @@ If the process dies after mail-service acceptance but before saving notification
 
 Protect and back up the private directory with access restricted to authorised club administrators. Agree an operational retention/deletion period with the club; the application does not introduce automatic deletion. Personal data and bank configuration must not enter Git, public backup files or public URLs. Monitor pending/failed records, including records created immediately before a process failure.
 
-The business lifecycle supports Submitted → Payment Pending → Paid → Ordered → Ready for Collection / Dispatched → Complete, or Cancelled. Submitted is represented by the acceptance timestamp; records initially carry Payment Pending. Later status/payment matching and supplier tracking are handled manually by the kit manager outside the member-facing site. There is no admin dashboard or automated payment verification.
+Records initially carry `Payment Pending`; later progress is recorded in the admin area described below. There is no automated payment verification or member status portal.
+
+## Kit order tracking
+
+Implements [REQ-002](../project/requirements/features/002-kitOrderTracking.md) in the private administration area; see [ADR-002](../project/adr/002-kitOrderTrackingInOrderRecords.md) for why tracking lives in the order records.
+
+- **Kit Orders** (`/admin/kitOrders.php`, linked from the dashboard Admin Tools) lists orders newest first with received time, batch, items, total, status, the date of that status and the kit-manager and member email states. It shows open orders by default; use **Show** to pick a single status or all orders. *Email Problems* counts orders with an email not yet accepted by the mail service.
+- **Order Details** shows the member, order, delivery address and items.
+- **Status** records progress: Payment Pending → Paid → Ordered → Goods Received → Ready For Collection (collection orders) or Dispatched (delivery orders) → Complete, or Cancelled. Enter the date it happened (today or earlier, not before the order was received) and an optional note such as the amount matched, the supplier order number or who collected. Keep the current status and enter a note to record an update without a change. Entries cannot be edited or removed; correct a mistake by recording the right status with a note. Changing status does not email the member.
+- **Emails** shows an exact copy of every attempt to email the kit manager and the member, newest first, including failed attempts and retries. "Sent" means the mail service accepted the message, not that it reached the inbox. Orders received before copies were stored show a reconstruction from the order record and current configuration, marked as such; its bank details may differ from what was sent.
+
+Each order record holds `status`, an append-only `statusHistory` and an append-only `emails` list alongside the REQ-001 fields. Admin updates and notification retries share the per-order lock. Because records now hold copies of the bank-transfer instructions sent, keep the private storage protections and backups described above.
+
+### Kit order tracking retest
+
+1. Place a test order on `/kit/` for collection and another for delivery.
+2. Open Kit Orders: both appear under Open Orders with Payment Pending and both emails Sent.
+3. On the collection order record Paid with a note, then Ordered, Goods Received, Ready For Collection and Complete; check history order, dates and notes, and that Complete removes it from Open Orders but not from All Orders.
+4. On the delivery order check Dispatched is offered instead of Ready For Collection.
+5. Try a future date and an unchanged status without a note; each shows an error and changes nothing.
+6. Compare the Emails tab with the messages received in the kit-manager and member inboxes.
+7. Check the pages on a phone-sized screen.
 
 ## Local verification
 

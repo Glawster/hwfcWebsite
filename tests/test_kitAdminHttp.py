@@ -1,0 +1,272 @@
+"""REQ-002 kit order tracking through the real PHP admin pages and kit order form.
+Run: HWFC_TEST_PHP=php python3 tests/test_kitAdminHttp.py
+
+The PHP server uses a temporary webroot of symlinks to this checkout plus its own
+protected config/ directory, so the production config-path rules apply unchanged.
+Mail is captured by tests/mailSink.py; no network email is sent.
+"""
+import http.cookiejar
+import html as htmllib
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+PHP = os.environ.get('HWFC_TEST_PHP', 'php')
+SINK = f'sendmail_path=/usr/bin/python3 {ROOT / "tests/mailSink.py"}'
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class KitAdminHttpTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory(prefix='hwfc-kit-admin-')
+        base = Path(cls.temp.name)
+        cls.private = base / 'private'
+        cls.orders = cls.private / 'orders'
+        cls.orders.mkdir(parents=True, mode=0o700)
+        cls.webroot = base / 'webroot'
+        cls.webroot.mkdir()
+        for entry in ROOT.iterdir():
+            if entry.name not in ('config', '.git'):
+                (cls.webroot / entry.name).symlink_to(entry)
+        (cls.webroot / 'config').mkdir()
+        (cls.webroot / 'config/.htaccess').write_text('Require all denied\n')
+        config = json.loads((ROOT / 'kit/config.example.json').read_text())
+        config['storageDir'] = str(cls.orders)
+        now = datetime.now(timezone.utc)
+        config['window']['opens'] = (now - timedelta(days=1)).isoformat(timespec='seconds')
+        config['window']['closes'] = (now + timedelta(days=1)).isoformat(timespec='seconds')
+        cls.config_path = cls.webroot / 'config/kitConfig.json'
+        cls.config_path.write_text(json.dumps(config))
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        cls.url = f'http://127.0.0.1:{port}'
+        cls.env = dict(os.environ, HWFC_KIT_CONFIG=str(cls.config_path), HWFC_TEST_MAIL_DIR=str(cls.private), HWFC_ADMIN_DEV_MODE='1')
+        cls.log = (cls.private / 'server.log').open('w')
+        cls.proc = subprocess.Popen([PHP, '-d', SINK, '-d', f'session.save_path={cls.private}', '-S', f'127.0.0.1:{port}', '-t', str(cls.webroot)], env=cls.env, stdout=cls.log, stderr=cls.log)
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(cls.url + '/admin/kitOrders.php')
+                return
+            except (OSError, urllib.error.URLError):
+                if cls.proc.poll() is not None:
+                    cls.log.flush()
+                    raise RuntimeError((cls.private / 'server.log').read_text())
+                time.sleep(.05)
+        cls.log.flush()
+        raise RuntimeError('PHP test server did not start: ' + (cls.private / 'server.log').read_text())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        cls.proc.wait(timeout=10)
+        cls.log.close()
+        cls.temp.cleanup()
+
+    def setUp(self):
+        for path in list(self.orders.glob('*')) + list(self.orders.glob('.*')):
+            if path.is_file():
+                path.unlink()
+        for name in ['messages.jsonl', 'fail']:
+            (self.private / name).unlink(missing_ok=True)
+        jar = http.cookiejar.CookieJar()
+        self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        self.noredirect = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+
+    def request(self, url, data=None, follow=True):
+        body = urllib.parse.urlencode(data).encode() if data is not None else None
+        try:
+            response = (self.client if follow else self.noredirect).open(urllib.request.Request(self.url + url, data=body))
+        except urllib.error.HTTPError as error:
+            response = error
+        return response.status, response.read().decode(), response.headers
+
+    def place_order(self, **changes):
+        _, page, _ = self.request('/kit/')
+        data = {'csrf': re.search(r'name="csrf" value="([^"]+)"', page)[1], 'action': 'review', 'name': 'Test Member', 'email': 'member@example.invalid',
+                'phone': '07700 900123', 'human': 'yes', 'fulfilment': 'collection', 'lines[0][product]': 'playingShirt', 'lines[0][size]': 'L',
+                'lines[0][quantity]': '2', 'lines[0][initials]': 'AW'}
+        data.update(changes)
+        status, review, _ = self.request('/kit/', data)
+        self.assertEqual(200, status, review)
+        token = re.search(r'name="review_token" value="([^"]+)"', review)[1]
+        status, done, _ = self.request('/kit/', {'csrf': data['csrf'], 'action': 'confirm', 'review_token': token})
+        self.assertEqual(200, status)
+        return json.loads(sorted(self.orders.glob('*.json'), key=os.path.getmtime)[-1].read_text())
+
+    def stored(self, reference):
+        return json.loads((self.orders / f'{reference}.json').read_text())
+
+    def messages(self):
+        path = self.private / 'messages.jsonl'
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def csrf(self, reference):
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={reference}&tab=status')
+        return re.search(r'name="csrf" value="([^"]+)"', page)[1]
+
+    def record(self, reference, status, date=None, note='', csrf=None):
+        date = date or datetime.now(ZoneInfo('Europe/London')).date().isoformat()
+        return self.request('/admin/kitOrderStatus.php', {'csrf': csrf or self.csrf(reference), 'ref': reference, 'status': status, 'date': date, 'note': note}, follow=False)
+
+    def test_received_order_is_listed_with_status_and_email_state(self):
+        order = self.place_order(name='Ann <b>Smith</b>')
+        status, page, _ = self.request('/admin/kitOrders.php')
+        self.assertEqual(200, status)
+        self.assertIn(order['reference'], page)
+        self.assertIn('Ann &lt;b&gt;Smith&lt;/b&gt;', page)
+        self.assertNotIn('<b>Smith</b>', page)
+        self.assertIn('Payment Pending', page)
+        self.assertEqual(2, page.count('<td>Sent</td>'))
+        status, dashboard, _ = self.request('/admin/')
+        self.assertIn('/admin/kitOrders.php', dashboard)
+
+    def test_email_copies_match_what_was_sent(self):
+        order = self.place_order()
+        sent = self.messages()
+        self.assertEqual(2, len(sent))
+        stored = order['emails']
+        self.assertEqual(['manager', 'member'], [e['recipient'] for e in stored])
+        for copy, message in zip(stored, sent):
+            self.assertEqual(message['to'], copy['to'])
+            self.assertEqual('sent', copy['result'])
+            self.assertEqual(message['body'].replace('\r\n', '\n').strip(), copy['body'].strip())
+        self.assertIn('Please use ' + order['reference'] + ' as the payment reference', stored[1]['body'])
+        self.assertIn('Reply-To: member@example.invalid', stored[0]['headers'])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={order["reference"]}&tab=emails')
+        text = htmllib.unescape(page)
+        self.assertIn('To Kit Manager', page)
+        self.assertIn('To Member', page)
+        self.assertIn(stored[0]['subject'], text)
+        self.assertIn(stored[1]['subject'], text)
+        self.assertIn('as the payment reference', text)
+        self.assertNotIn('rebuilt from the order record', page)
+
+    def test_status_changes_are_recorded_with_history(self):
+        order = self.place_order()
+        ref = order['reference']
+        self.assertEqual(['Payment Pending'], [h['status'] for h in order['statusHistory']])
+        today = datetime.now(ZoneInfo('Europe/London')).date().isoformat()
+        status, _, headers = self.record(ref, 'Paid', today, 'Matched £25.00 <transfer>')
+        self.assertEqual(302, status)
+        self.assertEqual(f'/admin/kitOrder.php?ref={ref}&tab=status', headers['Location'])
+        self.record(ref, 'Ordered', today, 'Supplier order 123')
+        saved = self.stored(ref)
+        self.assertEqual('Ordered', saved['status'])
+        self.assertEqual(['Payment Pending', 'Paid', 'Ordered'], [h['status'] for h in saved['statusHistory']])
+        self.assertEqual('Paid', saved['statusHistory'][2]['from'])
+        self.assertEqual('local-development-admin', saved['statusHistory'][1]['actor'])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=status')
+        self.assertIn('Status recorded: Ordered.', page)
+        self.assertIn('Matched £25.00 &lt;transfer&gt;', page)
+        self.assertLess(page.index('Supplier order 123'), page.index('Matched £25.00'))
+        self.assertIn('value="Goods Received" selected', page)
+        _, paid_list, _ = self.request('/admin/kitOrders.php?status=Ordered')
+        self.assertIn(ref, paid_list)
+        _, pending_list, _ = self.request('/admin/kitOrders.php?status=Payment+Pending')
+        self.assertNotIn(ref, pending_list)
+        self.record(ref, 'Complete', today)
+        _, open_list, _ = self.request('/admin/kitOrders.php')
+        self.assertNotIn(ref, open_list)
+        _, all_list, _ = self.request('/admin/kitOrders.php?status=all')
+        self.assertIn(ref, all_list)
+
+    def test_note_can_be_added_without_changing_status(self):
+        ref = self.place_order()['reference']
+        self.record(ref, 'Payment Pending', note='Member says payment sent Friday')
+        saved = self.stored(ref)
+        self.assertEqual('Payment Pending', saved['status'])
+        self.assertEqual('Member says payment sent Friday', saved['statusHistory'][-1]['note'])
+
+    def test_invalid_status_changes_are_refused_and_change_nothing(self):
+        ref = self.place_order()['reference']
+        before = (self.orders / f'{ref}.json').read_text()
+        today = datetime.now(ZoneInfo('Europe/London')).date()
+        cases = [
+            ('Dispatched', today.isoformat(), '', 'Choose a valid status'),
+            ('Shipped', today.isoformat(), '', 'Choose a valid status'),
+            ('Paid', (today + timedelta(days=1)).isoformat(), '', 'cannot be in the future'),
+            ('Paid', (today - timedelta(days=30)).isoformat(), '', 'before the order was received'),
+            ('Paid', '2026-02-30', '', 'valid date'),
+            ('Payment Pending', today.isoformat(), '', 'already Payment Pending'),
+            ('Paid', today.isoformat(), 'x' * 1001, '1,000 characters'),
+        ]
+        for status, date, note, message in cases:
+            with self.subTest(status=status, date=date):
+                self.assertEqual(302, self.record(ref, status, date, note)[0])
+                _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=status')
+                self.assertIn(message, page)
+                self.assertEqual(before, (self.orders / f'{ref}.json').read_text())
+        self.assertEqual(400, self.record(ref, 'Paid', csrf='bad')[0])
+        self.assertEqual(400, self.request('/admin/kitOrderStatus.php', {'csrf': self.csrf(ref), 'ref': '../config/kitConfig', 'status': 'Paid', 'date': today.isoformat()})[0])
+        self.assertEqual(405, self.request('/admin/kitOrderStatus.php')[0])
+        self.assertEqual(before, (self.orders / f'{ref}.json').read_text())
+
+    def test_delivery_orders_offer_dispatched_instead_of_collection(self):
+        ref = self.place_order(fulfilment='delivery', address1='1 Test Street', city='Test Town', postcode='TE1 1ST')['reference']
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=status')
+        self.assertIn('value="Dispatched"', page)
+        self.assertNotIn('value="Ready For Collection"', page)
+        _, details, _ = self.request(f'/admin/kitOrder.php?ref={ref}')
+        self.assertIn('1 Test Street', details)
+        self.assertIn('Delivery Address', details)
+
+    def test_failed_and_retried_emails_are_all_kept(self):
+        (self.private / 'fail').touch()
+        ref = self.place_order()['reference']
+        self.assertEqual(['failed'], [e['result'] for e in self.stored(ref)['emails']])
+        (self.private / 'fail').unlink()
+        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+        saved = self.stored(ref)
+        self.assertEqual([('manager', 'failed'), ('manager', 'sent'), ('member', 'sent')], [(e['recipient'], e['result']) for e in saved['emails']])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
+        self.assertEqual(3, page.count('class="adminDetailPanel adminKitEmail"'))
+        self.assertIn('Failed', page)
+
+    def test_orders_from_before_tracking_show_reconstructed_emails(self):
+        order = self.place_order()
+        ref = order['reference']
+        for key in ['emails', 'statusHistory']:
+            del order[key]
+        (self.orders / f'{ref}.json').write_text(json.dumps(order))
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
+        self.assertIn('rebuilt from the order record', page)
+        self.assertIn('To Kit Manager', page)
+        self.assertIn('as the payment reference', page)
+        _, status_page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=status')
+        self.assertIn('Order received from the website.', status_page)
+        self.record(ref, 'Paid')
+        self.assertEqual(['Payment Pending', 'Paid'], [h['status'] for h in self.stored(ref)['statusHistory']])
+
+    def test_unknown_order_is_not_found(self):
+        self.assertEqual(404, self.request('/admin/kitOrder.php?ref=260101-NOBODY-01')[0])
+        self.assertEqual(404, self.request('/admin/kitOrder.php?ref=../config/kitConfig')[0])
+
+    def test_admin_pages_refuse_without_development_access(self):
+        env = dict(self.env)
+        env.pop('HWFC_ADMIN_DEV_MODE')
+        for page in ['kitOrders.php', 'kitOrder.php', 'kitOrderStatus.php']:
+            proc = subprocess.run([PHP, '-r', f'$_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "{ROOT}/admin/{page}";'], env=env, capture_output=True, text=True)
+            self.assertIn('Not found.', proc.stdout, page)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

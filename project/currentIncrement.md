@@ -14,6 +14,14 @@ PHP syntax and diff checks passed. Temporary SQLite rendering checks passed for 
 
 Member Import/Export (`/admin/memberImport.php`) has been added for the member responses Google Form spreadsheet, with a CSV export in the same layout and an opt-in update mode matched by Membership ID; see [member import](../documentation/membershipOperations.md#member-import). `tests/test_memberImportHttp.py` passes. Staging retest is in progress for `0.6a5`; follow the [member import and export retest](../documentation/membershipOperations.md#member-import-and-export-retest).
 
+## 002: Kit order tracking — awaiting staging retest
+
+[Requirement](requirements/features/002-kitOrderTracking.md) · [ADR-002](adr/002-kitOrderTrackingInOrderRecords.md) · [Operations](../documentation/kitOrderOperations.md#kit-order-tracking)
+
+Kit Orders (`/admin/kitOrders.php`) lists received orders with status and email state; each order has Order Details, Status and Emails tabs. Status changes are dated, noted and kept as history in the order record. New orders keep exact copies of every email attempt; older orders show a labelled reconstruction. Still on `0.6a5`.
+
+`tests/test_kitAdminHttp.py` (10 tests) and `tests/test_memberImportHttp.py` pass and PHP syntax checks pass. Browser retest on staging remains outstanding. `tests/test_kitHttp.py` already failed before this change: its temporary config sits outside the webroot `/config` directory, which `kitValidateConfigPath` refuses.
+
 The newer remote admin implementation and matching database/payment code have been integrated into `feature/006-admin-page`. Browser retesting remains outstanding.
 
 ## Previous membership foundation increment

@@ -93,7 +93,7 @@ function adminMoney(int $pence): string
     <div class="adminShell">
         <p class="eyebrow">Administration Dashboard</p>
         <h1>Club Administration</h1>
-        <p class="lead">Manage member details, membership payments and lightweight club session income records.</p>
+        <p class="lead">Manage member details, membership payments, kit orders and lightweight club session income records.</p>
 
         <div class="adminSummaryGrid" aria-label="Membership summary">
             <div class="adminSummaryCard"><span>Member Records</span><strong><?= $counts['total'] ?></strong></div>
@@ -151,6 +151,7 @@ function adminMoney(int $pence): string
             <div class="adminPlaceholderGrid">
                 <article class="adminPlaceholder"><h3>Session Takings</h3><p>Import member attendance totals from organiseMyFooty and reconcile £2 session income.</p><p><a class="textLink" href="/admin/sessionTakings.php">Open Session Takings →</a></p></article>
                 <article class="adminPlaceholder"><h3>Member Import/Export</h3><p>Import members from the member responses Google Form, update existing members from an edited export, or export the register as CSV.</p><p><a class="textLink" href="/admin/memberImport.php">Open Member Import/Export →</a></p></article>
+                <article class="adminPlaceholder"><h3>Kit Orders</h3><p>Track kit orders from receipt through payment, supplier ordering and hand-over, and view copies of the emails sent to the member and kit manager.</p><p><a class="textLink" href="/admin/kitOrders.php">Open Kit Orders →</a></p></article>
                 <article class="adminPlaceholder"><h3>Member Payments</h3><p>Open an active member above to record £5 monthly or £60 annual membership payments and view their payment history.</p></article>
             </div>
         </section>
@@ -158,7 +159,6 @@ function adminMoney(int $pence): string
         <section aria-labelledby="futureAdminHeading">
             <div class="sectionHeading"><div><p class="eyebrow">Next Admin Functions</p><h2 id="futureAdminHeading">Planned Work</h2></div></div>
             <div class="adminPlaceholderGrid">
-                <article class="adminPlaceholder"><h3>Kit Orders</h3><p>Track payment, supplier ordering, receipt and member handover against the existing kit-order reference.</p></article>
                 <article class="adminPlaceholder"><h3>Data Protection</h3><p>Authenticated subject-access export, correction and deletion/anonymisation workflows building on the existing GDPR tooling.</p></article>
                 <article class="adminPlaceholder"><h3>Configuration</h3><p>Protected management of club settings already defined by the kit and membership requirements.</p></article>
             </div>

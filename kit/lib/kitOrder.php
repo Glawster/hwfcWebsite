@@ -60,34 +60,69 @@ function kitStoreOrder(array $order, array $c): void
 function kitUpdateOrder(array $order, array $c): void
 {
     $tmp = tempnam($c['storageDir'], '.order-');
-    if (!$tmp) throw new RuntimeException('Could not update order notification status.');
+    if (!$tmp) throw new RuntimeException('Could not update this order.');
     try {
         $json = kitEncodeOrder($order);
         if (!chmod($tmp, 0600) || file_put_contents($tmp, $json) !== strlen($json) || !rename($tmp, $c['storageDir'] . '/' . $order['reference'] . '.json')) {
-            throw new RuntimeException('Could not update order notification status.');
+            throw new RuntimeException('Could not update this order.');
         }
     } finally {
         if (is_file($tmp)) unlink($tmp);
     }
 }
 
-/** Only the external mail boundary is substituted by tests. Locks prevent concurrent retries. */
-function kitNotify(string $reference, array $c, ?callable $mail = null): array
+function kitValidReference(string $reference): bool
 {
-    if (!preg_match('/^\d{6}-[A-Z0-9]{1,8}-\d{2}$/', $reference)) throw new RuntimeException('Invalid order reference.');
+    return (bool) preg_match('/^\d{6}-[A-Z0-9]{1,8}-\d{2}$/', $reference);
+}
+
+/** Run $work with the per-order lock held, passing the stored order. Shared by notification retries and admin tracking. */
+function kitWithOrderLock(string $reference, array $c, callable $work): mixed
+{
+    if (!kitValidReference($reference)) throw new RuntimeException('Invalid order reference.');
+    $path = $c['storageDir'] . '/' . $reference . '.json';
+    if (!is_file($path)) throw new RuntimeException('Order not found.');
     $lockPath = $c['storageDir'] . '/' . $reference . '.lock';
     $lock = fopen($lockPath, 'c');
     if (!$lock || !chmod($lockPath, 0600) || !flock($lock, LOCK_EX)) throw new RuntimeException('Could not lock the order.');
     try {
-        $o = json_decode((string) file_get_contents($c['storageDir'] . '/' . $reference . '.json'), true, 32, JSON_THROW_ON_ERROR);
+        $o = json_decode((string) file_get_contents($path), true, 32, JSON_THROW_ON_ERROR);
+        return $work($o);
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
+/** Send one notification and keep an exact copy of what was handed to the mail service, whether or not it was accepted. */
+function kitSendRecorded(array &$o, string $recipient, string $to, string $subject, string $body, array $headers, callable $mail): bool
+{
+    try {
+        $sent = (bool) $mail($to, $subject, $body, $headers);
+    } catch (Throwable $e) {
+        $sent = false;
+    }
+    $o['emails'][] = [
+        'recipient'=>$recipient,
+        'to'=>$to,
+        'subject'=>$subject,
+        'headers'=>array_values(array_filter($headers, fn($h) => !str_starts_with($h, 'Content-Type:'))),
+        'body'=>$body,
+        'attemptedAt'=>(new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+        'result'=>$sent ? 'sent' : 'failed',
+    ];
+    return $sent;
+}
+
+/** Only the external mail boundary is substituted by tests. Locks prevent concurrent retries. */
+function kitNotify(string $reference, array $c, ?callable $mail = null): array
+{
+    return kitWithOrderLock($reference, $c, function (array $o) use ($reference, $c, $mail): array {
         $mail = $mail ?? 'kitNativeMail';
         $headers = ['From: HWFC Website <' . $c['fromEmail'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
+        $o['emails'] ??= [];
         if ($o['managerMail'] !== 'sent') {
-            try {
-                $sent = $mail($c['managerEmail'], 'HWFC Kit Order ' . $reference . ' – ' . $o['member']['name'], kitManagerSummary($o), array_merge($headers, ['Reply-To: ' . $o['member']['email']]));
-            } catch (Throwable $e) {
-                $sent = false;
-            }
+            $sent = kitSendRecorded($o, 'manager', $c['managerEmail'], 'HWFC Kit Order ' . $reference . ' – ' . $o['member']['name'], kitManagerSummary($o), array_merge($headers, ['Reply-To: ' . $o['member']['email']]), $mail);
             $o['managerMail'] = $sent ? 'sent' : 'failed';
             $o['managerAttempts']++;
             $o['lastAttemptAt'] = (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
@@ -95,19 +130,12 @@ function kitNotify(string $reference, array $c, ?callable $mail = null): array
             if (!$sent) error_log('HWFC kit manager notification failed: ' . $reference);
         }
         if ($o['managerMail'] === 'sent' && $o['memberMail'] !== 'sent') {
-            try {
-                $sent = $mail($o['member']['email'], 'Your HWFC Kit Order ' . $reference, kitMemberSummary($o) . kitBankInstructions($o, $c), $headers);
-            } catch (Throwable $e) {
-                $sent = false;
-            }
+            $sent = kitSendRecorded($o, 'member', $o['member']['email'], 'Your HWFC Kit Order ' . $reference, kitMemberSummary($o) . kitBankInstructions($o, $c), $headers, $mail);
             $o['memberMail'] = $sent ? 'sent' : 'failed';
             kitUpdateOrder($o, $c);
         }
         return $o;
-    } finally {
-        flock($lock, LOCK_UN);
-        fclose($lock);
-    }
+    });
 }
 
 function kitAcceptOrder(array $input, array $c, DateTimeImmutable $now): array
@@ -125,6 +153,8 @@ function kitAcceptOrder(array $input, array $c, DateTimeImmutable $now): array
         'managerMail'=>'pending',
         'memberMail'=>'pending',
         'managerAttempts'=>0,
+        'statusHistory'=>[['status'=>'Payment Pending', 'date'=>$now->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d'), 'recordedAt'=>$now->format(DateTimeInterface::ATOM), 'note'=>'Order received from the website.', 'actor'=>'website']],
+        'emails'=>[],
     ];
     kitStoreOrder($o, $c);
     return $o;

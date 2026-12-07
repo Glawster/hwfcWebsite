@@ -7,7 +7,7 @@ try {
     $failed = false;
     foreach (glob($c['storageDir'] . '/*.json') as $path) {
         $reference = basename($path, '.json');
-        if (!preg_match('/^\d{6}-[A-Z0-9]{1,8}-\d{2}$/', $reference)) continue;
+        if (!kitValidReference($reference)) continue;
         $o = kitNotify($reference, $c);
         echo $reference . ': manager=' . $o['managerMail'] . ', member=' . $o['memberMail'] . PHP_EOL;
         if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') $failed = true;
