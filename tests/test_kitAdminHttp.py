@@ -256,6 +256,74 @@ class KitAdminHttpTest(unittest.TestCase):
         self.record(ref, 'Paid')
         self.assertEqual(['Payment Pending', 'Paid'], [h['status'] for h in self.stored(ref)['statusHistory']])
 
+    def anonymise(self, *args, env=None):
+        return subprocess.run([PHP, str(ROOT / 'scripts/anonymiseKitOrders.php'), *map(str, args)], env=env or self.env, capture_output=True, text=True)
+
+    def test_anonymised_copies_contain_no_personal_data(self):
+        first = self.place_order(name='Jane Privateperson', email='jane.private@example.invalid', phone='07700 900555', notes='Ring my private mobile',
+                                 accountHolder='Jane Accountholder', **{'lines[0][initials]': 'JPP'})
+        second = self.place_order(name='Bob Secretname', email='bob.secret@example.invalid', fulfilment='delivery',
+                                  address1='42 Hidden Road', address2='Flat 3', city='Secretville', postcode='S1 2XX', **{'lines[0][product]': 'trainingTop', 'lines[0][initials]': ''})
+        self.record(first['reference'], 'Paid', note='Paid by Jane Accountholder')
+        (self.private / 'fail').touch()
+        third = self.place_order(name='Carol Unsent', email='carol.unsent@example.invalid')
+        (self.private / 'fail').unlink()
+        target = self.private / 'staging-orders'
+        target.mkdir()
+
+        refused = self.anonymise(self.orders, self.private)
+        self.assertEqual(1, refused.returncode)
+        self.assertIn('must contain staging, test or dev', refused.stderr)
+        self.assertEqual(1, self.anonymise(self.orders, self.orders, env=dict(self.env, HWFC_ALLOW_TEST_DATA='1')).returncode)
+
+        dry = self.anonymise('--dry-run', self.orders, target)
+        self.assertEqual(0, dry.returncode, dry.stderr)
+        self.assertIn('3 would be written', dry.stdout)
+        self.assertEqual([], list(target.iterdir()))
+
+        run = self.anonymise(self.orders, target)
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertIn('3 written, 0 skipped', run.stdout)
+        copies = sorted(target.glob('*.json'))
+        self.assertEqual(3, len(copies))
+        everything = ''.join(path.read_text() for path in copies) + ''.join(p.name for p in copies)
+        for secret in ['Privateperson', 'PRIVATEP', 'jane.private', '900555', 'private mobile', 'Accountholder', 'JPP', 'Secretname', 'SECRETNA',
+                       'bob.secret', 'Hidden Road', 'Flat 3', 'Secretville', 'S1 2XX', 'Unsent', 'UNSENT', 'carol.unsent', 'REPLACE']:
+            self.assertNotIn(secret, everything)
+        for path in copies:
+            self.assertEqual(0o600, path.stat().st_mode & 0o777)
+            copy = json.loads(path.read_text())
+            self.assertEqual(('sent', 'sent'), (copy['managerMail'], copy['memberMail']))
+            self.assertNotIn('emails', copy)
+        stored_copies = [json.loads(path.read_text()) for path in copies]
+        copied_first = next(c for c in stored_copies if c['status'] == 'Paid')
+        self.assertEqual(first['reference'][:7], copied_first['reference'][:7])
+        self.assertEqual(first['reference'][-3:], copied_first['reference'][-3:])
+        self.assertEqual(first['totalPence'], copied_first['totalPence'])
+        self.assertEqual('XX', copied_first['lines'][0]['initials'])
+        self.assertEqual(['Payment Pending', 'Paid'], [h['status'] for h in copied_first['statusHistory']])
+        self.assertEqual('Note removed in anonymised copy.', copied_first['statusHistory'][1]['note'])
+        copied_second = next(c for c in stored_copies if c['fulfilment'] == 'delivery')
+        self.assertEqual('1 Test Street', copied_second['address']['address1'])
+        self.assertEqual('', copied_second['lines'][0]['initials'])
+
+        again = self.anonymise(self.orders, target)
+        self.assertIn('0 written, 3 skipped', again.stdout)
+
+        for path in list(self.orders.glob('*.json')):
+            path.unlink()
+        for path in copies:
+            (self.orders / path.name).write_text(path.read_text())
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={copied_first["reference"]}&tab=emails')
+        self.assertIn('rebuilt from the order record', page)
+        self.assertIn('@example.invalid', page)
+        self.assertNotIn('jane.private', page)
+        _, listing, _ = self.request('/admin/kitOrders.php?status=all')
+        self.assertEqual(3, listing.count('Test Member '))
+        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual(5, len(self.messages()))
+
     def test_unknown_order_is_not_found(self):
         self.assertEqual(404, self.request('/admin/kitOrder.php?ref=260101-NOBODY-01')[0])
         self.assertEqual(404, self.request('/admin/kitOrder.php?ref=../config/kitConfig')[0])

@@ -51,6 +51,17 @@ Implements [REQ-002](../project/requirements/features/002-kitOrderTracking.md) i
 
 Each order record holds `status`, an append-only `statusHistory` and an append-only `emails` list alongside the REQ-001 fields. Admin updates and notification retries share the per-order lock. Because records now hold copies of the bank-transfer instructions sent, keep the private storage protections and backups described above.
 
+### Copying live orders to staging
+
+Never copy live order files to staging as they are: staging admin has no login until REQ-003, and a retry cron there could email real members. Use the anonymiser instead, run on the hosting account so live data never leaves the server:
+
+```sh
+php scripts/anonymiseKitOrders.php --dry-run /path/to/live/orders /path/to/staging/orders
+php scripts/anonymiseKitOrders.php /path/to/live/orders /path/to/staging/orders
+```
+
+It reads the live files without changing them and writes new copies built only from non-personal fields: items, sizes, prices, batch, dates and status history. Names, emails, telephones, account holders, member notes, delivery addresses, initials, status notes and stored email copies are replaced or removed. The surname in the reference becomes `TESTn`, keeping the date and sequence. Both emails are marked sent so retries ignore the copies. The destination must exist and its path must contain `staging`, `test` or `dev` (or set `HWFC_ALLOW_TEST_DATA=1`). Existing files are skipped, never overwritten. Copied orders show rebuilt emails on the Emails tab because live orders predate stored copies.
+
 ### Kit order tracking retest
 
 1. Place a test order on `/kit/` for collection and another for delivery.
