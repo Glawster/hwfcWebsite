@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-session_start();
-
-require_once __DIR__ . '/lib/adminDevAccess.php';
+require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberImport.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(24));
@@ -116,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Select at least one row to import or update.');
         }
 
-        [$imported, $updated, $skipped] = hwfcMemberImportCommit($db, $selected, (string) $preview['fileName'], 'local-development-admin', (bool) ($preview['updateMode'] ?? false));
+        [$imported, $updated, $skipped] = hwfcMemberImportCommit($db, $selected, (string) $preview['fileName'], hwfcAdminActor(), (bool) ($preview['updateMode'] ?? false));
         unset($_SESSION['memberImport']);
         $_SESSION['admin_flash'] = $imported . ' new member ' . ($imported === 1 ? 'record' : 'records') . ' imported as Pending. '
             . $updated . ' existing member ' . ($updated === 1 ? 'record' : 'records') . ' updated.'
@@ -147,7 +145,7 @@ $actionable = $counts['New'] + $counts['Update'];
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><p class="adminMode">Local Development · Version 0.6a5</p></div></header>
+<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
 <main class="adminMain"><div class="adminShell">
     <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
     <p class="eyebrow">Members</p>

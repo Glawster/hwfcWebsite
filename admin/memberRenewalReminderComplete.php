@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-session_start();
-
-require_once __DIR__ . '/lib/adminDevAccess.php';
+require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -38,7 +36,7 @@ try {
 
     hwfcAudit($db, $uuid, 'renewal_reminder_sent_manually', [
         'membershipId' => $member['membershipId'],
-        'actor' => 'admin',
+        'actor' => hwfcAdminActor(),
     ]);
 
     $_SESSION['admin_flash'] = 'Renewal reminder marked as sent to ' . $member['email'] . '.';

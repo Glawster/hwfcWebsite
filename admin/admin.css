@@ -547,3 +547,78 @@
     overflow-wrap: anywhere;
     font-size: .9rem;
 }
+
+.adminSignOut {
+    display: inline;
+    margin: 0;
+}
+
+.adminSignOut button {
+    margin-left: .35rem;
+    padding: .2rem .6rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.adminSignOut button:hover,
+.adminSignOut button:focus {
+    background: #fff;
+    color: #111;
+}
+
+.adminLogin {
+    max-width: 26rem;
+}
+
+.adminLoginForm label {
+    display: block;
+    margin-top: .9rem;
+    font-weight: 700;
+}
+
+.adminLoginForm input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: .45rem;
+    padding: .65rem .7rem;
+    border: 0;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    font: inherit;
+}
+
+.adminLoginForm .button {
+    margin-top: 1.25rem;
+}
+
+.adminMain section + section {
+    margin-top: 2rem;
+}
+
+.adminMemberTabContent > .adminKitFilter {
+    margin: 0 0 1.25rem;
+}
+
+.adminTileStat {
+    margin: 0 0 .5rem;
+    font-weight: 700;
+}
+
+.adminMemberSearch {
+    margin-top: .75rem;
+}
+
+.adminMemberSearch input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: .45rem;
+    padding: .65rem .7rem;
+    border: 0;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    font: inherit;
+}

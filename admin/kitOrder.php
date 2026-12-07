@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-session_start();
-
 require_once __DIR__ . '/lib/kitAdmin.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(24));
@@ -64,7 +62,7 @@ if ($selectedStatus === '') {
 <header class="adminHeader">
     <div class="adminShell adminHeaderInner">
         <p class="adminBrand"><strong>HWFC Administration</strong></p>
-        <p class="adminMode">Local Development · Version 0.6a5</p>
+        <?= hwfcAdminHeaderStatus() ?>
     </div>
 </header>
 <main class="adminMain">

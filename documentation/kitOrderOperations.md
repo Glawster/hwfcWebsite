@@ -53,7 +53,7 @@ Each order record holds `status`, an append-only `statusHistory` and an append-o
 
 ### Copying live orders to staging
 
-Never copy live order files to staging as they are: staging admin has no login until REQ-003, and a retry cron there could email real members. Use the anonymiser instead, run on the hosting account so live data never leaves the server:
+Never copy live order files to staging as they are: staging should not hold real members' details, and a retry cron there could email real members. Use the anonymiser instead, run on the hosting account so live data never leaves the server:
 
 ```sh
 php scripts/anonymiseKitOrders.php --dry-run /path/to/live/orders /path/to/staging/orders

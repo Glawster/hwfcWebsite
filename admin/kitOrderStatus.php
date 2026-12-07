@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-session_start();
-
 require_once __DIR__ . '/lib/kitAdmin.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -30,7 +28,7 @@ $date = trim((string) ($_POST['date'] ?? ''));
 $note = (string) ($_POST['note'] ?? '');
 
 try {
-    $order = kitRecordStatus($reference, kitLoadConfig(), $status, $date, $note, 'local-development-admin', new DateTimeImmutable());
+    $order = kitRecordStatus($reference, kitLoadConfig(), $status, $date, $note, hwfcAdminActor(), new DateTimeImmutable());
     $_SESSION['admin_flash'] = 'Status recorded: ' . $order['status'] . '.';
 } catch (InvalidArgumentException $e) {
     $_SESSION['admin_error'] = $e->getMessage();

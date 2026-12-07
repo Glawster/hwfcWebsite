@@ -2,98 +2,71 @@
 
 ## Status
 
-ToDo
+InProgress
 
 ## Outcome
 
-As a `club administrator`, I need secure access to the private administration area using my email address, password and a one-time SMS PIN so that sensitive club administration functions are protected from unauthorised access.
+As a `club administrator`, I need to sign in to the private administration area with my own username and password so that membership and kit administration can be used on the live website while unauthorised visitors are kept out.
 
 ## Context
 
-HWFC requires a private administration area at `/admin/` for managing kit orders and future club administration functions. The administration area must not appear in the public website navigation.
+HWFC requires a private administration area at `/admin/` ([REQ-006](006-adminPage.md)) for membership, kit orders and future club administration. Until this requirement, `/admin/` was reachable only from a local development machine or the staging host with environment flags, and returned "Not found" everywhere else.
 
-Each administrator will have an account identified by their email address. Access must require both a password and a six-digit confirmation PIN sent by SMS to the mobile number registered for that administrator on every new login.
-
-The authentication mechanism should be reusable by future administration features rather than being coupled only to kit ordering.
+This requirement originally specified a six-digit SMS PIN on every login. The club decided on 2026-12-07 to go live with username and password only, using the same approach as the niwff website, and to add a second factor later under [REQ-009](009-adminSecondFactor.md).
 
 ## Scope
 
-- Provide a private administration entry point at `/admin/`.
-- Do not expose `/admin/` through the public site navigation.
-- Identify administrator accounts by email address.
-- Store administrator passwords only as secure password hashes.
-- Associate each administrator account with a mobile telephone number used only as the SMS second-factor destination.
-- Require email address and password as the first authentication step.
-- After successful password authentication, generate a cryptographically secure six-digit numeric PIN.
-- Send the PIN by SMS to the administrator's registered mobile number.
-- Require successful PIN verification before an authenticated administrator session is established.
-- Require a new SMS PIN for every new login.
-- Make PINs single-use.
-- Expire PINs after a short period; the initial implementation should use 10 minutes unless changed by configuration or a later decision.
-- Limit incorrect PIN attempts; the initial implementation should allow no more than 5 attempts per issued PIN.
-- Rate-limit repeated authentication failures and PIN requests.
-- Do not reveal whether an administrator email address exists when authentication fails.
-- Support explicit logout and invalidate the authenticated session on logout.
-- Expire authenticated administrator sessions after inactivity.
-- Protect authenticated session cookies with `Secure`, `HttpOnly` and an appropriate `SameSite` policy.
-- Protect state-changing administration requests against CSRF.
-- Prevent disabled administrator accounts from authenticating.
-- Store SMS provider credentials and other authentication secrets outside Git and public web content.
-- Keep the SMS sending implementation behind a provider-neutral application boundary so the SMS provider can be changed without changing the administration workflows.
-- Record sufficient authentication audit information to support troubleshooting and security review without recording passwords or plaintext PINs.
+- Require a signed-in, active administrator for every `/admin/` page except the sign-in page; unauthenticated page requests go to sign-in and return to the requested admin page afterwards, and unauthenticated form submissions are refused without changing data.
+- Identify each administrator by a unique username (case-insensitive) and store only a `password_hash()` hash.
+- Create, reset, disable, enable and list accounts with a command-line script on the hosting account; there is no browser self-registration or password reset.
+- Require passwords of at least 14 characters, entered without echo or piped, never as a command-line argument; or generate a random password for a new or reset account, printed once and stored only as a hash.
+- Show one generic failure message whatever the reason (unknown username, wrong password, disabled account or rate limit).
+- Rate-limit failures: a short wait in the same browser after a failure, and refusal for 15 minutes after 5 failures for a username or 20 from one address.
+- Use a dedicated session cookie for `/admin/` that is `Secure` (except plain-HTTP loopback development), `HttpOnly` and `SameSite=Lax`, renew the session ID at sign-in, and end sessions after 30 minutes without activity.
+- Provide sign-out that ends the session, protected by the admin CSRF token; protect sign-in with a CSRF token too.
+- End a signed-in session on its next request if the account is disabled.
+- Record the signed-in username as the actor in membership and kit audit records.
+- Log sign-in successes, failures, rate-limited attempts, sign-outs and account changes with time, username, address and who made the change, never passwords.
+- Provide a read-only Audit page listing administrator accounts, the sign-in and account log, audited member changes and kit order status changes, filterable by administrator. Accounts cannot be changed from the browser.
+- Do not provide account deletion; disabled accounts are kept so audit records stay attributable.
+- Keep the local-only development bypass from REQ-006 for development and automated tests; remove the staging environment bypass so staging also requires sign-in.
 
 ## Out of scope
 
-- Kit-order workflow and order status management; these belong to REQ-002.
-- Public self-registration for administrator accounts.
-- Passwordless login.
-- Remember-this-device or bypassing the SMS PIN on trusted devices.
-- Using the administrator mobile number as the account identity.
-- Member accounts or general website user accounts.
-- Selection of a specific SMS provider; provider choice may be implemented later without changing this requirement.
-- Recovery codes, authenticator applications or hardware security keys in the initial implementation.
+- A second factor (SMS PIN, authenticator app or similar); this is [REQ-009](009-adminSecondFactor.md).
+- Administrator roles or per-page permissions; every active administrator can use every admin page.
+- Browser-based account management or self-service password reset.
+- Public self-registration, passwordless login and remember-this-device.
 
 ## Acceptance criteria
 
-1. Given an unauthenticated visitor, when they visit `/admin/`, then they are presented with the administrator login flow and cannot access protected administration content.
-2. Given the public website, when navigation is displayed, then no `/admin/` link is present in the public menu.
-3. Given a valid enabled administrator account, when the correct email address and password are submitted, then a cryptographically secure six-digit numeric PIN is generated and sent to the mobile number registered for that administrator.
-4. Given a valid password authentication but no successful PIN verification, when the administrator attempts to access protected administration content, then access is denied.
-5. Given a valid unexpired PIN, when the administrator submits it correctly, then the PIN is invalidated and an authenticated administrator session is established.
-6. Given a PIN that has already been successfully used, when it is submitted again, then it is rejected.
-7. Given a PIN older than the configured validity period, when it is submitted, then it is rejected.
-8. Given repeated incorrect PIN submissions, when the configured attempt limit is reached, then that PIN can no longer be used and a new authentication attempt is required.
-9. Given repeated failed password attempts or repeated PIN requests, when rate limits are exceeded, then further attempts are temporarily restricted.
-10. Given an unknown email address, disabled account or incorrect password, when login fails, then the response does not disclose which condition caused the failure.
-11. Given an authenticated administrator, when they explicitly log out, then their administrator session is invalidated and protected administration pages require authentication again.
-12. Given an authenticated administrator session that has exceeded the configured inactivity period, when another protected request is made, then re-authentication is required.
-13. Given administrator credentials stored by the application, when storage is inspected, then passwords and active PINs are not stored in plaintext.
-14. Given an authenticated state-changing administration request, when the CSRF token is missing or invalid, then the request is rejected without changing application state.
-15. Given deployment configuration, when the repository is inspected, then SMS provider credentials and other authentication secrets are not committed to Git.
-16. Given a future replacement SMS provider, when the provider implementation is changed, then the administration login workflow does not require redesign because SMS delivery is accessed through a provider-neutral boundary.
+1. Given an unauthenticated visitor, when they request any `/admin/` page, then they are sent to sign-in and no administration content is returned; when they submit any admin form, then it is refused and nothing changes.
+2. Given an active administrator, when the correct username and password are submitted, then a new session is established and they are returned to the admin page they asked for, limited to `/admin/` paths.
+3. Given an unknown username, disabled account or wrong password, when sign-in fails, then the same message is shown and no session is established.
+4. Given 5 failed sign-ins for one username within 15 minutes, when the correct password is then submitted, then sign-in is still refused with the generic message until the period ends.
+5. Given a signed-in administrator, when they sign out, then the session ends and admin pages require sign-in again; sign-out requires the CSRF token.
+6. Given a session idle for more than 30 minutes, when another admin page is requested, then sign-in is required and the reason is shown.
+7. Given a signed-in administrator whose account is then disabled, when they make another request, then they are signed out and cannot sign in again until re-enabled.
+8. Given an administrator changes member or kit data, when the audit record is viewed, then it names their username.
+9. Given the account script, when accounts are created or reset, then passwords shorter than 14 characters are refused, duplicate usernames are refused and only password hashes are stored.
+10. Given the public website, when navigation is displayed, then no `/admin/` link is present.
+11. Given a signed-in administrator, when they open Audit, then they can see every account and its last sign-in, the sign-in and account log, and member and kit changes with who made them, filtered by administrator if chosen, and no page offers account changes.
 
 ## Dependencies and decisions
 
-- REQ-002 Kit Order Tracking will depend on this requirement for access control to its administration pages.
-- Administrator email address is the stable account identity.
-- Mobile telephone number is authentication metadata used only as the second-factor destination and is not the login identity.
-- Password hashing should use PHP's `password_hash()` and `password_verify()` APIs with the strongest supported password hashing algorithm suitable for the deployed PHP environment.
-- PIN generation must use a cryptographically secure random source rather than `rand()` or similar non-cryptographic generators.
-- Plaintext PINs must not be retained after verification data has been created.
-- The SMS provider and its API are deliberately not fixed by this requirement.
+- [ADR-003: Username and password admin sign-in in the member database](../../adr/003-adminPasswordSignIn.md).
+- Delivers the authentication boundary for [REQ-006](006-adminPage.md), [REQ-002](002-kitOrderTracking.md) and [REQ-004](004-membershipApplicationAndManagement.md) administration.
+- [REQ-009](009-adminSecondFactor.md) adds a second factor later.
 
 ## Verification
 
-- Unit tests for password verification, PIN generation, PIN hashing, expiry, single-use behaviour and attempt limits.
-- Integration tests for successful two-step login, invalid password, invalid PIN, expired PIN, disabled account and logout.
-- Security tests proving protected `/admin/` pages cannot be accessed before both authentication steps complete.
-- Tests proving login failures do not disclose whether the supplied email address exists.
-- Tests for authentication and PIN-request rate limiting.
-- CSRF tests for authenticated state-changing requests.
-- Session expiry and logout tests.
-- Deployment review confirming authentication and SMS secrets are not present in Git or public web content.
-- Production acceptance test confirming SMS delivery to an authorised test administrator before the administration area is released for use.
+- `tests/test_adminAuthHttp.py` runs without the development bypass and covers every admin page and form, sign-in and the return path, generic failures, the post-failure wait and username lock-out, CSRF on sign-in and sign-out, idle expiry, disabling a signed-in account, the account script, password hashing, the audit actor and the Audit page; `tests/test_kitAdminHttp.py` covers its kit changes tab.
+- `tests/test_kitAdminHttp.py` and `tests/test_memberImportHttp.py` continue to pass through the local development bypass.
+- Staging and production acceptance following [admin access operations](../../../documentation/adminAccessOperations.md).
 
 ## Change history
 
+- 2026-12-07: updated — the account script can generate a random password for new and reset accounts.
+- 2026-12-07: updated — add the read-only Audit page and confirm account management stays on the command line with no deletion.
+- 2026-12-07: changed — club decision to use username and password without a second factor for now, following the niwff website; SMS PIN moved to REQ-009; username replaces email as the account identity; scope, criteria and verification rewritten for implementation; set to InProgress.
 - 2026-10-10: created — define reusable two-factor administrator authentication for the private `/admin/` area using email, password and a six-digit SMS PIN on every login.

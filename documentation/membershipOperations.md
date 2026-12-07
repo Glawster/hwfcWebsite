@@ -27,7 +27,7 @@ Deferred to 0.7 and later increments:
 - spreadsheet/vCard import/export;
 - virtual membership cards.
 
-REQ-003 Admin Authentication must be implemented before private member data is exposed in a browser administration interface.
+Browser administration requires [REQ-003](../project/requirements/features/003-adminAuthentication.md) sign-in; see [admin access operations](adminAccessOperations.md).
 
 ## Database location
 
@@ -180,7 +180,7 @@ The export contains health and emergency-contact details. Keep downloaded files 
 
 ### Member import and export retest
 
-Run on staging (`HWFC_ENV=staging`, `HWFC_ADMIN_STAGING_MODE=1`) against a staging copy of the member database, never the production database.
+Run on staging (`HWFC_ENV=staging`, signed in with a staging administrator account) against a staging copy of the member database, never the production database.
 
 1. Confirm the admin header shows the deployed version and Admin Tools links to Member Import/Export.
 2. Upload the member responses `.xlsx` and confirm the preview counts, that rows needing correction are marked Invalid with a reason, and that no health details appear.

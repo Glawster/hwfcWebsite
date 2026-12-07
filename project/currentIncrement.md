@@ -14,6 +14,16 @@ PHP syntax and diff checks passed. Temporary SQLite rendering checks passed for 
 
 Member Import/Export (`/admin/memberImport.php`) has been added for the member responses Google Form spreadsheet, with a CSV export in the same layout and an opt-in update mode matched by Membership ID; see [member import](../documentation/membershipOperations.md#member-import). `tests/test_memberImportHttp.py` passes. Staging retest is in progress for `0.6a5`; follow the [member import and export retest](../documentation/membershipOperations.md#member-import-and-export-retest).
 
+## 003: Admin authentication — awaiting staging acceptance
+
+[Requirement](requirements/features/003-adminAuthentication.md) · [ADR-003](adr/003-adminPasswordSignIn.md) · [Operations](../documentation/adminAccessOperations.md)
+
+Every `/admin/` page now requires username and password sign-in, following the niwff website. Accounts are managed with `scripts/createAdmin.php` and stored in the member database. The staging bypass (`HWFC_ADMIN_STAGING_MODE`) is removed, so staging needs its own accounts; the local development bypass remains for tests. The second factor moved to REQ-009.
+
+The dashboard is now navigation tiles; the member list moved to Members (`/admin/members.php`), and a read-only Audit page (`/admin/adminAudit.php`) shows accounts, sign-ins and member and kit changes. Account management stays on the command line.
+
+`tests/test_adminAuthHttp.py` (13 tests), `tests/test_kitAdminHttp.py` (11) and `tests/test_memberImportHttp.py` (12) pass. Next: deploy to staging, create accounts and run the [acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then merge to `main` and repeat on production.
+
 ## 002: Kit order tracking — awaiting staging retest
 
 [Requirement](requirements/features/002-kitOrderTracking.md) · [ADR-002](adr/002-kitOrderTrackingInOrderRecords.md) · [Operations](../documentation/kitOrderOperations.md#kit-order-tracking)

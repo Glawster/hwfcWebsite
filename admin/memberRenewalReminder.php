@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-session_start();
-
-require_once __DIR__ . '/lib/adminDevAccess.php';
+require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
 require_once __DIR__ . '/../members/lib/memberMail.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(24));
@@ -75,7 +73,7 @@ $mailto = 'mailto:' . $message['to'] . '?subject=' . rawurlencode($message['subj
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><p class="adminMode">Version 0.6a5</p></div></header>
+<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
 <main class="adminMain"><div class="adminShell">
     <p><a class="textLink" href="/admin/member.php?id=<?= reminderEsc($uuid) ?>">← Back To Member</a></p>
     <p class="eyebrow">Membership Renewal</p>

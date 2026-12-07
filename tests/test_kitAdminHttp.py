@@ -188,6 +188,19 @@ class KitAdminHttpTest(unittest.TestCase):
         _, all_list, _ = self.request('/admin/kitOrders.php?status=all')
         self.assertIn(ref, all_list)
 
+    def test_kit_status_changes_appear_in_audit(self):
+        ref = self.place_order(name='Audit Person')['reference']
+        self.record(ref, 'Paid', note='Audit note <b>')
+        _, page, _ = self.request('/admin/adminAudit.php?tab=kit')
+        self.assertIn(ref, page)
+        self.assertIn('Audit Person', page)
+        self.assertIn('Audit note &lt;b&gt;', page)
+        self.assertIn('local-development-admin', page)
+        self.assertIn(f'/admin/kitOrder.php?ref={ref}&amp;tab=status', page)
+        _, filtered, _ = self.request('/admin/adminAudit.php?tab=kit&who=website')
+        self.assertIn('Payment Pending', filtered)
+        self.assertNotIn('Audit note', filtered)
+
     def test_note_can_be_added_without_changing_status(self):
         ref = self.place_order()['reference']
         self.record(ref, 'Payment Pending', note='Member says payment sent Friday')
@@ -327,13 +340,6 @@ class KitAdminHttpTest(unittest.TestCase):
     def test_unknown_order_is_not_found(self):
         self.assertEqual(404, self.request('/admin/kitOrder.php?ref=260101-NOBODY-01')[0])
         self.assertEqual(404, self.request('/admin/kitOrder.php?ref=../config/kitConfig')[0])
-
-    def test_admin_pages_refuse_without_development_access(self):
-        env = dict(self.env)
-        env.pop('HWFC_ADMIN_DEV_MODE')
-        for page in ['kitOrders.php', 'kitOrder.php', 'kitOrderStatus.php']:
-            proc = subprocess.run([PHP, '-r', f'$_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "{ROOT}/admin/{page}";'], env=env, capture_output=True, text=True)
-            self.assertIn('Not found.', proc.stdout, page)
 
 
 if __name__ == '__main__':

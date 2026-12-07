@@ -28,7 +28,7 @@ Before this requirement, the email text was generated at send time and not kept,
 ## Out of scope
 
 - Emailing the member when status changes.
-- Production authentication and administrator roles; these remain REQ-003. The pages use the REQ-006 development/staging access gate until then.
+- Authentication and administrator roles; sign-in is provided by [REQ-003](003-adminAuthentication.md) and there are no roles.
 - Supplier integration or automated payment reconciliation.
 - Editing order contents, resending emails from the browser or deleting orders.
 
@@ -45,12 +45,12 @@ Before this requirement, the email text was generated at send time and not kept,
 ## Dependencies and decisions
 
 - Depends on REQ-001 Member kit ordering.
-- Delivered within REQ-006 Administration page; production access depends on REQ-003 Admin authentication.
+- Delivered within REQ-006 Administration page; access is protected by REQ-003 Admin authentication.
 - [ADR-002: Kit order tracking in the private order records](../../adr/002-kitOrderTrackingInOrderRecords.md).
 
 ## Verification
 
-- `tests/test_kitAdminHttp.py` places real orders through `/kit/` and covers the list and filters, exact email copies against the captured mail, status history, notes without status change, refused changes, delivery-only statuses, failed and retried email copies, reconstructed emails for older orders, unknown references and the admin access gate.
+- `tests/test_kitAdminHttp.py` places real orders through `/kit/` and covers the list and filters, exact email copies against the captured mail, status history, notes without status change, refused changes, delivery-only statuses, failed and retried email copies, reconstructed emails for older orders and unknown references. `tests/test_adminAuthHttp.py` covers sign-in for the Kit Orders pages.
 - Staging retest following [kit order tracking operations](../../../documentation/kitOrderOperations.md#kit-order-tracking).
 
 ## Change history

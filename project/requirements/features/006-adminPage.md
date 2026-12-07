@@ -23,7 +23,7 @@ The administration area must not be linked from the public website navigation. D
   - kit orders and fulfilment status;
   - membership payment/expiry administration;
   - configuration functions already defined by related requirements.
-- Use REQ-003 as the authentication boundary before any production administrator data is exposed.
+- Use REQ-003 as the authentication boundary: every admin page requires a signed-in administrator except under the local development mode below.
 - Do not add an Admin link to the public navigation.
 - Reuse the authoritative membership database defined by REQ-004 rather than creating a separate admin copy of membership data.
 - Reuse the authoritative kit-order records/configuration defined by the kit requirements rather than creating a separate admin copy.
@@ -37,6 +37,7 @@ The administration area must not be linked from the public website navigation. D
 - Provide a History tab on each member record showing all stored audit events for that application, newest first, with timestamps, event names and recorded details, including any recorded lapse and return events. State when no history is recorded; do not infer missing historical events.
 - Provide an Undo Acceptance action under the reversal rules in [REQ-004](004-membershipApplicationAndManagement.md), including an explanation that the allocated Membership ID is released for reuse.
 - Provide a Member Import/Export page implementing the [REQ-004](004-membershipApplicationAndManagement.md) spreadsheet import for the club's member responses Google Form: preview before saving, report duplicate and invalid rows, and add only new members as `Pending` applications. Provide a CSV export of the member register in the same layout, plus membership, payment and reference columns, so it can be worked on offline and re-imported. Offer an opt-in update mode that matches rows by Membership ID, previews changed fields and applies only the rows the administrator selects.
+- Keep the dashboard to navigation tiles with headline counts; list member records on a separate Members page with a search box, and return member records to it.
 - Provide Kit Orders pages implementing [REQ-002](002-kitOrderTracking.md) kit order tracking: a list of received orders with status and email state, and per-order Order Details, Status and Emails tabs.
 - Support responsive use on a laptop, tablet and mobile device where practical.
 
@@ -46,7 +47,7 @@ The administration area must not be linked from the public website navigation. D
   - an explicit local-development environment flag is enabled; and
   - the request originates from the loopback interface (`127.0.0.1` or `::1`).
 - Local-development mode must be read-only.
-- If either condition is false while authentication is not yet implemented, the administration area must not expose private data.
+- If either condition is false, REQ-003 sign-in is required. There is no staging bypass; staging uses its own administrator accounts.
 - Development mode must not be enabled by repository defaults or committed secrets.
 
 ## Out of scope for the first 0.6a2 slice
@@ -61,7 +62,7 @@ The administration area must not be linked from the public website navigation. D
 ## Acceptance criteria
 
 1. Given a local development server with the explicit development flag enabled, when a request to `/admin/` originates from loopback, then the administrator dashboard can be viewed.
-2. Given the development flag is absent or false, when an unauthenticated request is made before REQ-003 is implemented, then membership/kit private data is not exposed.
+2. Given the development flag is absent or false, when an unauthenticated request is made, then membership/kit private data is not exposed and REQ-003 sign-in is required.
 3. Given a request not originating from loopback, when development mode is enabled, then local-development bypass is refused.
 4. Given the membership database contains applications, when the local read-only dashboard is opened, then a summary/list of applications is read from the same database used by the public membership form.
 5. Given an application list, when it is rendered, then it does not include health details or emergency-contact details in the list view.
@@ -77,7 +78,7 @@ The administration area must not be linked from the public website navigation. D
 
 ## Dependencies and decisions
 
-- Depends on REQ-003 Admin Authentication for production access.
+- Depends on [REQ-003](003-adminAuthentication.md) Admin Authentication for staging and production access.
 - Depends on REQ-004 Membership Application and Management for membership data.
 - REQ-002 Kit Order Tracking uses this interface for kit fulfilment administration (`/admin/kitOrders.php`).
 - `0.6a2` is the first administration-interface increment within the wider 0.6 membership/admin development line.
@@ -97,6 +98,8 @@ The administration area must not be linked from the public website navigation. D
 
 ## Change history
 
+- 2026-12-07: updated — move the member list from the dashboard to a Members page and add dashboard tiles for Members, Kit Orders, Session Takings, Member Import/Export and Audit.
+- 2026-12-07: updated — REQ-003 sign-in now protects every admin page; the staging environment bypass is removed and only the local development mode remains.
 - 2026-12-07: updated — add Kit Orders pages for REQ-002 kit order tracking.
 - 2026-10-30: updated — keep member responses form answers in a Form Answers block on Member Details, separate from Notes, and include them in export and update mode.
 - 2026-10-30: updated — rename the Member Import page to Member Import/Export.

@@ -165,6 +165,33 @@ SQL);
     }
     $db->exec('CREATE INDEX IF NOT EXISTS session_takings_date_idx ON session_takings (session_date DESC, id DESC)');
 
+    // REQ-003 administrator accounts, created with scripts/createAdmin.php (ADR-003).
+    $db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS admins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    password_changed_at TEXT NOT NULL,
+    last_login_at TEXT
+)
+SQL);
+    $db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS admin_login_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_at TEXT NOT NULL,
+    username TEXT NOT NULL,
+    ip TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    actor TEXT
+)
+SQL);
+    if (!in_array('actor', array_column($db->query('PRAGMA table_info(admin_login_log)')->fetchAll(), 'name'), true)) {
+        $db->exec('ALTER TABLE admin_login_log ADD COLUMN actor TEXT');
+    }
+    $db->exec('CREATE INDEX IF NOT EXISTS admin_login_log_recent_idx ON admin_login_log (event_at)');
+
     @chmod($path, 0600);
     return $db;
 }

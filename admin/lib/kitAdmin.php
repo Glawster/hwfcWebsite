@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/adminDevAccess.php';
+require_once __DIR__ . '/adminAuth.php';
 require_once __DIR__ . '/../../kit/lib/kitTracking.php';
 
 function adminEsc(?string $value): string

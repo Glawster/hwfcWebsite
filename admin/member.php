@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-session_start();
-
-require_once __DIR__ . '/lib/adminDevAccess.php';
+require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(24));
@@ -191,12 +189,12 @@ function memberTabUrl(string $uuid, string $tab): string
 <header class="adminHeader">
     <div class="adminShell adminHeaderInner">
         <p class="adminBrand"><strong>HWFC Administration</strong></p>
-        <p class="adminMode">Local Development · Version 0.6a5</p>
+        <?= hwfcAdminHeaderStatus() ?>
     </div>
 </header>
 <main class="adminMain">
     <div class="adminShell adminTabbedMember">
-        <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
+        <p><a class="textLink" href="/admin/members.php">← Back To Members</a></p>
         <p class="eyebrow">Member Record</p>
         <h1><?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?></h1>
         <p class="adminMeta">Reference <?= adminEsc(adminReference((string) $application['applicationUuid'])) ?> · Status <?= adminEsc($application['status']) ?><?php if ($application['membershipId']): ?> · <?= adminEsc($application['membershipId']) ?><?php endif; ?></p>

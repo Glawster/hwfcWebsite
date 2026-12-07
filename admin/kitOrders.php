@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/kitAdmin.php';
 
-hwfcRequireAdminDevelopmentAccess();
+hwfcRequireAdmin();
 
 $orders = [];
 $error = null;
@@ -54,7 +54,7 @@ $shown = array_values(array_filter($orders, fn($order) => match ($filter) {
 <header class="adminHeader">
     <div class="adminShell adminHeaderInner">
         <p class="adminBrand"><strong>HWFC Administration</strong></p>
-        <p class="adminMode">Local Development · Version 0.6a5</p>
+        <?= hwfcAdminHeaderStatus() ?>
     </div>
 </header>
 <main class="adminMain">
