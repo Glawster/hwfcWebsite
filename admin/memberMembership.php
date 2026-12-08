@@ -6,12 +6,11 @@ declare(strict_types=1);
  * REQ-010: change an accepted member's membership dates and Active/Lapsed status.
  *
  * - Member Since is when they first joined; blank defaults to the start date.
- * - The start date is the latest yearly subscription and drives expiry: a blank expiry, or a
- *   changed start with an unchanged expiry, becomes start + 1 year - 1 day.
+ * - The start date is the latest yearly subscription; expiry is always start + 1 year - 1 day.
  * - Setting Lapsed by hand is always allowed.
- * - Setting Active by hand needs an expiry date of today or later, or none.
- * - Changing a Lapsed member's expiry date to today or later makes them Active again.
- * - An Active member whose expiry date is moved into the past lapses automatically.
+ * - Setting Active by hand needs an expiry date of today or later, or no dates yet.
+ * - A new start date that brings a Lapsed member's expiry to today or later makes them Active again.
+ * - An Active member whose expiry date moves into the past lapses automatically.
  * - When an accepted member's dates are first completed, continue to the acceptance email.
  */
 
@@ -34,7 +33,6 @@ if (!hash_equals($_SESSION['admin_csrf'] ?? '', $csrf)) {
 $uuid = trim((string) ($_POST['id'] ?? ''));
 $memberSince = trim((string) ($_POST['memberSinceDate'] ?? ''));
 $startDate = trim((string) ($_POST['membershipStartDate'] ?? ''));
-$expiryDate = trim((string) ($_POST['membershipExpiryDate'] ?? ''));
 $requestedStatus = trim((string) ($_POST['status'] ?? ''));
 
 if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
@@ -61,7 +59,7 @@ function validAdminDate(string $value): bool
     return $date !== false && $date->format('Y-m-d') === $value;
 }
 
-if (!validAdminDate($memberSince) || !validAdminDate($startDate) || !validAdminDate($expiryDate)) {
+if (!validAdminDate($memberSince) || !validAdminDate($startDate)) {
     membershipFail('Membership dates must be valid dates.', $returnUrl);
 }
 
@@ -88,15 +86,9 @@ try {
     $oldStart = (string) ($member['membershipStartDate'] ?? '');
     $oldExpiry = (string) ($member['membershipExpiryDate'] ?? '');
 
-    // The start date drives expiry unless the expiry date was changed as well.
-    if ($startDate !== '' && ($expiryDate === '' || ($startDate !== $oldStart && $expiryDate === $oldExpiry))) {
-        $expiryDate = (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
-    }
+    $expiryDate = $startDate !== '' ? hwfcMemberAnnualExpiry($startDate) : '';
     if ($memberSince === '') {
         $memberSince = $startDate;
-    }
-    if ($startDate !== '' && $expiryDate !== '' && $expiryDate < $startDate) {
-        membershipFail('Membership expiry date cannot be before the start date.', $returnUrl);
     }
     if ($memberSince !== '' && $startDate !== '' && $memberSince > $startDate) {
         membershipFail('Member Since cannot be after the membership start date.', $returnUrl);
@@ -110,7 +102,7 @@ try {
     $statusEvent = null;
     if ($requestedStatus === 'Active' && $currentStatus === 'Lapsed') {
         if (!$expiryCurrent) {
-            membershipFail('To make this member Active, set an expiry date of today or later.', $returnUrl);
+            membershipFail('To make this member Active, set a start date that makes their expiry date today or later.', $returnUrl);
         }
         [$newStatus, $statusEvent] = ['Active', 'membership_reactivated'];
     } elseif ($requestedStatus === 'Lapsed' && $currentStatus === 'Active') {

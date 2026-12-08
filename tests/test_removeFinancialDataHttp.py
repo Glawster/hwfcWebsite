@@ -5,7 +5,8 @@ Each test starts from a member database laid out as before REQ-010 (payment colu
 membership_payments and session_takings tables, payment history entries), as on the live site.
 """
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+import hashlib
 import http.cookiejar
 import json
 import os
@@ -26,8 +27,19 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 PHP = os.environ.get('HWFC_TEST_PHP', 'php')
 TODAY = datetime.now(ZoneInfo('Europe/London')).date()
-PAST = (TODAY - timedelta(days=30)).isoformat()
-FUTURE = (TODAY + timedelta(days=300)).isoformat()
+
+
+def annual(start):
+    """Expiry for a start date: one year later less a day, as PHP's '+1 year -1 day'."""
+    d = date.fromisoformat(start)
+    nxt = date(d.year + 1, 3, 1) if (d.month, d.day) == (2, 29) else d.replace(year=d.year + 1)
+    return (nxt - timedelta(days=1)).isoformat()
+
+
+EXPIRED_START = (TODAY - timedelta(days=395)).isoformat()
+PAST = annual(EXPIRED_START)
+CURRENT_START = (TODAY - timedelta(days=60)).isoformat()
+FUTURE = annual(CURRENT_START)
 UUIDS = {'expired': 'a' * 32, 'current': 'b' * 32, 'noexpiry': 'c' * 32, 'pending': 'd' * 32}
 
 
@@ -100,8 +112,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
                 session_name TEXT NOT NULL, member_count INTEGER NOT NULL DEFAULT 0, visitor_count INTEGER NOT NULL DEFAULT 0,
                 total_pence INTEGER NOT NULL, recorded_at TEXT NOT NULL)""")
             members = [
-                ('expired', 'Ann', 'Expired', 'Active', 'HWFC-000001', '2025-01-01', PAST),
-                ('current', 'Ben', 'Current', 'Active', 'HWFC-000002', '2026-01-01', FUTURE),
+                ('expired', 'Ann', 'Expired', 'Active', 'HWFC-000001', EXPIRED_START, PAST),
+                ('current', 'Ben', 'Current', 'Active', 'HWFC-000002', CURRENT_START, FUTURE),
                 ('noexpiry', 'Cat', 'Noexpiry', 'Active', 'HWFC-000003', None, None),
                 ('pending', 'Dan', 'Pending', 'Pending', None, None, None),
             ]
@@ -141,15 +153,14 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
     def member_page(self, key, tab='dates'):
         return self.open(f'/admin/member.php?id={UUIDS[key]}&tab={tab}')[1]
 
-    def save_dates(self, key, start, expiry, status, since=None):
+    def save_dates(self, key, start, status, since=None):
         page = self.member_page(key)
         csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
         if since is None:  # keep what the form shows, as a browser would
             shown = re.search(r'name="memberSinceDate" value="([^"]*)"', page)
             since = shown[1] if shown else ''
         return self.open('/admin/memberMembership.php', {'csrf': csrf, 'id': UUIDS[key], 'memberSinceDate': since,
-                                                         'membershipStartDate': start or '', 'membershipExpiryDate': expiry or '',
-                                                         'status': status})
+                                                         'membershipStartDate': start or '', 'status': status})
 
     def row(self, key):
         with closing(sqlite3.connect(self.db_path)) as db:
@@ -188,11 +199,11 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assert_no_financial_pages(history=False)
         page = self.member_page('current')
         self.assertIn('Change Membership Dates Or Status', page)
-        self.assertIn(f'value="{FUTURE}"', page)
         for label in ['Membership Status', 'Member Since', 'Membership Start', 'Expiry Date']:
             self.assertIn(f'<dt>{label}</dt>', page)
         self.assertNotIn('Renewal Date', page)
-        self.assertIn('name="memberSinceDate" value="2026-01-01"', page, 'existing start dates become Member Since')
+        self.assertNotIn('name="membershipExpiryDate"', page, 'expiry is derived, not entered')
+        self.assertIn(f'name="memberSinceDate" value="{CURRENT_START}"', page, 'existing start dates become Member Since')
 
     # criterion 9
     def test_members_lapse_automatically_when_expiry_passes(self):
@@ -208,59 +219,119 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
     # criteria 10 and 11
     def test_dates_and_status_can_be_changed_by_hand(self):
         self.open('/admin/')  # 'expired' lapses
-        status, _, headers = self.save_dates('expired', '2025-01-01', PAST, 'Active')
+        status, _, headers = self.save_dates('expired', EXPIRED_START, 'Active')
         self.assertEqual(302, status)
-        self.assertIn('expiry date of today or later', self.member_page('expired'))
+        self.assertIn('expiry date today or later', self.member_page('expired'))
         self.assertEqual('Lapsed', self.row('expired')['status'])
 
-        renewed = (TODAY + timedelta(days=365)).isoformat()
-        self.save_dates('expired', TODAY.isoformat(), renewed, 'Lapsed')
-        self.assertEqual(('Active', TODAY.isoformat(), renewed), tuple(self.row('expired')[k] for k in ['status', 'membership_start_date', 'membership_expiry_date']))
+        renewal = TODAY.isoformat()
+        self.save_dates('expired', renewal, 'Lapsed')
+        self.assertEqual(('Active', renewal, annual(renewal)), tuple(self.row('expired')[k] for k in ['status', 'membership_start_date', 'membership_expiry_date']))
         self.assertIn('Active again', self.member_page('expired'))
         self.assertEqual('local-development-admin', self.events('membership_reactivated', 'expired')[0]['actor'])
         dates = self.events('membership_details_updated', 'expired')[-1]
-        self.assertEqual((PAST, renewed), (dates['fromExpiryDate'], dates['expiryDate']))
+        self.assertEqual((PAST, annual(renewal)), (dates['fromExpiryDate'], dates['expiryDate']))
         self.assertNotIn('paymentFrequency', dates)
 
-        self.save_dates('current', '2026-01-01', FUTURE, 'Lapsed')
+        self.save_dates('current', CURRENT_START, 'Lapsed')
         self.assertEqual('Lapsed', self.row('current')['status'])
         self.assertEqual(('Active', 'Lapsed'), tuple(self.events('membership_lapsed', 'current')[0][k] for k in ['fromStatus', 'toStatus']))
-        self.save_dates('current', '2026-01-01', FUTURE, 'Lapsed')
-        self.assertEqual('Lapsed', self.row('current')['status'], 'an unchanged expiry date must not undo a manual Lapsed')
+        self.save_dates('current', CURRENT_START, 'Lapsed')
+        self.assertEqual('Lapsed', self.row('current')['status'], 'an unchanged start date must not undo a manual Lapsed')
         _, members, _ = self.open('/admin/members.php')
         self.assertRegex(members, r'(?s)Ben Current</a></td>(?:(?!<tr).)*?<span class="adminStatus">Lapsed</span>')
-        self.save_dates('current', '2026-01-01', FUTURE, 'Active')
+        self.save_dates('current', CURRENT_START, 'Active')
         self.assertEqual('Active', self.row('current')['status'])
 
-        self.save_dates('noexpiry', '2026-03-01', '', 'Active')
+        self.save_dates('noexpiry', '2026-03-01', 'Active')
         self.assertEqual('2027-02-28', self.row('noexpiry')['membership_expiry_date'])
-        self.save_dates('noexpiry', '2026-03-01', '2026-02-01', 'Active')
-        self.assertIn('cannot be before the start date', self.member_page('noexpiry'))
         self.assertEqual(200, self.open(f'/admin/member.php?id={UUIDS["pending"]}&tab=dates')[0])
         self.assertNotIn('Change Membership Dates Or Status', self.member_page('pending'))
 
-    def test_member_since_is_separate_and_start_drives_expiry(self):
-        self.save_dates('current', '2026-01-01', FUTURE, 'Active', since='2019-05-01')
-        self.assertEqual(('2019-05-01', '2026-01-01', FUTURE), tuple(self.row('current')[k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
-        page = self.member_page('current')
-        self.assertIn('<dt>Member Since</dt><dd>01 May 2019</dd>', page)
+    # criterion 12
+    def test_member_since_is_separate_and_start_always_sets_expiry(self):
+        self.save_dates('current', CURRENT_START, 'Active', since='2019-05-01')
+        self.assertEqual(('2019-05-01', CURRENT_START, FUTURE), tuple(self.row('current')[k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
+        self.assertIn('<dt>Member Since</dt><dd>01 May 2019</dd>', self.member_page('current'))
         dates = self.events('membership_details_updated', 'current')[-1]
-        self.assertEqual(('2026-01-01', '2019-05-01'), (dates['fromMemberSince'], dates['memberSince']))
+        self.assertEqual((CURRENT_START, '2019-05-01'), (dates['fromMemberSince'], dates['memberSince']))
 
-        # Renewing: a new start date with the expiry left as shown moves expiry a year on; Member Since stays.
+        # Renewing: a new start date sets the expiry; Member Since stays.
         renewal = TODAY.isoformat()
-        self.save_dates('current', renewal, FUTURE, 'Active')
-        expected = (datetime.fromisoformat(renewal).replace(year=TODAY.year + 1) - timedelta(days=1)).date().isoformat()
-        self.assertEqual(('2019-05-01', renewal, expected), tuple(self.row('current')[k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
-        # Changing both start and expiry keeps the typed expiry.
-        self.save_dates('current', renewal, FUTURE, 'Active')
-        self.assertEqual(FUTURE, self.row('current')['membership_expiry_date'])
+        self.save_dates('current', renewal, 'Active')
+        self.assertEqual(('2019-05-01', renewal, annual(renewal)), tuple(self.row('current')[k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
+        # A posted expiry date is ignored.
+        page = self.member_page('current')
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        self.open('/admin/memberMembership.php', {'csrf': csrf, 'id': UUIDS['current'], 'memberSinceDate': '2019-05-01',
+                                                  'membershipStartDate': renewal, 'membershipExpiryDate': '2099-01-01', 'status': 'Active'})
+        self.assertEqual(annual(renewal), self.row('current')['membership_expiry_date'])
 
-        self.save_dates('current', renewal, FUTURE, 'Active', since=(TODAY + timedelta(days=1)).isoformat())
+        self.save_dates('current', renewal, 'Active', since=(TODAY + timedelta(days=1)).isoformat())
         self.assertIn('Member Since cannot be after the membership start date', self.member_page('current'))
         self.assertEqual('2019-05-01', self.row('current')['member_since_date'])
-        self.save_dates('noexpiry', '2026-03-01', '', 'Active', since='')
+        self.save_dates('noexpiry', '2026-03-01', 'Active', since='')
         self.assertEqual('2026-03-01', self.row('noexpiry')['member_since_date'], 'blank Member Since defaults to the start date')
+
+    def add_application(self, key, first, last, dob, email):
+        UUIDS[key] = 'eeeeeeeeee' + hashlib.md5(key.encode()).hexdigest()[:22]
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("""INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode,
+                email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version,
+                submitted_at, updated_at, status, health_relevant, health_details)
+                VALUES (?, ?, ?, ?, '9 New Road', 'NE9 9WW', ?, '07700 900999', 'phone', 'New Contact', 'Sister', '07700 900998',
+                '2026-10-27', '2026-12-01T10:00:00+00:00', '2026-12-01T10:00:00+00:00', 'Pending', 1, 'Rejoiner health note')""",
+                       (UUIDS[key], first, last, dob, email))
+            db.execute("INSERT INTO membership_audit (application_uuid, event_type, event_at, details) VALUES (?, 'application_submitted', '2026-12-01T10:00:00+00:00', '{}')", (UUIDS[key],))
+
+    # criteria 13 and 14
+    def test_returning_member_rejoins_existing_record(self):
+        self.open('/admin/')  # Ann lapses
+        self.save_dates('expired', EXPIRED_START, 'Lapsed', since='2018-04-01')
+        self.add_application('again', ' ann ', 'EXPIRED', '1955-01-01', 'ann.new@example.test')
+        self.add_application('placeholder', 'Cat', 'Noexpiry', '1970-01-01', 'someone.else@example.test')
+
+        page = self.member_page('again', 'details')
+        self.assertIn('Possible Returning Member', page)
+        self.assertIn('Rejoin As HWFC-000001', page)
+        self.assertIn('matched by name and date of birth', page)
+        self.assertNotIn('Possible Returning Member', self.member_page('placeholder', 'details'), 'a placeholder date of birth is not a match')
+        self.assertNotIn('Possible Returning Member', self.member_page('pending', 'details'))
+
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        status, _, _ = self.open('/admin/memberRejoin.php', {'csrf': csrf, 'id': UUIDS['again'], 'member': UUIDS['current'], 'membershipStartDate': TODAY.isoformat()})
+        self.assertIn('no longer matches', self.member_page('again', 'details'))
+        self.assertEqual('Pending', self.row('again')['status'])
+
+        rejoin = TODAY.isoformat()
+        status, _, headers = self.open('/admin/memberRejoin.php', {'csrf': csrf, 'id': UUIDS['again'], 'member': UUIDS['expired'], 'membershipStartDate': rejoin})
+        self.assertEqual((302, f'/admin/memberAcceptanceEmail.php?id={UUIDS["expired"]}'), (status, headers['Location']))
+        _, email_page, _ = self.open(headers['Location'])
+        self.assertIn('Rejoined as HWFC-000001', email_page)
+        self.assertIn('Please pay by bank transfer', email_page)
+
+        member = self.row('expired')
+        self.assertEqual(('HWFC-000001', 'Active', '2018-04-01', rejoin, annual(rejoin)),
+                         tuple(member[k] for k in ['membership_id', 'status', 'member_since_date', 'membership_start_date', 'membership_expiry_date']))
+        self.assertEqual((' ann ', 'EXPIRED', '9 New Road', 'ann.new@example.test', 'Rejoiner health note'),
+                         tuple(member[k] for k in ['first_name', 'last_name', 'address', 'email', 'health_details']))
+        self.assertIn(f'Rejoined {date.fromisoformat(rejoin).strftime("%d/%m/%Y")} from application EEEEEEEEEE', member['admin_notes'])
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_applications WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
+            self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_audit WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
+        self.assertEqual(1, len(self.events('application_submitted', 'expired')), 'the application history moves to the member')
+        [event] = self.events('member_rejoined', 'expired')
+        self.assertEqual(('Lapsed', 'Active', 'local-development-admin', 'EEEEEEEEEE'), (event['fromStatus'], event['toStatus'], event['actor'], event['applicationReference'][:10]))
+        self.assertIn('Home address', event['changedFields'])
+        self.assertNotIn('9 New Road', json.dumps(event))
+        _, members, _ = self.open('/admin/members.php')
+        self.assertEqual(1, members.count('HWFC-000001'), 'one record for the person')
+
+    def test_email_match_also_offers_rejoin(self):
+        self.add_application('byemail', 'Benjamin', 'Different', '1960-06-06', 'CURRENT@example.test')
+        page = self.member_page('byemail', 'details')
+        self.assertIn('Rejoin As HWFC-000002', page)
+        self.assertIn('matched by email address', page)
 
     # criterion 2
     def test_acceptance_email_keeps_bank_details_without_payment_tracking(self):
@@ -268,7 +339,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
         self.open('/admin/applicationStatus.php', {'csrf': csrf, 'id': UUIDS['pending'], 'action': 'accept'})
         self.assertEqual('Active', self.row('pending')['status'])
-        status, _, headers = self.save_dates('pending', TODAY.isoformat(), '', 'Active')
+        status, _, headers = self.save_dates('pending', TODAY.isoformat(), 'Active')
         self.assertEqual((302, f'/admin/memberAcceptanceEmail.php?id={UUIDS["pending"]}'), (status, headers['Location']))
         _, email, _ = self.open(headers['Location'])
         for text in ['has been accepted', 'Membership ID: HWFC-', 'Membership period:', 'Membership costs £60 per year',
@@ -276,7 +347,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
             self.assertIn(text, email)
         for text in ['Payment plan', 'Payment Plan', 'payment status will be updated']:
             self.assertNotIn(text, email)
-        status, _, headers = self.save_dates('pending', TODAY.isoformat(), '', 'Active')
+        status, _, headers = self.save_dates('pending', TODAY.isoformat(), 'Active')
         self.assertTrue(headers['Location'].endswith('tab=dates'), 'only the first completion goes to the acceptance email')
 
     # criterion 6 (and 7 after the command)
@@ -324,7 +395,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertEqual(1, len(list(self.private.glob('members-backup-*'))))
 
         self.assert_no_financial_pages()
-        self.save_dates('current', '2026-01-01', FUTURE, 'Lapsed')
+        self.save_dates('current', CURRENT_START, 'Lapsed')
         self.assertEqual('Lapsed', self.row('current')['status'])
         _, audit, _ = self.open('/admin/adminAudit.php?tab=members')
         self.assertIn('Financial data removed', audit)

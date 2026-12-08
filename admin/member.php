@@ -117,6 +117,8 @@ SQL);
     $stmt->execute([':uuid' => $uuid]);
     $application = $stmt->fetch();
 
+    $returningMatches = $application && $application['status'] === 'Pending' ? hwfcReturningMemberMatches($db, $uuid) : [];
+
     $auditHistory = [];
     if ($activeTab === 'history') {
         $auditStmt = $db->prepare('SELECT event_type, event_at, details FROM membership_audit WHERE application_uuid = :uuid ORDER BY event_at DESC, id DESC');
@@ -200,6 +202,28 @@ function memberTabUrl(string $uuid, string $tab): string
                     </form>
                 </div>
             </section>
+            <?php if ($returningMatches): ?>
+            <section class="adminActionPanel adminReturningMember" aria-labelledby="returningMemberHeading">
+                <h2 id="returningMemberHeading">Possible Returning Member</h2>
+                <p>This application may be from someone who is already a member. If it is the same person, rejoin them instead of accepting: their existing record and Membership ID are kept, this application's details replace the old ones, Member Since stays the same, and this application is merged into that record. This cannot be undone.</p>
+                <?php foreach ($returningMatches as $match): ?>
+                    <form method="post" action="/admin/memberRejoin.php" class="adminRejoinForm">
+                        <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
+                        <input type="hidden" name="member" value="<?= adminEsc($match['applicationUuid']) ?>">
+                        <p><a class="adminTableLink" href="<?= adminEsc(memberTabUrl((string) $match['applicationUuid'], 'details')) ?>"><?= adminEsc(trim($match['firstName'] . ' ' . $match['lastName'])) ?> · <?= adminEsc($match['membershipId']) ?></a>
+                            — <?= adminEsc($match['status']) ?><?php if ($match['membershipExpiryDate']): ?>, expiry <?= adminEsc(adminDisplayDate($match['membershipExpiryDate'])) ?><?php endif; ?><?php if ($match['memberSinceDate']): ?>, member since <?= adminEsc(adminDisplayDate($match['memberSinceDate'])) ?><?php endif; ?>
+                            <small>(matched by <?= adminEsc(implode(' and ', array_filter([(int) $match['nameMatch'] ? 'name and date of birth' : '', (int) $match['emailMatch'] ? 'email address' : '']))) ?>)</small></p>
+                        <div class="adminActionRow">
+                            <label>New Membership Start Date
+                                <input type="date" name="membershipStartDate" value="<?= adminEsc((new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d')) ?>" required>
+                            </label>
+                            <button class="button buttonPrimary" type="submit">Rejoin As <?= adminEsc($match['membershipId']) ?></button>
+                        </div>
+                    </form>
+                <?php endforeach; ?>
+            </section>
+            <?php endif; ?>
             <?php elseif ($application['status'] === 'Active' && $application['membershipId']): ?>
             <section class="adminActionPanel" aria-labelledby="applicationActionsHeading">
                 <h2 id="applicationActionsHeading">Application Actions</h2>
@@ -287,9 +311,6 @@ function memberTabUrl(string $uuid, string $tab): string
                                 <label>Membership Start Date
                                     <input type="date" name="membershipStartDate" value="<?= adminEsc($application['membershipStartDate'] ?? '') ?>">
                                 </label>
-                                <label>Membership Expiry Date
-                                    <input type="date" name="membershipExpiryDate" value="<?= adminEsc($application['membershipExpiryDate'] ?? '') ?>">
-                                </label>
                                 <label>Membership Status
                                     <select name="status">
                                         <?php foreach (['Active', 'Lapsed'] as $statusOption): ?>
@@ -298,7 +319,7 @@ function memberTabUrl(string $uuid, string $tab): string
                                     </select>
                                 </label>
                             </div>
-                            <p class="adminHelp">Member Since is when they first joined the club and does not change when they renew. Membership Start Date is when they paid their latest yearly subscription; changing it moves the expiry date to one year later, less a day, unless you also change the expiry date. Leaving Member Since blank sets it to the start date. Members become Lapsed automatically once their expiry date has passed; saving an expiry date of today or later makes a Lapsed member Active again. To make a member Active by hand, their expiry date must be today or later, or blank.</p>
+                            <p class="adminHelp">Member Since is when they first joined the club and does not change when they renew; blank sets it to the start date. Membership Start Date is when they paid their latest yearly subscription. The expiry date is always one year after the start date, less a day. To renew, set the new start date. Members become Lapsed automatically once their expiry date has passed; a new start date that brings expiry to today or later makes a Lapsed member Active again. To make a member Active by hand, their expiry date must be today or later, or they must have no dates yet.</p>
                             <button class="button buttonPrimary" type="submit">Save Membership Dates</button>
                         </form>
                     <?php endif; ?>

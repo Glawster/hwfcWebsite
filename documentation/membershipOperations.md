@@ -96,13 +96,14 @@ On desktop, Member Details places Membership ID beside the three name fields. Da
 
 Membership payments, payment plans and session takings are not tracked on the website ([REQ-010](../project/requirements/features/010-removeFinancialTracking.md)). Members still pay by bank transfer using the details in the acceptance email; the treasurer keeps those records outside the website.
 
-- **Dates:** Date Details on an Active or Lapsed member edits three dates. **Member Since** (`member_since_date`) is when they first joined the club and does not change on renewal; blank defaults to the start date, and it cannot be after the start date or in the future. **Membership Start Date** is when they paid their latest yearly subscription and drives expiry: a blank expiry, or a changed start with the expiry left unchanged, becomes start + 1 year − 1 day. A typed expiry is kept when both change. Renew by setting the new start date. There is no separate renewal date.
+- **Dates:** Date Details on an Active or Lapsed member edits **Member Since** (`member_since_date`, when they first joined; unchanged on renewal; blank defaults to the start date; not after the start date or in the future) and **Membership Start Date** (latest yearly subscription). The expiry date is always start + 1 year − 1 day: it is shown but never entered, and a posted or imported expiry is ignored. Renew by setting the new start date. There is no separate renewal date.
 - **Upgrade:** opening the database with 0.6a6 adds `member_since_date` once and fills it from each member's existing start date. Correct it on Date Details where a member joined earlier. Leaving expiry blank sets it to one year less a day after the start. Expiry cannot be before the start. Each change is recorded in History with the old and new dates.
 - **Automatic lapsing:** an Active member whose expiry date has passed (UK date) becomes Lapsed the next time an administrator opens the dashboard, the Members page, a member record or the export. History records it with the actor `automatic (expiry date passed)`. Members with no expiry date never lapse automatically.
-- **Renewing:** saving a Lapsed member's expiry date as today or later makes them Active again, recorded as `membership_reactivated`.
-- **By hand:** the Status choice on the same form marks an Active member Lapsed at any time, or a Lapsed member Active if their expiry date is today or later (or blank). Both are recorded under the administrator's name.
+- **Renewing:** saving a start date that brings a Lapsed member's expiry to today or later makes them Active again, recorded as `membership_reactivated`.
+- **By hand:** the Status choice on the same form marks an Active member Lapsed at any time, or a Lapsed member Active if their expiry date is today or later (or they have no dates yet). Both are recorded under the administrator's name.
 - Only accepted members (with a Membership ID) can be Active or Lapsed. Pending and Rejected are handled on Member Details as before.
 - Lapsed members show the **Send Renewal Reminder** button on Date Details.
+- **Returning members:** a Pending application whose first and last name (case and surrounding spaces ignored) and date of birth, or email address (case ignored), match an Active or Lapsed member with a Membership ID shows a Possible Returning Member panel. The import placeholder date of birth `1970-01-01` never matches. **Rejoin As HWFC-…** (`/admin/memberRejoin.php`) re-checks the match, copies the application's personal details, contacts, health, consent and privacy version onto the existing record, keeps Membership ID, Member Since, notes and Form Answers, sets the new start date with derived expiry and status Active, appends a note, moves the application's History to the member, deletes the duplicate application, records `member_rejoined` (field names only) and opens the acceptance email. It cannot be undone.
 
 History is scoped to the application UUID, not a search across people with matching names or email addresses. Recorded lapse and return events appear together when they belong to that same application. Separate applications are not automatically linked, and missing historical events cannot be reconstructed. No audit events produces an explicit empty-history message. Audit details are displayed as escaped text in From, To and Who columns: previous values go under From, new values and other recorded context under To, and the recorded actor under Who. Missing values display a dash; historical actor labels are shown as recorded.
 
@@ -153,7 +154,7 @@ Mapping from the form:
 - Photography/publicity consent is recorded only for "Yes"; "Please ask me first" is stored as no consent, and the original answer is kept in Form Answers.
 - Membership type, club news, WhatsApp group, photo, volunteering and the four confirmation answers are stored together in the member's **Form Answers** field, one labelled line each (for example `Membership type: Playing member`). Form Answers is shown as one block on Member Details and is separate from the administrators' Notes, which receive only the import line and any date-of-birth placeholder note.
 - The form has no relationship field for the second emergency contact, so it is left blank unless the sheet has a "Second emergency contact relationship" column, as the export does.
-- A "Membership expiry date" column overrides the calculated expiry.
+- A "Membership expiry date" column is ignored: expiry is always one year less a day after the start date.
 - An optional "Member since" column (`dd/mm/yyyy`) sets when the member first joined; without it, Member since is the start date. In update mode a changed Member since is shown and applied like other fields.
 - Payment columns (Payment plan, Payment status, Last payment date, Paid through date, Next payment due date) in files exported before 0.6a6 are ignored.
 - A row with a Membership ID that is not in the register is Invalid. Leave Membership ID blank to add a new member.
@@ -177,7 +178,7 @@ Tick "Update existing members matched by Membership ID" when uploading an edited
 - Blank cells leave the stored value unchanged; clear values on the member record instead.
 - Membership ID, Status, Timestamp and Application reference are not changed by import. Set Active or Lapsed on the member's Date Details tab.
 - Changed form answers (membership type, club news, WhatsApp, photo, volunteering, confirmations) are shown individually in the preview and rewrite the Form Answers block. A changed photo answer also sets the photography consent: only "Yes" counts as consent. A changed Status is reported as a warning; accept, reject or undo from the member record.
-- Changing the start date without changing the expiry date moves expiry to one year less a day after the new start, as on Date Details.
+- Changing the start date sets expiry to one year less a day after the new start, as on Date Details. An edited Membership expiry date is ignored, with a warning in the preview.
 - Health columns are compared together. If they differ, the member's health information is rebuilt from the row.
 - When applying, a member edited on the website after the preview is skipped and reported; upload again to review the latest values.
 - Each update records a `member_import_updated` History event listing the changed field names, file name and spreadsheet row. Values are not copied into the audit trail.
@@ -198,7 +199,7 @@ Run on staging (`HWFC_ENV=staging`, signed in with a staging administrator accou
 5. Upload the same file again and confirm every imported row is a Duplicate and the import button is not offered.
 6. Export CSV, open it in a spreadsheet, and confirm the columns match the Google Form and rejected applications are absent. Delete the downloaded file afterwards.
 7. Upload the exported CSV and confirm all rows are Duplicates.
-8. Accept two imported members, export, change one member's address and expiry date, and the other's address. Upload with update mode ticked and confirm both appear as Update with old and new values, and the rest as Unchanged.
+8. Accept two imported members, export, change one member's address and start date, and the other's address. Upload with update mode ticked and confirm both appear as Update with old and new values, and the rest as Unchanged.
 9. Use Uncheck All, tick only the first member, apply, and confirm only that member changed and their History shows `member_import_updated` with field names only.
 10. Confirm the export file name defaults to today's `yyyymmdd HWFC Member Export.csv` and that a typed name is used instead.
 

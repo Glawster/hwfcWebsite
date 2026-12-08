@@ -449,11 +449,11 @@ class MemberImportHttpTest(unittest.TestCase):
         heading, records = self.rows_of(self.export())
         by_id = {r['Membership ID']: r for r in records}
         by_id['HWFC-000001']['Home address'] = '2 New Road'
-        by_id['HWFC-000002']['Membership expiry date'] = 'not a date'
+        by_id['HWFC-000002']['Membership start date'] = 'not a date'
         robin = next(r for r in records if r['Email address'] == 'robin@example.test')
         robin.update({'Membership ID': 'HWFC-999999'})
         page = self.upload(self.to_csv(heading, records), 'edited.csv', update=True)
-        self.assertIn('Membership expiry date is invalid.', page)
+        self.assertIn('Membership start date is invalid.', page)
         self.assertIn('Membership ID HWFC-999999 was not found.', page)
 
         with sqlite3.connect(self.db_path) as db:
@@ -486,6 +486,22 @@ class MemberImportHttpTest(unittest.TestCase):
         changed = self.members()[records[0]['Email address'].lower()]
         self.assertEqual('9 Changed Road', changed['address'])
         self.assertNotIn('payment_frequency', changed)
+
+    def test_expiry_is_always_worked_out_from_the_start_date(self):
+        self.import_and_accept()
+        heading, records = self.rows_of(self.export())
+        by_id = {r['Membership ID']: r for r in records}
+        by_id['HWFC-000001']['Membership expiry date'] = '31/12/2099'
+        by_id['HWFC-000002'].update({'Membership start date': '01/03/2026', 'Membership expiry date': '31/12/2099', 'Member since': '01/05/2019'})
+        page = self.upload(self.to_csv(heading, records), 'edited.csv', update=True)
+        self.assertIn('Membership expiry date is worked out from the start date', page)
+        self.assertIn('Membership expiry date:</strong>', page)
+        self.assertNotIn('2099', page.split('Import Preview', 1)[-1].replace('31/12/2099', ''))
+        self.commit()
+        members = {m['membership_id']: m for m in self.members().values()}
+        self.assertEqual(('2019-05-01', '2026-03-01', '2027-02-28'),
+                         tuple(members['HWFC-000002'][k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
+        self.assertNotEqual('2099-12-31', members['HWFC-000001']['membership_expiry_date'])
 
     def test_export_file_name(self):
         _, disposition = self.export(with_disposition=True)

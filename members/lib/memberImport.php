@@ -382,14 +382,8 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
     } elseif ($defaultStartDate !== null) {
         $startDate = $defaultStartDate;
     }
-    if ($v['membershipExpiryDate'] !== '') {
-        $expiryDate = hwfcMemberImportDate($v['membershipExpiryDate'], true);
-        if ($expiryDate === null) {
-            $errors[] = 'Membership expiry date is invalid.';
-        } elseif ($startDate === null || $expiryDate < $startDate) {
-            $errors[] = 'Membership expiry date needs a start date on or before it.';
-        }
-    } elseif ($startDate !== null) {
+    // Expiry is always derived from the start date; an expiry column is ignored.
+    if ($startDate !== null) {
         $expiryDate = hwfcMemberAnnualExpiry($startDate);
     }
     $memberSince = $startDate;
@@ -490,11 +484,6 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
         'privacyAcknowledged' => strtolower($v['privacyAcknowledged']) === 'i confirm',
         'values' => $v,
     ];
-}
-
-function hwfcMemberAnnualExpiry(string $startDate): string
-{
-    return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
 }
 
 function hwfcMemberImportIsNone(string $answer): bool
@@ -1009,40 +998,24 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
         }
     }
 
-    // Membership dates: a changed start date with an unchanged expiry moves the expiry to one year less a day.
+    // Membership dates: expiry is always one year after the start date, less a day; an edited
+    // expiry column is ignored.
     $start = $existing['membership_start_date'];
-    $expiry = $existing['membership_expiry_date'];
-    $datesChanged = false;
     if ($v['membershipStartDate'] !== '' && $v['membershipStartDate'] !== $old['membershipStartDate']) {
         $parsed = hwfcMemberImportDate($v['membershipStartDate'], true);
         if ($parsed === null) {
             $errors[] = 'Membership start date is invalid.';
         } elseif ($parsed !== $start) {
             $start = $parsed;
-            $datesChanged = true;
             $expiry = hwfcMemberAnnualExpiry($start);
-        }
-    }
-    if ($v['membershipExpiryDate'] !== '' && $v['membershipExpiryDate'] !== $old['membershipExpiryDate']) {
-        $parsed = hwfcMemberImportDate($v['membershipExpiryDate'], true);
-        if ($parsed === null) {
-            $errors[] = 'Membership expiry date is invalid.';
-        } else {
-            $expiry = $parsed;
-            $datesChanged = $datesChanged || $parsed !== $existing['membership_expiry_date'];
-        }
-    }
-    if ($datesChanged) {
-        if ($start === null || $expiry < $start) {
-            $errors[] = 'Membership expiry date cannot be before the start date.';
-        } else {
-            if ($start !== $existing['membership_start_date']) {
-                $record('Membership start date', $old['membershipStartDate'], hwfcMemberExportDate($start), ['membership_start_date' => $start]);
-            }
+            $record('Membership start date', $old['membershipStartDate'], hwfcMemberExportDate($start), ['membership_start_date' => $start]);
             if ($expiry !== $existing['membership_expiry_date']) {
                 $record('Membership expiry date', $old['membershipExpiryDate'], hwfcMemberExportDate($expiry), ['membership_expiry_date' => $expiry]);
             }
         }
+    }
+    if ($v['membershipExpiryDate'] !== '' && $v['membershipExpiryDate'] !== $old['membershipExpiryDate']) {
+        $warnings[] = 'Membership expiry date is worked out from the start date; change the start date instead.';
     }
 
     if ($v['memberSinceDate'] !== '' && $v['memberSinceDate'] !== $old['memberSinceDate']) {

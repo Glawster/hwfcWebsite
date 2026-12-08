@@ -22,7 +22,7 @@ Type in the search box to find someone by name, email, telephone number or Membe
 Click a name to open the member's record. It has tabs; the ones for member maintenance are:
 
 - **Member Details** — name, preferred name, Membership ID, date of birth, address, email, telephone, preferred contact method and their original form answers. Application actions appear here too.
-- **Date Details** — membership status, start date, expiry date and renewal date.
+- **Date Details** — membership status, Member Since, start date and expiry date.
 - **Notes** — internal notes for club administrators.
 - **History** — every recorded change to the record, when, and who made it.
 - **Data Protection** — photography consent and privacy requests.
@@ -35,6 +35,18 @@ People apply on the website's Members page, and their application arrives in the
 2. Choose **Accept Application** to make them **Active**. They get the next free Membership ID (for example `HWFC-000042`), shown at the top of their record.
 3. Or choose **Reject Application** if they should not become a member. Add a note on the **Notes** tab saying why.
 
+### Returning members
+
+If someone who used to be a member applies again, their new application shows a **Possible Returning Member** panel on Member Details. It appears when the application has the same name and date of birth, or the same email address, as an existing Active or Lapsed member.
+
+1. Open the existing member from the link in the panel and check it is the same person.
+2. Back on the new application, set **New Membership Start Date** to the start of their new membership year (normally the date they paid).
+3. Choose **Rejoin As HWFC-…**.
+
+They keep their existing record and Membership ID. The details from the new application (address, contacts, health information, consent) replace the old ones, the new membership year starts, they become **Active**, and Member Since stays as it was. The new application is merged into their record, so there is one record per person; its history moves across and a note is added. The welcome email page then opens, as for a new member. Rejoining cannot be undone, so check carefully first.
+
+If it is not the same person, accept or reject the application as usual and ignore the panel.
+
 If you accept or reject someone by mistake, open their record and choose **Undo Acceptance** or **Undo Rejection** on Member Details. They go back to Pending. Undoing an acceptance releases the Membership ID so it can be reused, as long as you haven't told the member their ID yet.
 
 ## Membership dates and Lapsed members
@@ -43,13 +55,13 @@ Each accepted member has three dates, shown on **Date Details**:
 
 - **Member Since** — when they first joined the club. It stays the same when they renew.
 - **Membership Start Date** — the start of their current membership year.
-- **Membership Expiry Date** — the last day of their current membership. It is normally one year after the start date, less a day.
+- **Expiry Date** — the last day of their current membership. It is always one year after the start date, less a day, so you never enter it.
 
-To change them, edit the dates and choose **Save Membership Dates**. When you change the start date and leave the expiry date as it is, the expiry date moves to one year after the new start date, less a day. If you change both, the expiry date you typed is kept. If you leave Member Since blank, it is set to the start date.
+To change Member Since or the start date, edit them and choose **Save Membership Dates**; the expiry date is worked out again. If you leave Member Since blank, it is set to the start date.
 
 - **Lapsing happens automatically.** When an Active member's expiry date has passed, they become **Lapsed** the next time the admin pages are opened. History shows this as an automatic change.
-- **Renewing:** when a member renews, set their **Membership Start Date** to the start of their new membership year and save; the expiry date follows. Leave Member Since as it is. A Lapsed member becomes **Active** again.
-- **Changing the status yourself:** the **Membership Status** choice on the same form lets you mark someone Lapsed, for example if they tell you they are leaving, or Active again. A member can only be made Active if their expiry date is today or later.
+- **Renewing:** when a member renews, set their **Membership Start Date** to the start of their new membership year and save; the expiry date follows. Leave Member Since as it is. A Lapsed member becomes **Active** again. (If a lapsed member sends in a new application instead, see Returning members above.)
+- **Changing the status yourself:** the **Membership Status** choice on the same form lets you mark someone Lapsed, for example if they tell you they are leaving, or Active again. A member can only be made Active if their expiry date is today or later; otherwise set a new start date first.
 
 Every change is recorded in History with your username.
 
