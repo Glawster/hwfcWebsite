@@ -123,7 +123,7 @@ INSERT INTO membership_applications (
     emergency_name, emergency_relationship, emergency_phone,
     second_emergency_name, second_emergency_relationship, second_emergency_phone,
     health_relevant, health_details, photo_consent, privacy_version, admin_notes,
-    membership_start_date, membership_expiry_date,
+    member_since_date, membership_start_date, membership_expiry_date,
     submitted_at, updated_at, status
 ) VALUES (
     :uuid, :membershipId, :firstName, :lastName, :preferredName,
@@ -131,7 +131,7 @@ INSERT INTO membership_applications (
     'Test Emergency Contact', 'Friend', '07000 000001',
     NULL, NULL, NULL,
     0, NULL, 1, '2026-10-27', 'TEST DATA - safe to delete',
-    :startDate, :expiryDate,
+    :startDate, :startDate, :expiryDate,
     :submittedAt, :updatedAt, :status
 )
 SQL);

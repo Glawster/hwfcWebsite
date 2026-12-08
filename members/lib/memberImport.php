@@ -83,6 +83,7 @@ const HWFC_MEMBER_RESPONSES_HEADINGS = [
     'riskConfirmed' => 'I understand that walking football is a physical activity and that I should seek medical advice if I am unsure whether I can participate safely.',
     'privacyAcknowledged' => 'I acknowledge that I have been provided with the club privacy notice.',
     'formEmail' => 'Email Address',
+    'memberSinceDate' => 'Member since',
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
     'status' => 'Status',
@@ -97,6 +98,7 @@ const HWFC_MEMBER_RESPONSES_HEADINGS = [
  * exports made before REQ-010 are not recognised, so they are ignored.
  */
 const HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS = [
+    'memberSinceDate' => 'Member since',
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
     'status' => 'Status',
@@ -390,6 +392,15 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
     } elseif ($startDate !== null) {
         $expiryDate = hwfcMemberAnnualExpiry($startDate);
     }
+    $memberSince = $startDate;
+    if ($v['memberSinceDate'] !== '') {
+        $memberSince = hwfcMemberImportDate($v['memberSinceDate'], true);
+        if ($memberSince === null) {
+            $errors[] = 'Member since is invalid.';
+        } elseif ($startDate !== null && $memberSince > $startDate) {
+            $errors[] = 'Member since cannot be after the membership start date.';
+        }
+    }
 
     $required = [
         'address' => 'Home address',
@@ -471,6 +482,7 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
             'photo_consent' => strtolower($v['photoConsent']) === 'yes' ? 1 : 0,
             'admin_notes' => implode("\n", $notes),
             'form_answers' => $formAnswers,
+            'member_since_date' => $memberSince,
             'membership_start_date' => $startDate,
             'membership_expiry_date' => $expiryDate,
             'submitted_at' => $submittedAt,
@@ -622,7 +634,7 @@ INSERT INTO membership_applications (
     emergency_name, emergency_relationship, emergency_phone,
     second_emergency_name, second_emergency_phone, second_emergency_relationship,
     health_relevant, health_details, photo_consent,
-    privacy_version, admin_notes, form_answers, membership_start_date, membership_expiry_date,
+    privacy_version, admin_notes, form_answers, member_since_date, membership_start_date, membership_expiry_date,
     submitted_at, updated_at, status
 ) VALUES (
     :uuid, :first_name, :last_name, :preferred_name, :date_of_birth,
@@ -630,7 +642,7 @@ INSERT INTO membership_applications (
     :emergency_name, :emergency_relationship, :emergency_phone,
     :second_emergency_name, :second_emergency_phone, :second_emergency_relationship,
     :health_relevant, :health_details, :photo_consent,
-    :privacy_version, :admin_notes, :form_answers, :membership_start_date, :membership_expiry_date,
+    :privacy_version, :admin_notes, :form_answers, :member_since_date, :membership_start_date, :membership_expiry_date,
     :submitted_at, :updated_at, 'Pending'
 )
 SQL);
@@ -739,6 +751,7 @@ function hwfcMemberExportValues(array $member): array
     $photoAnswer = $answers['photoConsent'] ?? '';
     $values['photoConsent'] = (int) $member['photo_consent'] === 1 ? 'Yes' : ($photoAnswer !== '' && strtolower($photoAnswer) !== 'yes' ? $photoAnswer : 'No');
 
+    $values['memberSinceDate'] = hwfcMemberExportDate($member['member_since_date'] ?? null);
     $values['membershipStartDate'] = hwfcMemberExportDate($member['membership_start_date']);
     $values['membershipId'] = (string) $member['membership_id'];
     $values['status'] = (string) $member['status'];
@@ -1029,6 +1042,17 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
             if ($expiry !== $existing['membership_expiry_date']) {
                 $record('Membership expiry date', $old['membershipExpiryDate'], hwfcMemberExportDate($expiry), ['membership_expiry_date' => $expiry]);
             }
+        }
+    }
+
+    if ($v['memberSinceDate'] !== '' && $v['memberSinceDate'] !== $old['memberSinceDate']) {
+        $parsed = hwfcMemberImportDate($v['memberSinceDate'], true);
+        if ($parsed === null) {
+            $errors[] = 'Member since is invalid.';
+        } elseif ($start !== null && $parsed > $start) {
+            $errors[] = 'Member since cannot be after the membership start date.';
+        } elseif ($parsed !== ($existing['member_since_date'] ?? null)) {
+            $record('Member since', $old['memberSinceDate'], hwfcMemberExportDate($parsed), ['member_since_date' => $parsed]);
         }
     }
 

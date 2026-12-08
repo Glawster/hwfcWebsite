@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS membership_applications (
     photo_consent INTEGER NOT NULL DEFAULT 0,
     privacy_version TEXT NOT NULL,
     admin_notes TEXT,
+    member_since_date TEXT,
     membership_start_date TEXT,
     membership_expiry_date TEXT,
     submitted_at TEXT NOT NULL,
@@ -70,6 +71,11 @@ SQL);
     }
     if (!in_array('membership_expiry_date', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN membership_expiry_date TEXT');
+    }
+    if (!in_array('member_since_date', $columnNames, true)) {
+        // Member Since (first joined) was previously shown from the start date; keep that as the starting value.
+        $db->exec('ALTER TABLE membership_applications ADD COLUMN member_since_date TEXT');
+        $db->exec('UPDATE membership_applications SET member_since_date = membership_start_date WHERE membership_start_date IS NOT NULL');
     }
     if (!in_array('form_answers', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN form_answers TEXT');

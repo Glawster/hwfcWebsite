@@ -49,7 +49,7 @@ HEADERS = [
 
 
 EXPORT_EXTRA = [
-    'Membership start date', 'Membership ID', 'Status', 'Membership expiry date', 'Second emergency contact relationship',
+    'Member since', 'Membership start date', 'Membership ID', 'Status', 'Membership expiry date', 'Second emergency contact relationship',
     'Application reference',
 ]
 

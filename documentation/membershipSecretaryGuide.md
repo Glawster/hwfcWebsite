@@ -39,10 +39,16 @@ If you accept or reject someone by mistake, open their record and choose **Undo 
 
 ## Membership dates and Lapsed members
 
-Each accepted member has a start date and an expiry date, shown on **Date Details**. To change them, edit **Membership Start Date** and **Membership Expiry Date** and choose **Save Membership Dates**. If you leave expiry blank, it is set to one year less a day after the start.
+Each accepted member has three dates, shown on **Date Details**:
+
+- **Member Since** — when they first joined the club. It stays the same when they renew.
+- **Membership Start Date** — the start of their current membership year.
+- **Membership Expiry Date** — the last day of their current membership. It is normally one year after the start date, less a day.
+
+To change them, edit the dates and choose **Save Membership Dates**. When you change the start date and leave the expiry date as it is, the expiry date moves to one year after the new start date, less a day. If you change both, the expiry date you typed is kept. If you leave Member Since blank, it is set to the start date.
 
 - **Lapsing happens automatically.** When an Active member's expiry date has passed, they become **Lapsed** the next time the admin pages are opened. History shows this as an automatic change.
-- **Renewing:** when a Lapsed member renews, move their expiry date to the new one and save. They become **Active** again.
+- **Renewing:** when a member renews, set their **Membership Start Date** to the start of their new membership year and save; the expiry date follows. Leave Member Since as it is. A Lapsed member becomes **Active** again.
 - **Changing the status yourself:** the **Membership Status** choice on the same form lets you mark someone Lapsed, for example if they tell you they are leaving, or Active again. A member can only be made Active if their expiry date is today or later.
 
 Every change is recorded in History with your username.

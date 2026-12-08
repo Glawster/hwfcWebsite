@@ -96,7 +96,8 @@ On desktop, Member Details places Membership ID beside the three name fields. Da
 
 Membership payments, payment plans and session takings are not tracked on the website ([REQ-010](../project/requirements/features/010-removeFinancialTracking.md)). Members still pay by bank transfer using the details in the acceptance email; the treasurer keeps those records outside the website.
 
-- **Changing dates:** Date Details on an Active or Lapsed member has a form for the start and expiry dates. Leaving expiry blank sets it to one year less a day after the start. Expiry cannot be before the start. Each change is recorded in History with the old and new dates.
+- **Dates:** Date Details on an Active or Lapsed member edits three dates. **Member Since** (`member_since_date`) is when they first joined the club and does not change on renewal; blank defaults to the start date, and it cannot be after the start date or in the future. **Membership Start Date** is when they paid their latest yearly subscription and drives expiry: a blank expiry, or a changed start with the expiry left unchanged, becomes start + 1 year − 1 day. A typed expiry is kept when both change. Renew by setting the new start date. There is no separate renewal date.
+- **Upgrade:** opening the database with 0.6a6 adds `member_since_date` once and fills it from each member's existing start date. Correct it on Date Details where a member joined earlier. Leaving expiry blank sets it to one year less a day after the start. Expiry cannot be before the start. Each change is recorded in History with the old and new dates.
 - **Automatic lapsing:** an Active member whose expiry date has passed (UK date) becomes Lapsed the next time an administrator opens the dashboard, the Members page, a member record or the export. History records it with the actor `automatic (expiry date passed)`. Members with no expiry date never lapse automatically.
 - **Renewing:** saving a Lapsed member's expiry date as today or later makes them Active again, recorded as `membership_reactivated`.
 - **By hand:** the Status choice on the same form marks an Active member Lapsed at any time, or a Lapsed member Active if their expiry date is today or later (or blank). Both are recorded under the administrator's name.
@@ -153,13 +154,14 @@ Mapping from the form:
 - Membership type, club news, WhatsApp group, photo, volunteering and the four confirmation answers are stored together in the member's **Form Answers** field, one labelled line each (for example `Membership type: Playing member`). Form Answers is shown as one block on Member Details and is separate from the administrators' Notes, which receive only the import line and any date-of-birth placeholder note.
 - The form has no relationship field for the second emergency contact, so it is left blank unless the sheet has a "Second emergency contact relationship" column, as the export does.
 - A "Membership expiry date" column overrides the calculated expiry.
+- An optional "Member since" column (`dd/mm/yyyy`) sets when the member first joined; without it, Member since is the start date. In update mode a changed Member since is shown and applied like other fields.
 - Payment columns (Payment plan, Payment status, Last payment date, Paid through date, Next payment due date) in files exported before 0.6a6 are ignored.
 - A row with a Membership ID that is not in the register is Invalid. Leave Membership ID blank to add a new member.
 - The privacy-notice version is recorded as `Member Responses Google Form`.
 
 ### Member export
 
-Export CSV on the same page downloads every `Pending`, `Active` and `Lapsed` member in the same column layout as the Google Form, followed by Membership start date, Membership ID, Status, Membership expiry date, Second emergency contact relationship and Application reference. The file can be worked on offline and read by the import. Rejected applications are excluded.
+Export CSV on the same page downloads every `Pending`, `Active` and `Lapsed` member in the same column layout as the Google Form, followed by Member since, Membership start date, Membership ID, Status, Membership expiry date, Second emergency contact relationship and Application reference. The file can be worked on offline and read by the import. Rejected applications are excluded.
 
 - Health information is split back into the form's questions using the labels the import created. Health text from the website application form has no labels, so it is placed under the medical-condition question.
 - Membership type, club news, WhatsApp, volunteering, the original photo answer and the four confirmation answers are read from Form Answers by their labels. They are blank for members who applied on the website.

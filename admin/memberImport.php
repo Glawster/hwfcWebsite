@@ -276,7 +276,7 @@ $actionable = $counts['New'] + $counts['Update'];
                 <input type="text" name="exportFileName" value="<?= importEsc(importDefaultExportName()) ?>" maxlength="120">
             </label>
             <p class="adminHelp">“.csv” is added automatically. Letters, numbers, spaces, dots, hyphens, underscores and brackets are kept.</p>
-            <p class="adminHelp">Downloads every Pending, Active and Lapsed member as a CSV file with the same columns as the member responses Google Form, followed by Membership start date, Membership ID, status, membership expiry date, second emergency contact relationship and application reference. It can be worked on offline and imported again. Rejected applications are not included. Members who applied on the website have no form answers, so those columns are blank for them.</p>
+            <p class="adminHelp">Downloads every Pending, Active and Lapsed member as a CSV file with the same columns as the member responses Google Form, followed by Member since, Membership start date, Membership ID, status, membership expiry date, second emergency contact relationship and application reference. It can be worked on offline and imported again. Rejected applications are not included. Members who applied on the website have no form answers, so those columns are blank for them.</p>
             <p class="adminHelp">The file contains health and emergency-contact details. Keep it on a club device only and delete it when you have finished. To apply offline changes, import it with “Update existing members matched by Membership ID” ticked.</p>
             <button class="button buttonPrimary" type="submit">Export CSV</button>
         </form>

@@ -63,6 +63,7 @@ Club decisions on 2026-12-08:
 9. Given an Active member whose expiry date has passed, when an administrator opens the admin pages, then the member is Lapsed with an automatic History entry; given a member with no expiry date, then they stay Active.
 10. Given a Lapsed member, when an administrator saves an expiry date of today or later, then they become Active with a History entry; when an administrator tries to set them Active by hand while the expiry date is past, then it is refused with a message and nothing changes.
 11. Given an Active member, when an administrator sets them Lapsed by hand, then they are Lapsed with a History entry naming the administrator, and they appear under Lapsed on the Members page and in the export.
+12. Given an accepted member, Date Details shows and edits Member Since (first joined the club), Membership Start Date (latest yearly subscription) and Membership Expiry Date, with no Renewal Date; when the start date changes and the expiry is left unchanged, then expiry becomes start + 1 year − 1 day and Member Since is unchanged; existing members' Member Since is filled once from their start date.
 
 ## Dependencies and decisions
 
@@ -76,5 +77,6 @@ Club decisions on 2026-12-08:
 
 ## Change history
 
+- 2026-12-08: updated — add a separate Member Since date (first joined), keep the start date as the latest yearly subscription driving expiry, and remove the Renewal Date display.
 - 2026-12-08: updated — keep and edit membership dates; Lapsed set automatically from the expiry date and by hand.
 - 2026-12-08: created — club decision to remove membership payment and session income tracking for 0.6a6, keeping kit, membership dates, Lapsed and renewal reminders, and deleting stored financial data with a backed-up command.

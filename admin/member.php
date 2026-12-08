@@ -47,20 +47,6 @@ function adminDisplayDate(?string $iso): string
     }
 }
 
-function adminRenewalDate(?string $expiryDate): string
-{
-    $value = trim((string) $expiryDate);
-    if ($value === '') {
-        return '—';
-    }
-
-    try {
-        return (new DateTimeImmutable($value))->modify('+1 day')->format('d M Y');
-    } catch (Throwable) {
-        return $value;
-    }
-}
-
 function adminAuditColumns(?string $json): array
 {
     $columns = ['from' => [], 'to' => [], 'who' => []];
@@ -118,6 +104,7 @@ SELECT application_uuid AS applicationUuid,
        privacy_version AS privacyVersion,
        admin_notes AS adminNotes,
        form_answers AS formAnswers,
+       member_since_date AS memberSinceDate,
        membership_start_date AS membershipStartDate,
        membership_expiry_date AS membershipExpiryDate,
        submitted_at AS submittedAt,
@@ -278,8 +265,8 @@ function memberTabUrl(string $uuid, string $tab): string
                 <?php else: ?>
                     <dl class="adminDetailGrid">
                         <div><dt>Membership Status</dt><dd><?= adminEsc($application['status']) ?></dd></div>
-                        <div><dt>Member Since</dt><dd><?= adminEsc(adminDisplayDate($application['membershipStartDate'])) ?></dd></div>
-                        <div><dt>Renewal Date</dt><dd><?= adminEsc(adminRenewalDate($application['membershipExpiryDate'])) ?></dd></div>
+                        <div><dt>Member Since</dt><dd><?= adminEsc(adminDisplayDate($application['memberSinceDate'])) ?></dd></div>
+                        <div><dt>Membership Start</dt><dd><?= adminEsc(adminDisplayDate($application['membershipStartDate'])) ?></dd></div>
                         <div><dt>Expiry Date</dt><dd><?= adminEsc(adminDisplayDate($application['membershipExpiryDate'])) ?></dd></div>
                     </dl>
                     <?php if ($application['status'] === 'Lapsed' && filter_var($application['email'], FILTER_VALIDATE_EMAIL)): ?>
@@ -294,6 +281,9 @@ function memberTabUrl(string $uuid, string $tab): string
                             <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
                             <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
                             <div class="adminFormGrid">
+                                <label>Member Since
+                                    <input type="date" name="memberSinceDate" value="<?= adminEsc($application['memberSinceDate'] ?? '') ?>">
+                                </label>
                                 <label>Membership Start Date
                                     <input type="date" name="membershipStartDate" value="<?= adminEsc($application['membershipStartDate'] ?? '') ?>">
                                 </label>
@@ -308,7 +298,7 @@ function memberTabUrl(string $uuid, string $tab): string
                                     </select>
                                 </label>
                             </div>
-                            <p class="adminHelp">Leave the expiry date blank to set it to one year after the start date, less a day. Members become Lapsed automatically once their expiry date has passed. Saving an expiry date of today or later makes a Lapsed member Active again. To make a member Active by hand, their expiry date must be today or later, or blank.</p>
+                            <p class="adminHelp">Member Since is when they first joined the club and does not change when they renew. Membership Start Date is when they paid their latest yearly subscription; changing it moves the expiry date to one year later, less a day, unless you also change the expiry date. Leaving Member Since blank sets it to the start date. Members become Lapsed automatically once their expiry date has passed; saving an expiry date of today or later makes a Lapsed member Active again. To make a member Active by hand, their expiry date must be today or later, or blank.</p>
                             <button class="button buttonPrimary" type="submit">Save Membership Dates</button>
                         </form>
                     <?php endif; ?>

@@ -5,6 +5,9 @@ declare(strict_types=1);
 /*
  * REQ-010: change an accepted member's membership dates and Active/Lapsed status.
  *
+ * - Member Since is when they first joined; blank defaults to the start date.
+ * - The start date is the latest yearly subscription and drives expiry: a blank expiry, or a
+ *   changed start with an unchanged expiry, becomes start + 1 year - 1 day.
  * - Setting Lapsed by hand is always allowed.
  * - Setting Active by hand needs an expiry date of today or later, or none.
  * - Changing a Lapsed member's expiry date to today or later makes them Active again.
@@ -29,6 +32,7 @@ if (!hash_equals($_SESSION['admin_csrf'] ?? '', $csrf)) {
 }
 
 $uuid = trim((string) ($_POST['id'] ?? ''));
+$memberSince = trim((string) ($_POST['memberSinceDate'] ?? ''));
 $startDate = trim((string) ($_POST['membershipStartDate'] ?? ''));
 $expiryDate = trim((string) ($_POST['membershipExpiryDate'] ?? ''));
 $requestedStatus = trim((string) ($_POST['status'] ?? ''));
@@ -39,6 +43,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 }
 
 $returnUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=dates';
+$today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
 
 function membershipFail(string $message, string $returnUrl): never
 {
@@ -56,22 +61,15 @@ function validAdminDate(string $value): bool
     return $date !== false && $date->format('Y-m-d') === $value;
 }
 
-if (!validAdminDate($startDate) || !validAdminDate($expiryDate)) {
+if (!validAdminDate($memberSince) || !validAdminDate($startDate) || !validAdminDate($expiryDate)) {
     membershipFail('Membership dates must be valid dates.', $returnUrl);
 }
-if ($startDate !== '' && $expiryDate === '') {
-    $expiryDate = (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
-}
-if ($startDate !== '' && $expiryDate !== '' && $expiryDate < $startDate) {
-    membershipFail('Membership expiry date cannot be before the start date.', $returnUrl);
-}
 
-$today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
 $redirectToAcceptancePreview = false;
 
 try {
     $db = hwfcMemberDb();
-    $stmt = $db->prepare('SELECT status, membership_id AS membershipId, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
+    $stmt = $db->prepare('SELECT status, membership_id AS membershipId, member_since_date AS memberSinceDate, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
     $stmt->execute([':uuid' => $uuid]);
     $member = $stmt->fetch();
 
@@ -86,8 +84,26 @@ try {
         $requestedStatus = $currentStatus;
     }
 
+    $oldSince = (string) ($member['memberSinceDate'] ?? '');
     $oldStart = (string) ($member['membershipStartDate'] ?? '');
     $oldExpiry = (string) ($member['membershipExpiryDate'] ?? '');
+
+    // The start date drives expiry unless the expiry date was changed as well.
+    if ($startDate !== '' && ($expiryDate === '' || ($startDate !== $oldStart && $expiryDate === $oldExpiry))) {
+        $expiryDate = (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
+    }
+    if ($memberSince === '') {
+        $memberSince = $startDate;
+    }
+    if ($startDate !== '' && $expiryDate !== '' && $expiryDate < $startDate) {
+        membershipFail('Membership expiry date cannot be before the start date.', $returnUrl);
+    }
+    if ($memberSince !== '' && $startDate !== '' && $memberSince > $startDate) {
+        membershipFail('Member Since cannot be after the membership start date.', $returnUrl);
+    }
+    if ($memberSince > $today) {
+        membershipFail('Member Since cannot be in the future.', $returnUrl);
+    }
     $expiryCurrent = $expiryDate === '' || $expiryDate >= $today;
 
     $newStatus = $currentStatus;
@@ -104,17 +120,20 @@ try {
     }
 
     $db->beginTransaction();
-    $db->prepare('UPDATE membership_applications SET membership_start_date = :start, membership_expiry_date = :expiry, status = :status, updated_at = :now WHERE application_uuid = :uuid')
+    $db->prepare('UPDATE membership_applications SET member_since_date = :since, membership_start_date = :start, membership_expiry_date = :expiry, status = :status, updated_at = :now WHERE application_uuid = :uuid')
         ->execute([
+            ':since' => $memberSince !== '' ? $memberSince : null,
             ':start' => $startDate !== '' ? $startDate : null,
             ':expiry' => $expiryDate !== '' ? $expiryDate : null,
             ':status' => $newStatus,
             ':now' => gmdate('c'),
             ':uuid' => $uuid,
         ]);
-    if ($startDate !== $oldStart || $expiryDate !== $oldExpiry) {
+    if ($memberSince !== $oldSince || $startDate !== $oldStart || $expiryDate !== $oldExpiry) {
         hwfcAudit($db, $uuid, 'membership_details_updated', [
             'membershipId' => $member['membershipId'],
+            'fromMemberSince' => $oldSince !== '' ? $oldSince : null,
+            'memberSince' => $memberSince !== '' ? $memberSince : null,
             'fromStartDate' => $oldStart !== '' ? $oldStart : null,
             'fromExpiryDate' => $oldExpiry !== '' ? $oldExpiry : null,
             'startDate' => $startDate !== '' ? $startDate : null,
