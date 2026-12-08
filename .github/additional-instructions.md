@@ -13,6 +13,14 @@ are set with `SetEnv` in each site's untracked `.htaccess`. Command-line scripts
 do not read `.htaccess`, so they are run with the settings in front, for example
 `HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php --list`.
 
+## Release model exception
+
+This project has no release branches. Each feature branch takes the next alpha
+version (`0.6a5`, `0.6a6`) as its first change, is retested on the staging site,
+then merged into `main` with a merge commit and tagged with that alpha version.
+A final release (`0.6`) is a commit on `main` that removes the alpha suffix and
+adds `documentation/vX.Y.md`, tagged `vX.Y`. `main` is what the live site runs.
+
 ## Naming exceptions
 
 Follow the shared Naming Standard and `domainAction` function pattern for all new

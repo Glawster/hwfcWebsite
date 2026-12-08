@@ -1,5 +1,9 @@
 # Current increment
 
+## Release 0.6 — 2026-12-08
+
+Version 0.6 is the final release of the 0.6a1–0.6a6 builds; release notes in `documentation/v0.6.md`. Production deployment of 0.6a6 changes (financial removal and address tidy commands) is still to be done on the live site. Next development starts at 0.7a1.
+
 ## 010: Remove membership and session financial tracking — 0.6a6, staging retest passed 2026-12-08; awaiting production deployment
 
 Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/010-removeFinancialTracking.md).
