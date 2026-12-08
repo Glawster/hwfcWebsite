@@ -22,7 +22,9 @@ Every `/admin/` page now requires username and password sign-in, following the n
 
 The dashboard is now navigation tiles; the member list moved to Members (`/admin/members.php`), and a read-only Audit page (`/admin/adminAudit.php`) shows accounts, sign-ins and member and kit changes. Account management stays on the command line.
 
-`tests/test_adminAuthHttp.py` (13 tests), `tests/test_kitAdminHttp.py` (11) and `tests/test_memberImportHttp.py` (12) pass. Next: deploy to staging, create accounts and run the [acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then merge to `main` and repeat on production.
+`php kit/retryNotifications.php --resend-manager` resends kit manager emails after the live `managerEmail` was found to be wrong (2026-12-08); see [resending to the kit manager](../documentation/kitOrderOperations.md#resending-to-the-kit-manager).
+
+`tests/test_adminAuthHttp.py` (13 tests), `tests/test_kitAdminHttp.py` (15) and `tests/test_memberImportHttp.py` (12) pass. Next: deploy to staging, create accounts and run the [acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then merge to `main` and repeat on production.
 
 ## 002: Kit order tracking — awaiting staging retest
 

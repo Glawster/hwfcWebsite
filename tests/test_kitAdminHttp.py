@@ -254,6 +254,93 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertEqual(3, page.count('class="adminDetailPanel adminKitEmail"'))
         self.assertIn('Failed', page)
 
+    def resend(self, *args):
+        return subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--resend-manager', *args],
+                              env=self.env, cwd=self.webroot, capture_output=True, text=True)
+
+    def use_manager_email(self, address):
+        original = self.config_path.read_text()
+        self.addCleanup(self.config_path.write_text, original)
+        config = json.loads(original)
+        config['managerEmail'] = address
+        self.config_path.write_text(json.dumps(config))
+
+    def test_resend_manager_email_to_corrected_address(self):
+        first = self.place_order(name='Ann Resend')
+        second = self.place_order(name='Bob Resend')
+        self.record(first['reference'], 'Paid')
+        self.use_manager_email('corrected-manager@example.invalid')
+        before = len(self.messages())
+
+        dry = self.resend('--dry-run', first['reference'])
+        self.assertEqual(0, dry.returncode, dry.stderr)
+        self.assertIn('Kit manager address: corrected-manager@example.invalid', dry.stdout)
+        self.assertIn(f'{first["reference"]} (Paid): would resend', dry.stdout)
+        self.assertEqual(before, len(self.messages()))
+
+        run = self.resend(first['reference'])
+        self.assertEqual(0, run.returncode, run.stderr + run.stdout)
+        self.assertIn(f'{first["reference"]} (Paid): resent', run.stdout)
+        sent = self.messages()[before:]
+        self.assertEqual(1, len(sent))
+        self.assertEqual('corrected-manager@example.invalid', sent[0]['to'])
+        self.assertIn('(resent)', sent[0]['subject'])
+        self.assertIn('its current status is Paid', sent[0]['body'])
+        self.assertIn('Name: Ann Resend', sent[0]['body'])
+        emails = self.stored(first['reference'])['emails']
+        self.assertEqual(3, len(emails))
+        self.assertTrue(emails[-1]['resent'])
+        self.assertTrue(emails[-1]['actor'].startswith('command line ('))
+        self.assertEqual(['manager', 'member'], [e['recipient'] for e in emails[:2]])
+        self.assertNotIn('resent', self.stored(second['reference'])['emails'][-1])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={first["reference"]}&tab=emails')
+        self.assertIn('>Resent</span>', page)
+        self.assertIn('Resent By', page)
+        self.assertIn('corrected-manager@example.invalid', page)
+        self.assertNotIn('>Rebuilt</span>', page)
+
+    def test_resend_open_orders_skips_finished_ones(self):
+        open_ref = self.place_order(name='Open Order')['reference']
+        done_ref = self.place_order(name='Done Order')['reference']
+        cancelled_ref = self.place_order(name='Cancelled Order')['reference']
+        self.record(done_ref, 'Complete')
+        self.record(cancelled_ref, 'Cancelled')
+        before = len(self.messages())
+        run = self.resend('--open')
+        self.assertEqual(0, run.returncode, run.stderr + run.stdout)
+        self.assertIn(open_ref, run.stdout)
+        self.assertNotIn(done_ref, run.stdout)
+        self.assertNotIn(cancelled_ref, run.stdout)
+        self.assertEqual(1, len(self.messages()) - before)
+
+    def test_resend_keeps_rebuilt_originals_for_older_orders(self):
+        order = self.place_order()
+        ref = order['reference']
+        for key in ['emails', 'statusHistory']:
+            del order[key]
+        (self.orders / f'{ref}.json').write_text(json.dumps(order))
+        self.assertEqual(0, self.resend(ref).returncode)
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
+        self.assertEqual(3, page.count('class="adminDetailPanel adminKitEmail"'))
+        self.assertEqual(2, page.count('>Rebuilt</span>'))
+        self.assertEqual(1, page.count('>Resent</span>'))
+        self.assertIn('rebuilt from the order record', page)
+
+    def test_resend_reports_failures_and_bad_usage(self):
+        ref = self.place_order()['reference']
+        (self.private / 'fail').touch()
+        failed = self.resend(ref, '260101-NOBODY-01')
+        (self.private / 'fail').unlink()
+        self.assertEqual(1, failed.returncode)
+        self.assertIn('FAILED', failed.stdout)
+        self.assertIn('260101-NOBODY-01: order not found', failed.stdout)
+        last = self.stored(ref)['emails'][-1]
+        self.assertEqual(('failed', True), (last['result'], last['resent']))
+        self.assertEqual('sent', self.stored(ref)['managerMail'])
+        for args in [(), ('--open', ref), ('--bogus', ref)]:
+            with self.subTest(args=args):
+                self.assertEqual(1, self.resend(*args).returncode)
+
     def test_orders_from_before_tracking_show_reconstructed_emails(self):
         order = self.place_order()
         ref = order['reference']

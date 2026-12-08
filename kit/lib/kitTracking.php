@@ -98,18 +98,23 @@ function kitRecordStatus(string $reference, array $c, string $status, string $da
 }
 
 /**
- * Email copies for display. Orders accepted before copies were stored get a reconstruction
- * from the stored order, flagged so administrators know it is not the exact message sent.
+ * Email copies for display, oldest first. Orders accepted before copies were stored get a
+ * reconstruction of their original notifications from the stored order, each flagged so
+ * administrators know it is not the exact message sent; any later resends follow as stored.
  */
 function kitEmailCopies(array $o, array $c): array
 {
-    if (!empty($o['emails'])) return ['reconstructed'=>false, 'emails'=>$o['emails']];
+    $stored = $o['emails'] ?? [];
+    $hasOriginals = (bool) array_filter($stored, fn($e) => empty($e['resent']));
     $emails = [];
-    if (($o['managerMail'] ?? 'pending') !== 'pending') {
-        $emails[] = ['recipient'=>'manager', 'to'=>$c['managerEmail'], 'subject'=>'HWFC Kit Order ' . $o['reference'] . ' – ' . $o['member']['name'], 'headers'=>[], 'body'=>kitManagerSummary($o), 'attemptedAt'=>$o['lastAttemptAt'] ?? null, 'result'=>$o['managerMail']];
+    if (!$hasOriginals) {
+        if (($o['managerMail'] ?? 'pending') !== 'pending') {
+            $emails[] = ['recipient'=>'manager', 'to'=>$c['managerEmail'], 'subject'=>kitManagerSubject($o), 'headers'=>[], 'body'=>kitManagerSummary($o), 'attemptedAt'=>$o['lastAttemptAt'] ?? null, 'result'=>$o['managerMail'], 'reconstructed'=>true];
+        }
+        if (($o['memberMail'] ?? 'pending') !== 'pending') {
+            $emails[] = ['recipient'=>'member', 'to'=>$o['member']['email'], 'subject'=>'Your HWFC Kit Order ' . $o['reference'], 'headers'=>[], 'body'=>kitMemberSummary($o) . kitBankInstructions($o, $c), 'attemptedAt'=>null, 'result'=>$o['memberMail'], 'reconstructed'=>true];
+        }
     }
-    if (($o['memberMail'] ?? 'pending') !== 'pending') {
-        $emails[] = ['recipient'=>'member', 'to'=>$o['member']['email'], 'subject'=>'Your HWFC Kit Order ' . $o['reference'], 'headers'=>[], 'body'=>kitMemberSummary($o) . kitBankInstructions($o, $c), 'attemptedAt'=>null, 'result'=>$o['memberMail']];
-    }
-    return ['reconstructed'=>true, 'emails'=>$emails];
+    $emails = array_merge($emails, $stored);
+    return ['reconstructed'=>!$hasOriginals && $emails !== $stored, 'emails'=>$emails];
 }

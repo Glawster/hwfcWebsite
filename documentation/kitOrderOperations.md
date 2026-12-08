@@ -34,6 +34,18 @@ HWFC_KIT_CONFIG=/absolute/private/path/kit.json php kit/retryNotifications.php
 
 The command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
 
+### Resending to the kit manager
+
+If kit manager emails went to the wrong address, or the kit manager has lost them, correct `managerEmail` in the configuration and send them again:
+
+```sh
+php kit/retryNotifications.php --resend-manager --dry-run --open        # list what would be sent, and to which address
+php kit/retryNotifications.php --resend-manager --open                  # every order not Complete or Cancelled
+php kit/retryNotifications.php --resend-manager 261126-REA-01 [more refs] # named orders only
+```
+
+The command prints the kit manager address first; check it before running without `--dry-run`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
+
 If the process dies after mail-service acceptance but before saving notification state, retry may send a duplicate email. The order reference is unchanged: kit managers must deduplicate supplier orders by reference. Before retrying a suspected crash, check the inbox/log and reconcile the saved status. Do not promise exactly-once external email delivery.
 
 Protect and back up the private directory with access restricted to authorised club administrators. Agree an operational retention/deletion period with the club; the application does not introduce automatic deletion. Personal data and bank configuration must not enter Git, public backup files or public URLs. Monitor pending/failed records, including records created immediately before a process failure.

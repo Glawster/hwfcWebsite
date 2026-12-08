@@ -199,18 +199,19 @@ if ($selectedStatus === '') {
                 <?php endif; ?>
             </section>
 
-            <?php if ($emailCopies['reconstructed'] && $emailCopies['emails']): ?>
-                <div class="adminNotice">This order was received before exact email copies were stored. The text below has been rebuilt from the order record and current club configuration, so details such as bank instructions may differ from what was actually sent.</div>
+            <?php if ($emailCopies['reconstructed']): ?>
+                <div class="adminNotice">This order was received before exact email copies were stored. Emails marked “Rebuilt” have been rebuilt from the order record and current club configuration, so details such as the address or bank instructions may differ from what was actually sent.</div>
             <?php endif; ?>
             <?php if (!$emailCopies['emails']): ?>
                 <div class="adminDetailPanel"><p class="adminHelp">No email has been attempted for this order yet.</p></div>
             <?php endif; ?>
             <?php foreach (array_reverse($emailCopies['emails']) as $email): ?>
                 <section class="adminDetailPanel adminKitEmail">
-                    <h2><?= $email['recipient'] === 'manager' ? 'To Kit Manager' : 'To Member' ?> <span class="adminStatus"><?= adminEsc(adminKitMailLabel((string) $email['result'])) ?></span></h2>
+                    <h2><?= $email['recipient'] === 'manager' ? 'To Kit Manager' : 'To Member' ?> <span class="adminStatus"><?= adminEsc(adminKitMailLabel((string) $email['result'])) ?></span><?php if (!empty($email['resent'])): ?> <span class="adminStatus">Resent</span><?php endif; ?><?php if (!empty($email['reconstructed'])): ?> <span class="adminStatus">Rebuilt</span><?php endif; ?></h2>
                     <dl class="adminDetailGrid">
                         <div class="adminDetailSpanTwo"><dt>To</dt><dd><?= adminEsc($email['to']) ?></dd></div>
-                        <div class="adminDetailSpanTwo"><dt><?= $emailCopies['reconstructed'] ? 'Recorded' : 'Attempted' ?></dt><dd><?= adminEsc(adminDate($email['attemptedAt'] ?? null)) ?></dd></div>
+                        <div class="adminDetailSpanTwo"><dt><?= !empty($email['reconstructed']) ? 'Recorded' : 'Attempted' ?></dt><dd><?= adminEsc(adminDate($email['attemptedAt'] ?? null)) ?></dd></div>
+                        <?php if (!empty($email['resent'])): ?><div class="adminDetailSpanTwo"><dt>Resent By</dt><dd><?= adminEsc((string) ($email['actor'] ?? '')) ?></dd></div><?php endif; ?>
                         <div class="adminDetailWide"><dt>Subject</dt><dd><?= adminEsc($email['subject']) ?></dd></div>
                         <?php foreach ($email['headers'] ?? [] as $header): ?>
                             <?php [$name, $value] = array_pad(explode(':', (string) $header, 2), 2, ''); ?>

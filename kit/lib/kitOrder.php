@@ -95,7 +95,7 @@ function kitWithOrderLock(string $reference, array $c, callable $work): mixed
 }
 
 /** Send one notification and keep an exact copy of what was handed to the mail service, whether or not it was accepted. */
-function kitSendRecorded(array &$o, string $recipient, string $to, string $subject, string $body, array $headers, callable $mail): bool
+function kitSendRecorded(array &$o, string $recipient, string $to, string $subject, string $body, array $headers, callable $mail, array $extra = []): bool
 {
     try {
         $sent = (bool) $mail($to, $subject, $body, $headers);
@@ -110,8 +110,23 @@ function kitSendRecorded(array &$o, string $recipient, string $to, string $subje
         'body'=>$body,
         'attemptedAt'=>(new DateTimeImmutable())->format(DateTimeInterface::ATOM),
         'result'=>$sent ? 'sent' : 'failed',
-    ];
+    ] + $extra;
     return $sent;
+}
+
+function kitMailHeaders(array $c): array
+{
+    return ['From: HWFC Website <' . $c['fromEmail'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
+}
+
+function kitManagerSubject(array $o): string
+{
+    return 'HWFC Kit Order ' . $o['reference'] . ' – ' . $o['member']['name'];
+}
+
+function kitManagerHeaders(array $o, array $c): array
+{
+    return array_merge(kitMailHeaders($c), ['Reply-To: ' . $o['member']['email']]);
 }
 
 /** Only the external mail boundary is substituted by tests. Locks prevent concurrent retries. */
@@ -119,10 +134,10 @@ function kitNotify(string $reference, array $c, ?callable $mail = null): array
 {
     return kitWithOrderLock($reference, $c, function (array $o) use ($reference, $c, $mail): array {
         $mail = $mail ?? 'kitNativeMail';
-        $headers = ['From: HWFC Website <' . $c['fromEmail'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
+        $headers = kitMailHeaders($c);
         $o['emails'] ??= [];
         if ($o['managerMail'] !== 'sent') {
-            $sent = kitSendRecorded($o, 'manager', $c['managerEmail'], 'HWFC Kit Order ' . $reference . ' – ' . $o['member']['name'], kitManagerSummary($o), array_merge($headers, ['Reply-To: ' . $o['member']['email']]), $mail);
+            $sent = kitSendRecorded($o, 'manager', $c['managerEmail'], kitManagerSubject($o), kitManagerSummary($o), kitManagerHeaders($o, $c), $mail);
             $o['managerMail'] = $sent ? 'sent' : 'failed';
             $o['managerAttempts']++;
             $o['lastAttemptAt'] = (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
@@ -135,6 +150,28 @@ function kitNotify(string $reference, array $c, ?callable $mail = null): array
             kitUpdateOrder($o, $c);
         }
         return $o;
+    });
+}
+
+/**
+ * Send the kit manager notification again to the currently configured address, for example
+ * after the address was wrong. The copy is recorded as resent with who resent it. A successful
+ * resend also marks an unsent manager notification as sent so the member confirmation can follow.
+ */
+function kitResendManager(string $reference, array $c, string $actor, ?callable $mail = null): array
+{
+    return kitWithOrderLock($reference, $c, function (array $o) use ($c, $actor, $mail): array {
+        $o['emails'] ??= [];
+        $status = (string) ($o['status'] ?? 'Payment Pending');
+        $intro = "This kit order notification is being sent again. The order was submitted on " . kitDate($o['submittedAt'])
+            . " and its current status is {$status}. The summary below is as submitted, so its status line shows the status at that time.\n\n";
+        $sent = kitSendRecorded($o, 'manager', $c['managerEmail'], kitManagerSubject($o) . ' (resent)', $intro . kitManagerSummary($o), kitManagerHeaders($o, $c), $mail ?? 'kitNativeMail', ['resent'=>true, 'actor'=>$actor]);
+        if ($sent && ($o['managerMail'] ?? '') !== 'sent') {
+            $o['managerMail'] = 'sent';
+        }
+        kitUpdateOrder($o, $c);
+        if (!$sent) error_log('HWFC kit manager resend failed: ' . $o['reference']);
+        return ['order'=>$o, 'sent'=>$sent];
     });
 }
 
