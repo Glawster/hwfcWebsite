@@ -265,6 +265,24 @@ class KitAdminHttpTest(unittest.TestCase):
         config['managerEmail'] = address
         self.config_path.write_text(json.dumps(config))
 
+    def test_continuous_ordering_without_a_window(self):
+        """Live configuration: no order window, so ordering is always open (REQ-001)."""
+        original = self.config_path.read_text()
+        self.addCleanup(self.config_path.write_text, original)
+        config = json.loads(original)
+        config.pop('window', None)
+        self.config_path.write_text(json.dumps(config))
+        status, page, _ = self.request('/kit/')
+        self.assertEqual(200, status)
+        self.assertNotIn('kit window close', page)
+        self.assertIn('Review Order', page)
+        self.assertIn('href="/rules/">Rules</a>', page)
+        self.assertIn('</footer>', page)
+        order = self.place_order(name='Continuous Order')
+        self.assertEqual('continuous', order['batchId'])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={order["reference"]}')
+        self.assertIn('Continuous Order', page)
+
     def test_resend_manager_email_to_corrected_address(self):
         first = self.place_order(name='Ann Resend')
         second = self.place_order(name='Bob Resend')
