@@ -23,6 +23,11 @@
 
 These are master development guidelines for all projects.
 
+Before starting work, make sure the latest OMPR (organiseMyProjects) is installed.
+If the release in this file's `deployed from` header is older than the installed
+release, run `manageProject update` to preview the newer guidance and
+`manageProject update --confirm` to apply it.
+
 Read `documentation/requirementsManagement.md`.
 Read `documentation/repositoryLayout.md` before adding or moving repository content.
 Read `documentation/testingProcess.md` before planning or reviewing tests.
