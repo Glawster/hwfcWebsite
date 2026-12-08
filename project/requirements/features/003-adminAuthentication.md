@@ -17,7 +17,7 @@ This requirement originally specified a six-digit SMS PIN on every login. The cl
 ## Scope
 
 - Require a signed-in, active administrator for every `/admin/` page except the sign-in page; unauthenticated page requests go to sign-in and return to the requested admin page afterwards, and unauthenticated form submissions are refused without changing data.
-- Identify each administrator by a unique username (case-insensitive), record their email address, and store only a `password_hash()` hash.
+- Identify each administrator by a unique username (case-insensitive) following the club convention `firstname.lastname` in lower case, with the account script warning when a new username does not follow it, record their email address, and store only a `password_hash()` hash.
 - Create, reset, disable, enable and list accounts with a command-line script on the hosting account; there is no browser self-registration or password reset.
 - When an account is created or reset, generate a random temporary password and email it with the username and sign-in link to the administrator's recorded address, or show it once on the command line when asked or if the email fails. A temporary password must be replaced at the first sign-in before any other admin page can be used, and stops working 7 days after it was set.
 - Require passwords of at least 14 characters; a password typed on the command line is entered without echo or piped, never as an argument, and is not temporary.
@@ -72,6 +72,7 @@ This requirement originally specified a six-digit SMS PIN on every login. The cl
 
 ## Change history
 
+- 2026-12-08: updated — club convention that administrator usernames are `firstname.lastname`.
 - 2026-12-08: updated — club decision to record each administrator's email address, email temporary passwords that must be changed at first sign-in and expire after 7 days, and let administrators change their own password.
 - 2026-12-07: updated — the account script can generate a random password for new and reset accounts.
 - 2026-12-07: updated — add the read-only Audit page and confirm account management stays on the command line with no deletion.

@@ -5,16 +5,16 @@ declare(strict_types=1);
 /*
  * Manage REQ-003 administrator accounts in the member database (HWFC_MEMBER_DB).
  *
- *   php scripts/createAdmin.php --email ADDRESS USERNAME
+ *   php scripts/createAdmin.php --email ADDRESS firstname.lastname
  *       Create an account and email them a temporary password.
- *   php scripts/createAdmin.php --reset USERNAME
+ *   php scripts/createAdmin.php --reset firstname.lastname
  *       Email a new temporary password to the address on record (add --email ADDRESS to change it first).
- *   php scripts/createAdmin.php --generate USERNAME | --reset --generate USERNAME
+ *   php scripts/createAdmin.php --generate firstname.lastname | --reset --generate firstname.lastname
  *       As above, but show the temporary password here instead of emailing it.
- *   php scripts/createAdmin.php USERNAME | --reset USERNAME (no email on record)
+ *   php scripts/createAdmin.php firstname.lastname | --reset firstname.lastname (no email on record)
  *       Type a password yourself (for your own account); it is not temporary.
- *   php scripts/createAdmin.php --disable USERNAME  stop the account signing in (ends its sessions)
- *   php scripts/createAdmin.php --enable USERNAME   allow a disabled account to sign in again
+ *   php scripts/createAdmin.php --disable firstname.lastname  stop the account signing in (ends its sessions)
+ *   php scripts/createAdmin.php --enable firstname.lastname   allow a disabled account to sign in again
  *   php scripts/createAdmin.php --list              list accounts
  *
  * Temporary passwords must be changed at first sign-in and stop working after
@@ -76,11 +76,11 @@ $args = array_values(array_filter($argList, fn($arg) => !str_starts_with($arg, '
 $generate = in_array('--generate', $options, true);
 $actions = array_values(array_diff($options, ['--generate']));
 $action = $actions ? substr($actions[0], 2) : 'create';
-$usage = "Usage: php scripts/createAdmin.php --email ADDRESS USERNAME\n"
-    . "       php scripts/createAdmin.php --reset [--email ADDRESS] USERNAME\n"
-    . "       php scripts/createAdmin.php [--reset] --generate USERNAME\n"
-    . "       php scripts/createAdmin.php [--reset] USERNAME          (type a password yourself)\n"
-    . "       php scripts/createAdmin.php --disable|--enable USERNAME\n"
+$usage = "Usage: php scripts/createAdmin.php --email ADDRESS firstname.lastname\n"
+    . "       php scripts/createAdmin.php --reset [--email ADDRESS] firstname.lastname\n"
+    . "       php scripts/createAdmin.php [--reset] --generate firstname.lastname\n"
+    . "       php scripts/createAdmin.php [--reset] firstname.lastname          (type a password yourself)\n"
+    . "       php scripts/createAdmin.php --disable|--enable firstname.lastname\n"
     . "       php scripts/createAdmin.php --list";
 if (count($actions) > 1 || !in_array($action, ['create', 'reset', 'disable', 'enable', 'list'], true)
     || (($generate || $email !== null) && !in_array($action, ['create', 'reset'], true))) {
@@ -140,6 +140,9 @@ try {
     if ($action === 'create') {
         if (hwfcAdminFindAccount($db, $username) !== null) {
             adminCliFail('That username already exists. Use --reset to send a new password.');
+        }
+        if (!hwfcAdminUsernameFollowsConvention($username)) {
+            fwrite(STDERR, "Note: club usernames are firstname.lastname in lower case, for example jane.smith. Creating '{$username}' anyway.\n");
         }
         $temporary = $generate || $email !== null;
         $password = $temporary ? hwfcAdminGeneratePassword() : adminCliPassword();

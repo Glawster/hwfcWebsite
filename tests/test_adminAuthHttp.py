@@ -254,7 +254,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         browser.open('/admin/memberNotes.php', {'csrf': csrf, 'id': UUID, 'adminNotes': 'Audit check ' + str(time.time())})
         _, accounts, _ = browser.open('/admin/adminAudit.php')
         self.assertIn('club.admin', accounts)
-        self.assertIn('php scripts/createAdmin.php --disable USERNAME', accounts)
+        self.assertIn('php scripts/createAdmin.php --disable firstname.lastname', accounts)
         self.assertNotIn('<form method="post"', accounts.split('<main')[1])
         _, signins, _ = browser.open('/admin/adminAudit.php?tab=signins&who=club.admin')
         self.assertIn('Signed in', signins)
@@ -330,6 +330,10 @@ class AdminAuthHttpTest(unittest.TestCase):
         listing = self.admin_cli('--list').stdout
         self.assertRegex(listing, r'new\.admin\s+new\.admin@example\.invalid\s+temporary')
         self.assertEqual(1, self.admin_cli('--email', 'not-an-email', 'other.admin').returncode)
+        self.assertNotIn('firstname.lastname', created.stderr)
+        odd = self.admin_cli('--generate', 'Odd_Name')
+        self.assertEqual(0, odd.returncode, odd.stderr)
+        self.assertIn('club usernames are firstname.lastname', odd.stderr)
         self.assertEqual(1, self.admin_cli('--email', 'again@example.invalid', 'new.admin').returncode)
 
     def test_temporary_password_must_be_changed_before_using_admin(self):
@@ -405,7 +409,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         status, page, _ = browser.open('/admin/adminAudit.php?tab=accounts')
         self.assertIn('new@example.invalid', page)
         self.assertIn('Temporary password', page)
-        self.assertIn('--email ADDRESS USERNAME', page)
+        self.assertIn('--email ADDRESS firstname.lastname', page)
 
     def test_signed_in_admin_can_change_their_own_password(self):
         self.assertEqual(0, self.admin_cli('own.change', password='my original password').returncode)

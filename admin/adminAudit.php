@@ -161,11 +161,11 @@ if (count($rows) > ADMIN_AUDIT_LIMIT) {
             <section class="adminDetailPanel">
                 <h2>Managing Accounts</h2>
                 <p>Accounts are managed on the server, from the site folder in cPanel Terminal or over SSH. Full instructions are in <code>documentation/adminAccessOperations.md</code>. There is no delete: disable accounts that are no longer needed so their audit history still identifies them.</p>
-                <pre class="adminKitEmailBody">php scripts/createAdmin.php --email ADDRESS USERNAME  # add, and email a temporary password
-php scripts/createAdmin.php --reset USERNAME          # email a new temporary password
-php scripts/createAdmin.php --email ADDRESS --reset USERNAME  # change their email, then reset
-php scripts/createAdmin.php --disable USERNAME  # remove access
-php scripts/createAdmin.php --enable USERNAME   # restore access
+                <pre class="adminKitEmailBody">php scripts/createAdmin.php --email ADDRESS firstname.lastname  # add, and email a temporary password
+php scripts/createAdmin.php --reset firstname.lastname          # email a new temporary password
+php scripts/createAdmin.php --email ADDRESS --reset firstname.lastname  # change their email, then reset
+php scripts/createAdmin.php --disable firstname.lastname  # remove access
+php scripts/createAdmin.php --enable firstname.lastname   # restore access
 php scripts/createAdmin.php --list              # list accounts</pre>
             </section>
         <?php else: ?>

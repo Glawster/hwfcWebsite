@@ -48,35 +48,34 @@ function hwfcAdminGuideInline(string $text): string
     foreach (hwfcAdminGuides() as $key => [$file]) {
         $guideFiles[$file] = $key;
     }
-    $out = '';
-    // Split out code spans first so their contents are left alone.
-    foreach (preg_split('/(`[^`]+`)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
-        if ($i % 2 === 1) {
-            $out .= '<code>' . $esc(substr($part, 1, -1)) . '</code>';
-            continue;
+    // Swap code spans for placeholders so their contents are left alone, while bold and
+    // link markup around them still works; restore them at the end.
+    $codes = [];
+    $text = preg_replace_callback('/`([^`]+)`/', function (array $m) use (&$codes, $esc): string {
+        $codes[] = '<code>' . $esc($m[1]) . '</code>';
+        return "\x00" . (count($codes) - 1) . "\x00";
+    }, $text);
+    $part = $esc($text);
+    $part = preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/', function (array $m) use ($guideFiles): string {
+        $label = $m[1];
+        $target = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
+        [$path, $anchor] = array_pad(explode('#', $target, 2), 2, '');
+        $file = basename($path);
+        if (isset($guideFiles[$file]) && !str_contains($path, '://')) {
+            $href = '/admin/guides.php?guide=' . $guideFiles[$file] . ($anchor !== '' ? '#' . rawurlencode($anchor) : '');
+        } elseif ($path === '' && $anchor !== '') {
+            $href = '#' . rawurlencode($anchor);
+        } elseif (preg_match('#^(https://|/(?!/))#', $target)) {
+            $href = $target;
+        } else {
+            return $label; // repository-only links (requirements, ADRs) are shown as text
         }
-        $part = $esc($part);
-        $part = preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/', function (array $m) use ($guideFiles): string {
-            $label = $m[1];
-            $target = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
-            [$path, $anchor] = array_pad(explode('#', $target, 2), 2, '');
-            $file = basename($path);
-            if (isset($guideFiles[$file]) && !str_contains($path, '://')) {
-                $href = '/admin/guides.php?guide=' . $guideFiles[$file] . ($anchor !== '' ? '#' . rawurlencode($anchor) : '');
-            } elseif ($path === '' && $anchor !== '') {
-                $href = '#' . rawurlencode($anchor);
-            } elseif (preg_match('#^(https://|/(?!/))#', $target)) {
-                $href = $target;
-            } else {
-                return $label; // repository-only links (requirements, ADRs) are shown as text
-            }
-            return '<a class="textLink" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $label . '</a>';
-        }, $part);
-        $part = preg_replace_callback('/&lt;(https:\/\/[^\s&]+)&gt;/', fn(array $m) => '<a class="textLink" href="' . $m[1] . '">' . $m[1] . '</a>', $part);
-        $part = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $part);
-        $part = preg_replace('/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/', '<em>$1</em>', $part);
-        $out .= $part;
-    }
+        return '<a class="textLink" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $label . '</a>';
+    }, $part);
+    $part = preg_replace_callback('/&lt;(https:\/\/[^\s&]+)&gt;/', fn(array $m) => '<a class="textLink" href="' . $m[1] . '">' . $m[1] . '</a>', $part);
+    $part = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $part);
+    $part = preg_replace('/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/', '<em>$1</em>', $part);
+    $out = preg_replace_callback('/\x00(\d+)\x00/', fn(array $m) => $codes[(int) $m[1]], $part);
     return $out;
 }
 

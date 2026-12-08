@@ -144,6 +144,12 @@ function hwfcAdminValidateUsername(string $username): void
     }
 }
 
+/** Club convention: firstname.lastname in lower case, hyphens allowed within names, optional number for a duplicate name. */
+function hwfcAdminUsernameFollowsConvention(string $username): bool
+{
+    return (bool) preg_match('/^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*\d*$/', $username);
+}
+
 function hwfcAdminValidatePassword(string $password): void
 {
     if (strlen($password) < 14 || strlen($password) > 200) {

@@ -18,18 +18,18 @@ There is no "forgot password" link. Ask the website administrator to reset it.
 Accounts are kept in the member database, so run the script on the hosting account with the same `HWFC_MEMBER_DB` the website uses. From the site folder:
 
 ```sh
-php scripts/createAdmin.php --email ADDRESS USERNAME   # create, and email them a temporary password
-php scripts/createAdmin.php --reset USERNAME           # email a new temporary password to their address
-php scripts/createAdmin.php --reset --email ADDRESS USERNAME  # change their email address, then reset
-php scripts/createAdmin.php --generate USERNAME        # create, showing the temporary password here instead
-php scripts/createAdmin.php --reset --generate USERNAME  # reset, showing the temporary password here
-php scripts/createAdmin.php USERNAME                   # create your own account; prompts twice for a password (hidden)
-php scripts/createAdmin.php --disable USERNAME         # stop sign-in and end any signed-in session
-php scripts/createAdmin.php --enable USERNAME          # allow sign-in again
+php scripts/createAdmin.php --email ADDRESS firstname.lastname   # create, and email them a temporary password
+php scripts/createAdmin.php --reset firstname.lastname           # email a new temporary password to their address
+php scripts/createAdmin.php --reset --email ADDRESS firstname.lastname  # change their email address, then reset
+php scripts/createAdmin.php --generate firstname.lastname        # create, showing the temporary password here instead
+php scripts/createAdmin.php --reset --generate firstname.lastname  # reset, showing the temporary password here
+php scripts/createAdmin.php firstname.lastname                   # create your own account; prompts twice for a password (hidden)
+php scripts/createAdmin.php --disable firstname.lastname         # stop sign-in and end any signed-in session
+php scripts/createAdmin.php --enable firstname.lastname          # allow sign-in again
 php scripts/createAdmin.php --list                     # accounts, email, status and last sign-in
 ```
 
-- Usernames are 3–100 letters, digits or `. _ @ -` and are not case-sensitive. Use one account per person, never a shared one, so audit records show who made each change.
+- **Usernames are `firstname.lastname`** in lower case, for example `jane.smith`, so audit records clearly show who made each change. Leave out apostrophes and spaces (`sean.ohara`, `mary.van-dyke`); if two administrators share a name, add a number (`john.smith2`). The script warns when a new username doesn't follow this pattern. Technically usernames are 3–100 letters, digits or `. _ @ -` and are not case-sensitive. Use one account per person, never a shared one, so audit records show who made each change.
 - **Temporary passwords** are random, like `K7mq-T9xd-W3pz` (12 characters without look-alikes such as `0`/`O`, `1`/`l`, in groups of four). The person must choose their own password the first time they sign in, before they can use anything else, and a temporary password stops working after **7 days** if unused; send a new one with `--reset`. Only its hash is kept.
 - **The email** comes from the kit configuration's `fromEmail` (or `info@hillsboroughwalkingfootball.com`) and contains the sign-in link, the username and the temporary password. It is sent only when `HWFC_MAIL_MODE=send`; otherwise it is written to the mail log (`HWFC_MAIL_LOG`, or `membership-mail.log` next to the member database) and the script says so. Set `HWFC_SITE_URL` for the command on staging (for example `HWFC_SITE_URL=https://staging.hillsboroughwalkingfootball.com`) so the link points there; it defaults to the live site.
 - If the email cannot be sent, the script shows the temporary password once instead; pass it on in person or by phone. Emails from the site can land in spam until DKIM is enabled for the club domain, so tell the person to expect it.
@@ -37,7 +37,7 @@ php scripts/createAdmin.php --list                     # accounts, email, status
 - When someone stops helping with administration, disable their account straight away.
 - A reset with a temporary password makes anyone already signed in to that account enter it and choose a new password before continuing. A reset with a typed password does not end sessions; disable and re-enable the account to force that.
 
-If `HWFC_MEMBER_DB` is set only for the web server (for example in `.htaccess`), set it for the command too: `HWFC_MEMBER_DB=/path/to/members.sqlite php scripts/createAdmin.php USERNAME`.
+If `HWFC_MEMBER_DB` is set only for the web server (for example in `.htaccess`), set it for the command too: `HWFC_MEMBER_DB=/path/to/members.sqlite php scripts/createAdmin.php firstname.lastname`.
 
 There is no delete: disable accounts instead, so audit records still identify who made past changes.
 
@@ -60,7 +60,7 @@ Signed-in administrators can change their own password with **Change Password** 
 
 ## Lost passwords
 
-Someone with server access runs `php scripts/createAdmin.php --reset USERNAME`, which emails a new temporary password to the address on record. The person must choose a new password when they sign in. A lock-out after 5 wrong passwords clears by itself after 15 minutes.
+Someone with server access runs `php scripts/createAdmin.php --reset firstname.lastname`, which emails a new temporary password to the address on record. The person must choose a new password when they sign in. A lock-out after 5 wrong passwords clears by itself after 15 minutes.
 
 ## Deployment
 
@@ -90,8 +90,8 @@ The live and staging sites are git checkouts on the same cPanel account, each wi
    ```sh
    cd ~/public_html/hillsboroughwalkingfootball.com
    DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess); echo "$DB"
-   HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php YOURNAME                       # your own account, typed password
-   HWFC_MEMBER_DB="$DB" HWFC_MAIL_MODE=send php scripts/createAdmin.php --email ADDRESS USERNAME   # everyone else
+   HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php firstname.lastname                       # your own account, typed password
+   HWFC_MEMBER_DB="$DB" HWFC_MAIL_MODE=send php scripts/createAdmin.php --email ADDRESS firstname.lastname   # everyone else
    ```
 
    On staging also put `HWFC_SITE_URL=https://staging.hillsboroughwalkingfootball.com` in front, so emailed sign-in links point to staging. `ls -l "$DB"` should show `-rw-------`. Send new kit managers the [kit manager guide](kitManagerGuide.md).
