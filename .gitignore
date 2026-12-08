@@ -15,3 +15,6 @@
 /members/data/*.sqlite
 /members/data/*.sqlite-*
 tests/__pycache__/
+
+# Site-specific settings; the template is config/siteHtaccess.example
+/.htaccess

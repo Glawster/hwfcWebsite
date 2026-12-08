@@ -1,0 +1,20 @@
+# Template for the site folder's root .htaccess (live and staging).
+# Copy it to <site folder>/.htaccess and fill in the values for that site.
+# The real .htaccess is not in git: it holds the private database path and
+# differs between staging and live. See documentation/adminAccessOperations.md.
+
+# Private settings read by the website (command-line scripts do not read
+# this file; put the same values in front of each command instead).
+SetEnv HWFC_MEMBER_DB /home/ACCOUNT/private/hwfc/members.sqlite
+SetEnv HWFC_MAIL_MODE send
+# Staging only:
+# SetEnv HWFC_ENV staging
+# SetEnv HWFC_SITE_URL https://staging.hillsboroughwalkingfootball.com
+# Never set HWFC_ADMIN_DEV_MODE on a server.
+
+# Send every HTTP request to HTTPS (the admin sign-in cookie is HTTPS-only).
+# Certificate renewals under /.well-known/ are left on HTTP.
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
