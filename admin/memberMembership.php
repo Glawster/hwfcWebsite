@@ -86,7 +86,7 @@ try {
     $oldStart = (string) ($member['membershipStartDate'] ?? '');
     $oldExpiry = (string) ($member['membershipExpiryDate'] ?? '');
 
-    $expiryDate = $startDate !== '' ? hwfcMemberAnnualExpiry($startDate) : '';
+    $expiryDate = $startDate !== '' ? hwfcMemberExpiryCalculate($startDate) : '';
     if ($memberSince === '') {
         $memberSince = $startDate;
     }
@@ -145,7 +145,7 @@ try {
     $db->commit();
 
     // An Active member whose expiry date is now in the past lapses straight away.
-    hwfcApplyMembershipLapses($db);
+    hwfcMembershipLapsesApply($db);
 
     $_SESSION['admin_flash'] = match ($statusEvent) {
         'membership_reactivated' => 'Membership dates saved. The member is Active again.',

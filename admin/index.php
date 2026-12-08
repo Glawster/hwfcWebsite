@@ -11,7 +11,7 @@ $pending = null;
 $memberTotal = null;
 try {
     $db = hwfcMemberDb();
-    hwfcApplyMembershipLapses($db);
+    hwfcMembershipLapsesApply($db);
     $memberTotal = (int) $db->query('SELECT COUNT(*) FROM membership_applications')->fetchColumn();
     $pending = (int) $db->query("SELECT COUNT(*) FROM membership_applications WHERE status = 'Pending'")->fetchColumn();
 } catch (Throwable $e) {

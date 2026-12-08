@@ -50,7 +50,9 @@ The administration area must not be linked from the public website navigation. D
 - If either condition is false, REQ-003 sign-in is required. There is no staging bypass; staging uses its own administrator accounts.
 - Development mode must not be enabled by repository defaults or committed secrets.
 
-## Out of scope for the first 0.6a2 slice
+## Out of scope
+
+For the first 0.6a2 slice:
 
 - Production administrator login/SMS delivery; this remains REQ-003.
 - Editing, accepting or rejecting membership applications.

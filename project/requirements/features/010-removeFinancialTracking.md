@@ -79,6 +79,7 @@ Club decisions on 2026-12-08:
 
 ## Change history
 
+- 2026-12-08: updated — new functions and tests renamed to the OMP Naming Standard (`hwfcMembershipLapsesApply`, `hwfcMemberExpiryCalculate`, `hwfcMemberReturningMatchesFind`, camelCase test methods) and the backup renamed `membersBackupBeforeFinancialRemoval-…sqlite`; the rest of the code base is left to REQ-011.
 - 2026-12-08: updated — expiry is always derived from the start date (no expiry field; imported expiry ignored), and a Pending application from a returning member can be rejoined to their existing record.
 - 2026-12-08: updated — add a separate Member Since date (first joined), keep the start date as the latest yearly subscription driving expiry, and remove the Renewal Date display.
 - 2026-12-08: updated — keep and edit membership dates; Lapsed set automatically from the expiry date and by hand.

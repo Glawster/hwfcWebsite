@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 011
+Next available number: 012
 
 | Req ID | Requirement | Description | Status | Agent Prompt | Architecture Decisions |
 | --- | --- | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Next available number: 011
 | 008 | [Admin kit window management](features/008-adminKitWindowManagement.md) | Allow an authenticated administrator to add, review and clear the optional kit-order window from `/admin/`. | ToDo | — | — |
 | 009 | [Admin second factor](features/009-adminSecondFactor.md) | Add a second sign-in step after the password for administrators. | ToDo | — | Pending |
 | 010 | [Remove membership and session financial tracking](features/010-removeFinancialTracking.md) | Stop recording membership payments and session income, delete the stored financial data with a backed-up command, and keep fee and bank details in member emails. | InProgress | [Prompt](prompt/010-removeFinancialTracking.md) | — |
+| 011 | [camelCase naming conversion](features/011-camelCaseNamingConversion.md) | Convert existing code, the member database schema and stored event names to the OMP Naming Standard, with a backed-up migration. | ToDo | — | — |
 
 ## Prompt index
 

@@ -47,7 +47,7 @@ $db = hwfcMemberDb();
 try {
     $db->beginTransaction();
 
-    $matches = array_column(hwfcReturningMemberMatches($db, $applicationUuid), null, 'applicationUuid');
+    $matches = array_column(hwfcMemberReturningMatchesFind($db, $applicationUuid), null, 'applicationUuid');
     if (!isset($matches[$memberUuid])) {
         throw new RuntimeException('This application no longer matches that member. Check both records and try again.');
     }
@@ -69,7 +69,7 @@ try {
             $changed[HWFC_MEMBER_REJOIN_FIELDS[$column]] = true;
         }
     }
-    $expiryDate = hwfcMemberAnnualExpiry($startDate);
+    $expiryDate = hwfcMemberExpiryCalculate($startDate);
     $reference = strtoupper(substr($applicationUuid, 0, 10));
     $note = 'Rejoined ' . $parsedStart->format('d/m/Y') . ' from application ' . $reference . ', submitted '
         . (new DateTimeImmutable((string) $application['submitted_at']))->setTimezone(new DateTimeZone('Europe/London'))->format('d/m/Y') . '.';

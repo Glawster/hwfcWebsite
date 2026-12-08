@@ -192,7 +192,7 @@ const HWFC_MEMBER_FORM_ANSWER_LABELS = [
  * REQ-010: Active members whose membership expiry date has passed (UK date) become Lapsed.
  * Members without an expiry date never lapse automatically. Returns how many changed.
  */
-function hwfcApplyMembershipLapses(PDO $db): int
+function hwfcMembershipLapsesApply(PDO $db): int
 {
     $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
     $due = $db->prepare("SELECT application_uuid, membership_id, membership_expiry_date FROM membership_applications
@@ -297,7 +297,7 @@ function hwfcMoveFormAnswersFromNotes(PDO $db): void
 }
 
 /** REQ-010: membership expiry is always one year after the start date, less a day. */
-function hwfcMemberAnnualExpiry(string $startDate): string
+function hwfcMemberExpiryCalculate(string $startDate): string
 {
     return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
 }
@@ -320,7 +320,7 @@ const HWFC_MEMBER_REJOIN_FIELDS = [
  * same first and last name and date of birth, or the same email address. The import's
  * placeholder date of birth (01/01/1970) never counts as a match on its own.
  */
-function hwfcReturningMemberMatches(PDO $db, string $applicationUuid): array
+function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
 {
     $stmt = $db->prepare(<<<'SQL'
 SELECT m.application_uuid AS applicationUuid, m.membership_id AS membershipId, m.first_name AS firstName,

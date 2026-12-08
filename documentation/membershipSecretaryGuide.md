@@ -100,7 +100,7 @@ If a date of birth is missing, the member is given 01/01/1970 with a note on the
 ## Looking after member data
 
 - **The export file contains health and emergency-contact details.** Keep it on a club device only, don't email it, and delete it when you have finished.
-- **Requests from members** to see, correct or delete the information the club holds about them are handled by the website administrator. Note the request on the member's **Notes** tab with the date, and pass it on straight away; the club normally has one month to respond. The member's **Data Protection** tab explains each type of request, and the [club privacy notice](/privacy/) is what members have been told.
+- **Requests from members** to see, correct or delete the information the club holds about them are handled by the website administrator. Note the request on the member's **Notes** tab with the date, and pass it on straight away; the club normally has one month to respond. The member's **Data Protection** tab explains each type of request, and the [club privacy notice](https://hillsboroughwalkingfootball.com/privacy/) is what members have been told.
 - **Contacting members** — use the details in their record for club business only, and their preferred contact method where you can.
 - **Sign out** when you have finished, especially on a shared computer.
 

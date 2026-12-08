@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($action === 'export') {
-            hwfcApplyMembershipLapses($db);
+            hwfcMembershipLapsesApply($db);
             $csv = hwfcMemberExportCsv(hwfcMemberExportRows($db));
             $exportName = importExportFileName((string) ($_POST['exportFileName'] ?? ''));
             header('Content-Type: text/csv; charset=utf-8');

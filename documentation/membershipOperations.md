@@ -264,7 +264,7 @@ HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --yes
 ```
 
 - `--dry-run` lists what would be removed and changes nothing. Nothing is removed without `--yes`.
-- `--yes` first writes a complete backup beside the database, `members-backup-before-financial-removal-YYYYMMDD-HHMMSS.sqlite` (readable only by the hosting account), and stops if it cannot.
+- `--yes` first writes a complete backup beside the database, `membersBackupBeforeFinancialRemoval-YYYYMMDD-HHMMSS.sqlite` (readable only by the hosting account), and stops if it cannot.
 - It then removes the `membership_payments` and `session_takings` tables, the five payment columns on member records, "membership payment recorded" History entries, and payment fields inside other History entries, all in one step. It records a `financial_data_removed` event (shown on Audit → Member Changes) and compacts the database.
 - Membership dates, statuses (including Lapsed), notes, consent and kit orders are not touched.
 - Running it again reports "Nothing to remove". The website works the same before and after it runs.

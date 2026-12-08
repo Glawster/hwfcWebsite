@@ -39,7 +39,7 @@ function financialFail(string $message): never
 }
 
 /** Remove payment fields from one history entry's details; returns the new JSON, or null if unchanged. */
-function financialScrubDetails(?string $json): ?string
+function financialDetailsScrub(?string $json): ?string
 {
     $details = json_decode((string) $json, true);
     if (!is_array($details)) {
@@ -53,7 +53,7 @@ function financialScrubDetails(?string $json): ?string
 }
 
 /** What is still present: table row counts, payment columns and history entries to delete or clean. */
-function financialInventory(PDO $db): array
+function financialInventoryBuild(PDO $db): array
 {
     $tables = [];
     foreach (FINANCIAL_TABLES as $table) {
@@ -84,7 +84,7 @@ function financialInventory(PDO $db): array
     $paymentEvents = (int) $db->query("SELECT COUNT(*) FROM membership_audit WHERE event_type = 'membership_payment_recorded'")->fetchColumn();
     $toClean = [];
     foreach ($db->query("SELECT id, details FROM membership_audit WHERE event_type <> 'membership_payment_recorded' AND details IS NOT NULL") as $row) {
-        $clean = financialScrubDetails($row['details']);
+        $clean = financialDetailsScrub($row['details']);
         if ($clean !== null) {
             $toClean[(int) $row['id']] = $clean;
         }
@@ -92,7 +92,7 @@ function financialInventory(PDO $db): array
     return ['tables' => $tables, 'columns' => $columns, 'membersWithValues' => $membersWithValues, 'paymentEvents' => $paymentEvents, 'toClean' => $toClean];
 }
 
-function financialDescribe(array $inv): array
+function financialInventoryDescribe(array $inv): array
 {
     $lines = [];
     foreach ($inv['tables'] as $table => $rows) {
@@ -127,8 +127,8 @@ try {
 }
 
 echo "Member database: {$path}\n";
-$inventory = financialInventory($db);
-$found = financialDescribe($inventory);
+$inventory = financialInventoryBuild($db);
+$found = financialInventoryDescribe($inventory);
 if (!$found) {
     echo "Nothing to remove: no financial data is left in this database.\n";
     exit(0);
@@ -143,7 +143,7 @@ if ($dryRun) {
 }
 
 // 1. Complete backup beside the database; stop if it cannot be made and checked.
-$backup = dirname($path) . '/members-backup-before-financial-removal-' . gmdate('Ymd-His') . '.sqlite';
+$backup = dirname($path) . '/membersBackupBeforeFinancialRemoval-' . gmdate('Ymd-His') . '.sqlite';
 try {
     if (file_exists($backup)) {
         throw new RuntimeException('backup file already exists');

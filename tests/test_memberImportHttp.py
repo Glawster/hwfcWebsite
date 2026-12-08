@@ -466,20 +466,20 @@ class MemberImportHttpTest(unittest.TestCase):
         page = self.commit([])
         self.assertIn('Select at least one row to import or update.', page)
 
-    def test_old_exports_with_payment_columns_are_ignored(self):
+    def testOldExportsWithPaymentColumnsAreIgnored(self):
         """REQ-010: exports made before payments were removed still import; their payment columns are ignored."""
         self.import_and_accept()
         heading, records = self.rows_of(self.export())
         self.assertFalse([h for h in heading if 'ayment' in h or 'Paid' in h])
-        old_columns = {'Payment plan': 'Annual', 'Payment status': 'Paid In Full', 'Last payment date': '01/11/2026',
+        oldColumns = {'Payment plan': 'Annual', 'Payment status': 'Paid In Full', 'Last payment date': '01/11/2026',
                        'Paid through date': '31/10/2027', 'Next payment due date': '01/11/2027'}
-        old_heading = heading[:-2] + list(old_columns) + heading[-2:]
+        oldHeading = heading[:-2] + list(oldColumns) + heading[-2:]
         for record in records:
-            record.update(old_columns)
+            record.update(oldColumns)
         records[0]['Home address'] = '9 Changed Road'
         for update in (False, True):
             with self.subTest(update=update):
-                page = self.upload(self.to_csv(old_heading, records), 'old-export.csv', update=update)
+                page = self.upload(self.to_csv(oldHeading, records), 'old-export.csv', update=update)
                 self.assertNotIn('Payment', page.split('Import Preview', 1)[-1])
                 self.assertNotIn('Invalid', re.findall(r'<span class="adminStatus">(\w+)</span>', page))
         self.commit()
@@ -487,12 +487,12 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertEqual('9 Changed Road', changed['address'])
         self.assertNotIn('payment_frequency', changed)
 
-    def test_expiry_is_always_worked_out_from_the_start_date(self):
+    def testExpiryIsAlwaysWorkedOutFromTheStartDate(self):
         self.import_and_accept()
         heading, records = self.rows_of(self.export())
-        by_id = {r['Membership ID']: r for r in records}
-        by_id['HWFC-000001']['Membership expiry date'] = '31/12/2099'
-        by_id['HWFC-000002'].update({'Membership start date': '01/03/2026', 'Membership expiry date': '31/12/2099', 'Member since': '01/05/2019'})
+        byId = {r['Membership ID']: r for r in records}
+        byId['HWFC-000001']['Membership expiry date'] = '31/12/2099'
+        byId['HWFC-000002'].update({'Membership start date': '01/03/2026', 'Membership expiry date': '31/12/2099', 'Member since': '01/05/2019'})
         page = self.upload(self.to_csv(heading, records), 'edited.csv', update=True)
         self.assertIn('Membership expiry date is worked out from the start date', page)
         self.assertIn('Membership expiry date:</strong>', page)

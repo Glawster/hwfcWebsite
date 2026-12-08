@@ -87,7 +87,7 @@ if (!in_array($activeTab, $allowedTabs, true)) {
 
 try {
     $db = hwfcMemberDb();
-    hwfcApplyMembershipLapses($db);
+    hwfcMembershipLapsesApply($db);
     $stmt = $db->prepare(<<<'SQL'
 SELECT application_uuid AS applicationUuid,
        membership_id AS membershipId,
@@ -117,7 +117,7 @@ SQL);
     $stmt->execute([':uuid' => $uuid]);
     $application = $stmt->fetch();
 
-    $returningMatches = $application && $application['status'] === 'Pending' ? hwfcReturningMemberMatches($db, $uuid) : [];
+    $returningMatches = $application && $application['status'] === 'Pending' ? hwfcMemberReturningMatchesFind($db, $uuid) : [];
 
     $auditHistory = [];
     if ($activeTab === 'history') {

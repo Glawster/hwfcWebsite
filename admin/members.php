@@ -19,7 +19,7 @@ $error = null;
 
 try {
     $db = hwfcMemberDb();
-    hwfcApplyMembershipLapses($db);
+    hwfcMembershipLapsesApply($db);
     $applications = $db->query(<<<'SQL'
 SELECT application_uuid AS applicationUuid,
        membership_id AS membershipId,

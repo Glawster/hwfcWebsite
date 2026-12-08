@@ -384,7 +384,7 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
     }
     // Expiry is always derived from the start date; an expiry column is ignored.
     if ($startDate !== null) {
-        $expiryDate = hwfcMemberAnnualExpiry($startDate);
+        $expiryDate = hwfcMemberExpiryCalculate($startDate);
     }
     $memberSince = $startDate;
     if ($v['memberSinceDate'] !== '') {
@@ -1007,7 +1007,7 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
             $errors[] = 'Membership start date is invalid.';
         } elseif ($parsed !== $start) {
             $start = $parsed;
-            $expiry = hwfcMemberAnnualExpiry($start);
+            $expiry = hwfcMemberExpiryCalculate($start);
             $record('Membership start date', $old['membershipStartDate'], hwfcMemberExportDate($start), ['membership_start_date' => $start]);
             if ($expiry !== $existing['membership_expiry_date']) {
                 $record('Membership expiry date', $old['membershipExpiryDate'], hwfcMemberExportDate($expiry), ['membership_expiry_date' => $expiry]);
