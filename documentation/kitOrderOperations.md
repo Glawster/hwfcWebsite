@@ -2,13 +2,15 @@
 
 Implements [REQ-001](../project/requirements/features/001-memberKitOrdering.md) using PHP 8.1+, shared CSS and progressive JavaScript. `/kit/` remains available outside ordering windows. No order data is sent in query strings.
 
+For how the kit manager processes orders day to day, see the [kit manager guide](kitManagerGuide.md).
+
 ## Private deployment configuration
 
-1. Copy `kit/config.example.json` to a **private directory outside the entire public document root**, for example a directory under the cPanel account home. The example catalogue, charges and bank values are illustrative and require club approval/replacement before use.
-2. Create a private writable order directory outside the public root. Restrict its permissions to `0700` and configuration to `0600`, accessible to the PHP/cron account only. Use an absolute `storage_dir` path.
-3. Set `HWFC_KIT_CONFIG` to the absolute JSON configuration path in the hosting environment. Depending on cPanel configuration this may be an Apache `SetEnv` directive outside source control or a host-managed environment setting. Confirm the variable reaches web PHP and explicitly set it for cron. Do not place private JSON inside the checkout.
-4. Configure `manager_email`, domain-authorised `from_email`, club bank destination, approved products and prices, delivery charge and window. Dates must be ISO 8601 timestamps with explicit UTC offsets. Display dates use Europe/London; the opening instant is inclusive and the closing instant exclusive. Each batch needs a distinct window `id`.
-5. Confirm PHP sessions and `mail()` work on the host. Use HTTPS. Configuration errors hide the form and return HTTP 503; they never activate the example catalogue automatically.
+1. Copy `kit/config.example.json` to `config/kitConfig.json` in the site folder. The website only accepts a configuration in that folder, and only while `config/.htaccess` contains `Require all denied`, so the file can never be downloaded. `config/kitConfig.json` is not in git; set its permissions to `0600`. The example catalogue, charges and bank values are illustrative and need club approval before use.
+2. Orders are stored in the folder named by `storageDir` (default `orders`, in the site folder), which `orders/.htaccess` blocks from the web. An absolute path outside the public folder also works. Restrict the folder to `0700`.
+3. Set `managerEmail`, `fromEmail` (an address on the club domain), the club bank details, the approved products and prices, and the delivery charge. A `window` with `id`, `name`, `opens` and `closes` (ISO 8601 with an explicit UTC offset) limits ordering to a batch; leave `window` out for continuous ordering, which the live site uses. Display dates use Europe/London; the opening instant is inclusive and the closing instant exclusive.
+4. Command-line tools (`kit/retryNotifications.php`, `scripts/anonymiseKitOrders.php`) find the configuration from the current folder, so run them from the site folder. `HWFC_KIT_CONFIG` can name the file instead, but it must still be the one in `config/`.
+5. Confirm PHP sessions and `mail()` work on the host, and that the site is HTTPS only. Configuration errors hide the form and return HTTP 503; they never activate the example catalogue automatically.
 
 Product amounts are whole pence. Each product controls allowed sizes, aggregate maximum quantity across its order lines, initials support/charge and free-shirt eligibility. Initials are optional, one to four ASCII letters, preserved exactly as entered. A claim discounts the base cost of one eligible unit, choosing the first eligible line in catalogue/form order. Initials charges apply to every personalised unit and delivery is added separately. The kit manager must check eligibility and previous entitlement use manually.
 
@@ -18,9 +20,9 @@ Product amounts are whole pence. Each product controls allowed sizes, aggregate 
 
 The first POST validates and calculates a review. The final POST revalidates the server-held input against the current window and configuration. If settings change, the member must review again. A session token prevents a repeated final POST from creating a second order. Opening a fresh order/review remains possible; there is no identity-level duplicate-order or entitlement database.
 
-Accepted records have a random order reference, batch ID/name, timestamp, full validated summary and initial `Payment Pending` status. A reference uses `KIT-YYYYMMDD-XXXXXXXX`; confirm the club bank permits this 21-character transfer reference before launch. Private order creation is exclusive, so a collision cannot overwrite another order (the member receives a save failure and can retry). No notification is sent until the record has been written and flushed.
+Accepted records have an order reference, batch ID/name (`continuous` without a window), timestamp, full validated summary and initial `Payment Pending` status. A reference is `YYMMDD-SURNAME-NN` (UK date, up to 8 letters or digits of the member's surname, and a sequence number for that day), at most 18 characters, for example `261126-SMITH-01`; members use it as their bank transfer reference. Private order creation is exclusive, so a collision cannot overwrite another order (the member receives a save failure and can retry). No notification is sent until the record has been written and flushed.
 
-The kit-manager summary is submitted immediately to PHP `mail()`. A successful return means the mail service accepted it, **not proof of inbox delivery**. A member confirmation email is attempted after manager-mail acceptance. The complete confirmation and bank instructions are always available on screen in the submitting session, even if mail fails. Save/print the page if needed; refreshing it does not accept another order. It is not a member status portal.
+The kit-manager summary is submitted immediately to PHP `mail()`. A successful return means the mail service accepted it, **not proof of inbox delivery**. If the kit manager says emails are not arriving, first check `managerEmail` in the configuration, then their spam folder. Mail from the site is sent by the hosting server on behalf of the club domain; while the domain has no DKIM signing and a DMARC policy of `quarantine`, receivers such as Gmail and BT Mail may file it as spam. Ask the host to enable DKIM for the club domain. cPanel **Track Delivery** only keeps recent history and may not show mail sent by PHP. A member confirmation email is attempted after manager-mail acceptance. The complete confirmation and bank instructions are always available on screen in the submitting session, even if mail fails. Save/print the page if needed; refreshing it does not accept another order. It is not a member status portal.
 
 ## Recovery
 
@@ -29,7 +31,8 @@ Each private JSON record tracks `manager_mail` (`pending`, `failed`, `sent`), at
 Run from the hosting account:
 
 ```sh
-HWFC_KIT_CONFIG=/absolute/private/path/kit.json php kit/retryNotifications.php
+cd ~/public_html/hillsboroughwalkingfootball.com   # the site folder
+php kit/retryNotifications.php
 ```
 
 The command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
@@ -56,10 +59,10 @@ Records initially carry `Payment Pending`; later progress is recorded in the adm
 
 Implements [REQ-002](../project/requirements/features/002-kitOrderTracking.md) in the private administration area; see [ADR-002](../project/adr/002-kitOrderTrackingInOrderRecords.md) for why tracking lives in the order records.
 
-- **Kit Orders** (`/admin/kitOrders.php`, linked from the dashboard Admin Tools) lists orders newest first with received time, batch, items, total, status, the date of that status and the kit-manager and member email states. It shows open orders by default; use **Show** to pick a single status or all orders. *Email Problems* counts orders with an email not yet accepted by the mail service.
+- **Kit Orders** (`/admin/kitOrders.php`, the Kit Orders tile on the dashboard) lists orders newest first with received time, batch, items, total, status, the date of that status and the kit-manager and member email states. It shows open orders by default; use **Show** to pick a single status or all orders. *Email Problems* counts orders with an email not yet accepted by the mail service.
 - **Order Details** shows the member, order, delivery address and items.
 - **Status** records progress: Payment Pending → Paid → Ordered → Goods Received → Ready For Collection (collection orders) or Dispatched (delivery orders) → Complete, or Cancelled. Enter the date it happened (today or earlier, not before the order was received) and an optional note such as the amount matched, the supplier order number or who collected. Keep the current status and enter a note to record an update without a change. Entries cannot be edited or removed; correct a mistake by recording the right status with a note. Changing status does not email the member.
-- **Emails** shows an exact copy of every attempt to email the kit manager and the member, newest first, including failed attempts and retries. "Sent" means the mail service accepted the message, not that it reached the inbox. Orders received before copies were stored show a reconstruction from the order record and current configuration, marked as such; its bank details may differ from what was sent.
+- **Emails** shows an exact copy of every attempt to email the kit manager and the member, newest first, including failed attempts and retries. "Sent" means the mail service accepted the message, not that it reached the inbox. Orders received before copies were stored show a reconstruction of each original email from the order record and current configuration, marked **Rebuilt**; its address and bank details may differ from what was actually sent. Resent kit manager emails are marked **Resent** with who resent them.
 
 Each order record holds `status`, an append-only `statusHistory` and an append-only `emails` list alongside the REQ-001 fields. Admin updates and notification retries share the per-order lock. Because records now hold copies of the bank-transfer instructions sent, keep the private storage protections and backups described above.
 

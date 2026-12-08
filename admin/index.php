@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/kitAdmin.php';
+require_once __DIR__ . '/lib/adminGuides.php';
 
 hwfcRequireAdmin();
 
@@ -74,6 +75,16 @@ $plural = fn(int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
             <div class="sectionHeading"><div><p class="eyebrow">Access</p><h2 id="accessToolsHeading">Administrators And Audit</h2></div></div>
             <div class="adminPlaceholderGrid">
                 <?= adminTile('Audit', 'See administrator accounts, sign-ins and account changes, and who changed members and kit orders.', '/admin/adminAudit.php', 'Open Audit') ?>
+            </div>
+        </section>
+
+        <section aria-labelledby="guidesHeading">
+            <div class="sectionHeading"><div><p class="eyebrow">Help</p><h2 id="guidesHeading">Admin Guides</h2></div></div>
+            <div class="adminPlaceholderGrid">
+                <?php foreach (HWFC_ADMIN_GUIDE_GROUPS['For Club Officers'] as $guideKey => [, $guideTitle, $guideSummary]): ?>
+                    <?= adminTile($guideTitle, $guideSummary, '/admin/guides.php?guide=' . $guideKey, 'Read Guide') ?>
+                <?php endforeach; ?>
+                <?= adminTile('All Guides', 'Every admin guide, including technical guides for the website administrator.', '/admin/guides.php', 'Open Admin Guides') ?>
             </div>
         </section>
 

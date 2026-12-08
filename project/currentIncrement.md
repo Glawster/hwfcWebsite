@@ -79,6 +79,8 @@ REQ-004 remains `InProgress`/partially implemented until the full requirement is
 
 Admin accounts now record an email address; `php scripts/createAdmin.php --email ADDRESS USERNAME` emails a temporary password that must be changed at first sign-in and expires after 7 days, and `/admin/password.php` lets administrators change their own password (2026-12-08, not yet committed or tried on staging).
 
+Deployed to production on 2026-12-08: settings in the site `.htaccess`, admin accounts created, HTTPS redirect confirmed, kit page fixed after the merge (`3df9f05`). Remaining: the kit manager's first sign-in, resending missed kit manager emails, and asking the host to enable DKIM. Signed-in administrators can read the role and operations guides under **Admin Guides** (`/admin/guides.php`), rendered from `documentation/`: [using the admin area](../documentation/adminUserGuide.md), [membership secretary](../documentation/membershipSecretaryGuide.md) (member maintenance only, no payment or subscription guidance) and [kit manager](../documentation/kitManagerGuide.md).
+
 Before production use: set `HWFC_MEMBER_DB` outside the web root, set `HWFC_MAIL_MODE=send`, create administrator accounts with `scripts/createAdmin.php --email`, run the [admin acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then resend the missed kit manager emails with `php kit/retryNotifications.php --resend-manager --open`.
 
 ## Integration with main

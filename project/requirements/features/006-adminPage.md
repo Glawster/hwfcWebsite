@@ -98,6 +98,7 @@ The administration area must not be linked from the public website navigation. D
 
 ## Change history
 
+- 2026-12-08: updated — add an Admin Guides section showing the role guides (using the admin area, membership secretary, kit manager) and the website administrator's operations guides from `documentation/` to signed-in administrators.
 - 2026-12-07: updated — move the member list from the dashboard to a Members page and add dashboard tiles for Members, Kit Orders, Session Takings, Member Import/Export and Audit.
 - 2026-12-07: updated — REQ-003 sign-in now protects every admin page; the staging environment bypass is removed and only the local development mode remains.
 - 2026-12-07: updated — add Kit Orders pages for REQ-002 kit order tracking.

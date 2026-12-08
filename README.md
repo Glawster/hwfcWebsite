@@ -57,6 +57,10 @@ The live document root is intended to be a checkout of this repository. Deployme
 
 The `/kit/` workflow uses PHP 8.1+ and private server-side configuration for the catalogue, ordering window, bank destination and notification addresses. See [kit ordering operations](documentation/kitOrderOperations.md) for deployment, recovery and tests. Production cPanel outbound-email acceptance is still required before REQ-001 is complete.
 
+## Administration
+
+The private `/admin/` area (members, kit orders, session takings, member import/export and audit) requires an administrator account. See [admin access operations](documentation/adminAccessOperations.md) for accounts and deployment, and the role guides — [using the admin area](documentation/adminUserGuide.md), [membership secretary](documentation/membershipSecretaryGuide.md) and [kit manager](documentation/kitManagerGuide.md). Signed-in administrators can also read these under **Admin Guides** in the admin area.
+
 ## Tests
 
 Run the PHP HTTP and browser acceptance suite from the repository root:

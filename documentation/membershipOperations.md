@@ -182,7 +182,7 @@ The export contains health and emergency-contact details. Keep downloaded files 
 
 Run on staging (`HWFC_ENV=staging`, signed in with a staging administrator account) against a staging copy of the member database, never the production database.
 
-1. Confirm the admin header shows the deployed version and Admin Tools links to Member Import/Export.
+1. Confirm the admin header shows the deployed version and the dashboard has a Member Import/Export tile.
 2. Upload the member responses `.xlsx` and confirm the preview counts, that rows needing correction are marked Invalid with a reason, and that no health details appear.
 3. Cancel and confirm no member records were added.
 4. Upload again, confirm the import, and spot-check imported members: names, Pending status, health information, Notes and the `member_imported` History event.

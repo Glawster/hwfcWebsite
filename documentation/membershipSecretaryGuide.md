@@ -1,0 +1,80 @@
+# Membership secretary guide
+
+How the membership secretary looks after member records in the website administration area: new applications, member details, notes, consent and privacy requests. Written for the membership secretary; it can be sent to them as it is. Membership payments, subscriptions and renewals are handled separately and are not covered here. Technical setup is in [membership operations](membershipOperations.md).
+
+## Signing in
+
+See [using the admin area](adminUserGuide.md) for signing in, choosing your password and signing out. Everything you change is recorded under your username.
+
+## Finding members
+
+Click **Members** on the dashboard. The cards at the top count members by status, and the list shows every member with their status and Membership ID.
+
+Type in the search box to find someone by name, email, telephone number or Membership ID.
+
+| Status | Meaning |
+|---|---|
+| **Pending** | A new application, or an imported member, waiting to be accepted. |
+| **Active** | An accepted member with a Membership ID. |
+| **Lapsed** | A former member whose membership has run out. |
+| **Rejected** | An application that was not accepted. |
+
+Click a name to open the member's record. It has tabs; the ones for member maintenance are:
+
+- **Member Details** — name, preferred name, Membership ID, date of birth, address, email, telephone, preferred contact method and their original form answers. Application actions appear here too.
+- **Notes** — internal notes for club administrators.
+- **History** — every recorded change to the record, when, and who made it.
+- **Data Protection** — photography consent and privacy requests.
+
+The **Date Details** and **Payment Details** tabs are for membership dates and payments, and **Session Details** is for session takings; they are not covered by this guide.
+
+## New applications
+
+People apply on the website's Members page, and their application arrives in the list as **Pending**. Members imported from the Google Form also start as Pending (see below).
+
+1. Open the member and check their details on **Member Details**.
+2. Choose **Accept Application** to make them **Active**. They get the next free Membership ID (for example `HWFC-000042`), shown at the top of their record.
+3. Or choose **Reject Application** if they should not become a member. Add a note on the **Notes** tab saying why.
+
+If you accept or reject someone by mistake, open their record and choose **Undo Acceptance** or **Undo Rejection** on Member Details. They go back to Pending. Undoing an acceptance releases the Membership ID so it can be reused, as long as you haven't told the member their ID yet.
+
+## Notes
+
+Use the **Notes** tab for things other administrators need to know, for example "Prefers a phone call in the evening" or "Date of birth to be confirmed". Save with **Save Notes**; earlier versions are kept in History.
+
+Keep notes factual and brief. Don't record health or other sensitive details here that the club doesn't need.
+
+## Photography consent
+
+On the **Data Protection** tab, set **Photography / Publicity Consent** to Yes or No and choose **Update Consent** when a member tells you they have changed their mind. Only record Yes if they clearly agreed.
+
+## Correcting member details
+
+Member details can't be typed straight into the record. To correct them:
+
+1. On **Member Import/Export**, use **Export Member Responses** to download the register as a CSV file.
+2. Correct the details in the file, keeping the **Membership ID** column as it is.
+3. Upload the edited file under **Upload Member Responses** with **update mode** ticked.
+4. The preview lists each change. Tick only the rows you mean to change and confirm.
+
+Blank cells leave the existing value unchanged. Status and Membership ID can't be changed this way. For a single small correction, you can instead ask the website administrator to make it.
+
+## Adding members from the Google Form
+
+New responses to the club's member responses Google Form can be brought in without retyping them:
+
+1. In Google Sheets, open "Hillsborough Walking Football Club – Member Responses" and download it as Microsoft Excel (.xlsx), or as CSV for the Form Responses sheet.
+2. On **Member Import/Export**, upload it under **Upload Member Responses** (leave update mode unticked).
+3. Check the preview. Rows already in the register are shown as **Duplicate** and skipped. Rows marked **Invalid** give the reason; correct them in the sheet and import again.
+4. Tick the **New** rows to add and confirm. They arrive as **Pending**; accept each one as above.
+
+If a date of birth is missing, the member is given 01/01/1970 with a note on their record so it can be corrected.
+
+## Looking after member data
+
+- **The export file contains health and emergency-contact details.** Keep it on a club device only, don't email it, and delete it when you have finished.
+- **Requests from members** to see, correct or delete the information the club holds about them are handled by the website administrator. Note the request on the member's **Notes** tab with the date, and pass it on straight away; the club normally has one month to respond. The member's **Data Protection** tab explains each type of request, and the [club privacy notice](/privacy/) is what members have been told.
+- **Contacting members** — use the details in their record for club business only, and their preferred contact method where you can.
+- **Sign out** when you have finished, especially on a shared computer.
+
+Any problems, contact the website administrator.

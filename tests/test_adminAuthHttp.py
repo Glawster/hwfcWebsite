@@ -421,6 +421,41 @@ class AdminAuthHttpTest(unittest.TestCase):
         self.assertEqual(200, browser.open('/admin/members.php')[0])
         self.assertEqual(302, Browser(self.url).login('own.change', 'my replacement password')[0])
 
+    def test_admin_guides_are_listed_and_rendered_for_signed_in_admins(self):
+        status, _, headers = Browser(self.url).open('/admin/guides.php?guide=kitManager')
+        self.assertEqual(302, status)
+        self.assertTrue(headers['Location'].startswith('/admin/login.php'))
+        browser = Browser(self.url)
+        browser.login()
+        _, dashboard, _ = browser.open('/admin/')
+        self.assertIn('Admin Guides', dashboard)
+        for key in ['adminUser', 'membershipSecretary', 'kitManager']:
+            self.assertIn(f'/admin/guides.php?guide={key}', dashboard)
+        status, index, _ = browser.open('/admin/guides.php')
+        self.assertEqual(200, status)
+        keys = re.findall(r'/admin/guides\.php\?guide=(\w+)', index)
+        self.assertEqual(6, len(keys))
+        for key in keys:
+            with self.subTest(guide=key):
+                status, page, _ = browser.open(f'/admin/guides.php?guide={key}')
+                self.assertEqual(200, status)
+                body = page.split('<article class="adminDetailPanel adminGuide">', 1)[1].split('</article>', 1)[0]
+                self.assertNotRegex(body, r'\*\*|^#|```|\]\(', 'unrendered Markdown')
+                self.assertNotIn('<script', body)
+                self.assertNotIn('href="../', body)
+        _, secretary, _ = browser.open('/admin/guides.php?guide=membershipSecretary')
+        self.assertIn('<h1>Membership secretary guide</h1>', secretary)
+        self.assertIn('<table class="adminTable">', secretary)
+        self.assertIn('href="/admin/guides.php?guide=adminUser"', secretary)
+        self.assertIn('<strong>Accept Application</strong>', secretary)
+        for word in ['payment plan', 'subscription fee', 'Record Payment', 'renewal reminder']:
+            self.assertNotIn(word.lower(), secretary.lower())
+        _, access, _ = browser.open('/admin/guides.php?guide=adminAccess')
+        self.assertIn('<pre class="adminGuideCode"><code>', access)
+        self.assertIn('&lt;?php echo getenv', access)
+        self.assertEqual(404, browser.open('/admin/guides.php?guide=../../config/kitConfig')[0])
+        self.assertEqual(404, browser.open('/admin/guides.php?guide=nothing')[0])
+
     def test_account_script_manages_accounts_without_exposing_passwords(self):
         short = self.admin_cli('short.pass', password='too short')
         self.assertEqual(1, short.returncode)

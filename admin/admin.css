@@ -622,3 +622,44 @@
     background: #f2f2f2;
     font: inherit;
 }
+
+/* Admin Guides (admin/guides.php) */
+.adminGuide {
+    max-width: 52rem;
+    line-height: 1.6;
+}
+
+.adminGuide h2 {
+    margin-top: 2rem;
+}
+
+.adminGuide h2:first-child {
+    margin-top: 0;
+}
+
+.adminGuide li + li {
+    margin-top: .35rem;
+}
+
+.adminGuide code {
+    font-size: .9em;
+    overflow-wrap: anywhere;
+}
+
+.adminGuideCode {
+    overflow-x: auto;
+    padding: .75rem 1rem;
+    border-radius: .4rem;
+    background: #f4f4f2;
+    font-size: .875rem;
+    line-height: 1.45;
+}
+
+.adminGuideCode code {
+    overflow-wrap: normal;
+    white-space: pre;
+}
+
+.adminGuide .adminTableWrap {
+    margin: 1rem 0;
+}
