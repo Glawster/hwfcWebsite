@@ -5,7 +5,7 @@ How the club kit manager processes kit orders in the website administration area
 ## Signing in
 
 - You will get an email titled **"HWFC website: your administrator account"**. Check your spam folder if you don't see it.
-- Go to <https://hillsboroughwalkingfootball.com/admin/> and sign in with the username and temporary password from that email.
+- Go to <https://hillsboroughwalkingfootball.com/admin/> and sign in with the username (your first and last name, like `jane.smith`) and temporary password from that email.
 - You'll be asked to choose your own password straight away. Use at least 14 characters — a few unrelated words work well — and don't reuse a password from anywhere else.
 - The temporary password stops working after 7 days. If it runs out, or you forget your password, ask the website administrator to send a new one.
 - **Change Password** and **Sign Out** are at the top of every page. You are signed out automatically after 30 minutes of inactivity.

@@ -4,7 +4,7 @@ How the membership secretary looks after member records in the website administr
 
 ## Signing in
 
-See [using the admin area](adminUserGuide.md) for signing in, choosing your password and signing out. Everything you change is recorded under your username.
+See [using the admin area](adminUserGuide.md) for signing in, choosing your password and signing out. Your username is your first and last name, like `jane.smith`. Everything you change is recorded under your username.
 
 ## Finding members
 

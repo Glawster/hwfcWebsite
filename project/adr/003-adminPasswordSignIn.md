@@ -15,6 +15,7 @@ The administration area must go live before the planned SMS second factor can be
 - Go beyond niwff where the per-session wait is easily bypassed: also refuse sign-in for 15 minutes after 5 logged failures per username or 20 per address, and extend the script with reset, disable, enable and list.
 - One gate, `hwfcRequireAdmin()`, protects every admin page; the only bypass is the REQ-006 local development mode (explicit flag and loopback). The staging environment bypass is removed so staging is tested exactly as production.
 - Keep account management on the command line only, with no deletion; the browser offers a read-only Audit page. Confirmed by the club on 2026-12-07.
+- Usernames follow the club convention `firstname.lastname` in lower case (club decision, 2026-12-08), so audit records name the person without a lookup. The account script warns rather than refuses when a new username differs, so unusual names and duplicates (`john.smith2`) are never blocked.
 - Record each administrator's email address and email them a temporary password when their account is created or reset, rather than passing passwords on by hand (club decision, 2026-12-08). Because an emailed password can sit in a mailbox, it is only temporary: it must be replaced at the first sign-in before anything else can be used, and it stops working after 7 days. Administrators can change their own password from the header.
 - Defer a second factor to REQ-009.
 

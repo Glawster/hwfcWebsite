@@ -5,7 +5,7 @@ The basics for anyone with an administrator account on the club website: signing
 ## Signing in
 
 1. Go to <https://hillsboroughwalkingfootball.com/admin/>.
-2. Enter your username and password.
+2. Enter your username and password. Usernames are your first and last name in lower case with a dot between them, for example `jane.smith`; capitals don't matter when you type it.
 3. The first time, use the temporary password from the email titled **"HWFC website: your administrator account"** (check your spam folder). You'll then be asked to choose your own password before you can continue.
 
 A temporary password stops working after 7 days. If yours has run out, or you have forgotten your password, ask the website administrator to send a new one. There is no "forgotten password" link.
@@ -33,6 +33,8 @@ The dashboard links to each part of the admin area:
 - **Member Import/Export** — the member responses Google Form import and register export.
 - **Audit** — who signed in and who changed what.
 - **Admin Guides** — these guides.
+
+**← Club Website** at the top of every admin page takes you back to the public club website.
 
 ## Audit
 
