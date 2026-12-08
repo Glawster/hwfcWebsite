@@ -112,7 +112,7 @@ if (count($rows) > ADMIN_AUDIT_LIMIT) {
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
+<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
 <main class="adminMain">
     <div class="adminShell adminTabbedMember">
         <p><a class="textLink" href="/admin/">← Back To Administration</a></p>

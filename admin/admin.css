@@ -21,6 +21,19 @@
     font-size: 1.15rem;
 }
 
+.adminSiteLink {
+    margin-left: .75rem;
+    font-size: .85rem;
+    font-weight: 400;
+    color: #cfcfcf;
+    white-space: nowrap;
+}
+
+.adminSiteLink:hover,
+.adminSiteLink:focus-visible {
+    color: #fff;
+}
+
 .adminMode {
     margin: 0;
     font-size: .85rem;

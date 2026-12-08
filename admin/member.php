@@ -188,7 +188,7 @@ function memberTabUrl(string $uuid, string $tab): string
 <body>
 <header class="adminHeader">
     <div class="adminShell adminHeaderInner">
-        <p class="adminBrand"><strong>HWFC Administration</strong></p>
+        <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p>
         <?= hwfcAdminHeaderStatus() ?>
     </div>
 </header>

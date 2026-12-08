@@ -61,7 +61,7 @@ $mailto = 'mailto:' . $message['to'] . '?subject=' . rawurlencode($message['subj
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
+<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
 <main class="adminMain"><div class="adminShell">
     <p><a class="textLink" href="/admin/member.php?id=<?= acceptanceEsc($uuid) ?>">← Back To Member</a></p>
     <p class="eyebrow">Membership Onboarding</p>

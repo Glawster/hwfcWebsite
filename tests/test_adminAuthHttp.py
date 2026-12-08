@@ -429,6 +429,8 @@ class AdminAuthHttpTest(unittest.TestCase):
         browser.login()
         _, dashboard, _ = browser.open('/admin/')
         self.assertIn('Admin Guides', dashboard)
+        self.assertIn('<a class="adminSiteLink" href="/">← Club Website</a>', dashboard)
+        self.assertIn('href="/">← Club Website</a>', Browser(self.url).open('/admin/login.php')[1])
         for key in ['adminUser', 'membershipSecretary', 'kitManager']:
             self.assertIn(f'/admin/guides.php?guide={key}', dashboard)
         status, index, _ = browser.open('/admin/guides.php')
