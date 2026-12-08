@@ -1,3 +1,6 @@
+<?php
+$activeNav = 'home';
+?>
 <!doctype html>
 <html lang="en-GB">
 <head>
@@ -9,24 +12,7 @@
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<a class="skipLink" href="#mainContent">Skip to main content</a>
-<header class="siteHeader">
-    <div class="shell headerInner">
-        <a class="brand" href="/" aria-label="Hillsborough Walking Football Club home">
-            <img class="brandLogo" src="/assets/hwfc-logo.png" alt="" width="64" height="64">
-            <span class="brandName">Hillsborough Walking Football Club</span>
-        </a>
-        <nav class="mainNav" aria-label="Main navigation">
-            <a aria-current="page" href="/">Home</a>
-            <a href="/play/">Play</a><a href="/rules/">Rules</a>
-            <a href="/mens/">Men's</a>
-            <a href="/ladies/">Ladies'</a>
-            <a href="/kit/">Kit</a>
-            <a href="/about/">About</a>
-            <a href="/contact/">Contact</a>
-        </nav>
-    </div>
-</header>
+<?php require __DIR__ . '/includes/site-header.php'; ?>
 <main id="mainContent">
     <section class="section sectionSoft" aria-labelledby="latestNewsTitle">
         <div class="shell">
@@ -55,6 +41,7 @@
                 <p>Whether you have played all your life, have not kicked a ball in years, or have never played before, you are welcome.</p>
                 <div class="buttonRow">
                     <a class="button buttonPrimary" href="/play/">Play Walking Football</a>
+                    <a class="button buttonSecondary" href="/members/">Membership</a>
                 </div>
             </div>
             <aside class="heroPanel" aria-label="Who can play">
@@ -116,13 +103,13 @@
     <section class="section sectionDark">
         <div class="shell ctaGrid">
             <div>
-                <p class="eyebrow">First visit?</p>
-                <h2>We will make sure someone is there to welcome you.</h2>
-                <p>Contact us beforehand and tell us which session interests you. We will make sure someone is there to greet you and introduce you to the group.</p>
+                <p class="eyebrow">Membership</p>
+                <h2>Ready to join HWFC?</h2>
+                <p>Apply for membership online, or if you are already a member, use the Members section to keep your club information up to date.</p>
             </div>
             <div class="buttonStack">
-                <a class="button buttonLight" href="/contact/?topic=try">I'd Like to Try Walking Football</a>
-                <a class="button buttonOutlineLight" href="/contact/">Contact HWFC</a>
+                <a class="button buttonLight" href="/members/#application">Apply for Membership</a>
+                <a class="button buttonOutlineLight" href="/members/">Members</a>
             </div>
         </div>
     </section>
@@ -141,12 +128,6 @@
         </div>
     </section>
 </main>
-<footer class="siteFooter">
-    <div class="shell footerGrid">
-        <div><strong>Hillsborough Walking Football Club</strong><p>Football for life.</p></div>
-        <div><a href="/play/">Play</a><a href="/rules/">Rules</a><a href="/mens/">Men's</a><a href="/ladies/">Ladies'</a></div>
-        <div><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="mailto:info@hillsboroughwalkingfootball.com">info@hillsboroughwalkingfootball.com</a></div>
-    </div>
-</footer>
+<?php require __DIR__ . '/includes/site-footer.php'; ?>
 </body>
 </html>

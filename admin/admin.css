@@ -1,0 +1,624 @@
+.adminShell {
+    width: min(1180px, calc(100% - 2rem));
+    margin: 0 auto;
+}
+
+.adminHeader {
+    background: #151515;
+    color: #fff;
+    padding: 1rem 0;
+}
+
+.adminHeaderInner {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+}
+
+.adminBrand {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.adminMode {
+    margin: 0;
+    font-size: .85rem;
+    color: #cfcfcf;
+}
+
+.adminMain {
+    padding: 2rem 0 3rem;
+}
+
+.adminMain h1 {
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+}
+
+.adminMain h2 {
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+}
+
+.adminMain h3 {
+    font-size: 1rem;
+}
+
+.adminMeta {
+    margin-top: -.5rem;
+    color: #555;
+}
+
+.adminSummaryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0 2rem;
+}
+
+.adminSummaryCard {
+    border: 1px solid #ddd;
+    border-radius: .75rem;
+    padding: 1rem;
+    background: #fff;
+}
+
+.adminSummaryCard strong {
+    display: block;
+    font-size: 1.8rem;
+    margin-top: .25rem;
+}
+
+.adminPanel,
+.adminDetailPanel,
+.adminActionPanel {
+    border: 1px solid #ddd;
+    border-radius: .75rem;
+    background: #fff;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+
+.adminDetailPanel,
+.adminActionPanel {
+    padding: 1.25rem;
+}
+
+.adminDetailPanel h2,
+.adminActionPanel h2 {
+    margin-top: 0;
+}
+
+.adminActionPanel p {
+    margin-bottom: 1rem;
+}
+
+.adminActionRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+}
+
+.adminActionRow form {
+    margin: 0;
+}
+
+.adminSectionAction {
+    margin-top: 1rem;
+}
+
+.adminSuccess,
+.adminError {
+    padding: 1rem 1.25rem;
+    margin: 1rem 0 1.5rem;
+    border-radius: .5rem;
+}
+
+.adminSuccess {
+    background: #eef8ef;
+    border: 1px solid #b9d9bd;
+}
+
+.adminError {
+    background: #fff1f1;
+    border: 1px solid #e7b8b8;
+}
+
+.adminPanelHeader {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #ddd;
+}
+
+.adminPanelHeader h2,
+.adminPanelHeader p {
+    margin: 0;
+}
+
+.adminPanelHeader p {
+    margin-top: .35rem;
+    color: #555;
+}
+
+.adminTableWrap {
+    overflow-x: auto;
+}
+
+.adminTable {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+}
+
+.adminTable th,
+.adminTable td {
+    text-align: left;
+    padding: .8rem 1rem;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+}
+
+.adminTable th {
+    background: #f6f6f6;
+    font-size: .85rem;
+}
+
+.adminTable tr:last-child td {
+    border-bottom: 0;
+}
+
+.adminTableLink {
+    font-weight: 700;
+    color: inherit;
+    text-decoration-thickness: .08em;
+    text-underline-offset: .15em;
+}
+
+.adminClickableRow {
+    cursor: pointer;
+}
+
+.adminClickableRow:hover td,
+.adminClickableRow:focus td {
+    background: #f7f7f7;
+}
+
+.adminClickableRow:focus {
+    outline: 2px solid #d51f3c;
+    outline-offset: -2px;
+}
+
+.adminStatus {
+    display: inline-block;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: .15rem .55rem;
+    font-size: .78rem;
+    white-space: nowrap;
+}
+
+.adminTable .adminMembershipForm {
+    min-width: 690px;
+}
+
+.adminTable .adminActionRow {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+}
+
+.adminTable .adminActionRow label {
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.adminTable .adminActionRow input {
+    display: block;
+    width: 130px;
+    margin-top: .35rem;
+    padding: .55rem .6rem;
+    border: 1px solid #bbb;
+    border-radius: .4rem;
+    background: #fff;
+    font: inherit;
+}
+
+.adminTable .adminActionRow .button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.adminReconcileTable {
+    min-width: 1050px;
+    table-layout: fixed;
+}
+
+.adminReconcileTable th:nth-child(1),
+.adminReconcileTable td:nth-child(1) { width: 96px; }
+.adminReconcileTable th:nth-child(2),
+.adminReconcileTable td:nth-child(2) { width: 58px; }
+.adminReconcileTable th:nth-child(3),
+.adminReconcileTable td:nth-child(3) { width: 128px; }
+.adminReconcileTable th:nth-child(4),
+.adminReconcileTable td:nth-child(4) { width: 110px; }
+.adminReconcileTable th:nth-child(5),
+.adminReconcileTable td:nth-child(5) { width: 118px; }
+.adminReconcileTable th:nth-child(6),
+.adminReconcileTable td:nth-child(6) { width: 155px; }
+.adminReconcileTable th:nth-child(7),
+.adminReconcileTable td:nth-child(7) { width: 190px; }
+.adminReconcileTable th:nth-child(8),
+.adminReconcileTable td:nth-child(8) { width: 92px; }
+
+.adminReconcileTable td {
+    vertical-align: middle;
+}
+
+.adminReconcileTable td:nth-child(-n+4) {
+    white-space: nowrap;
+}
+
+.adminInlineInput {
+    width: 100%;
+    box-sizing: border-box;
+    padding: .55rem .6rem;
+    border: 1px solid #bbb;
+    border-radius: .4rem;
+    background: #fff;
+    font: inherit;
+}
+
+.adminReconcileTable form {
+    margin: 0;
+}
+
+.adminReconcileTable .button {
+    white-space: nowrap;
+}
+
+.adminDetailGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+}
+
+.adminMemberDetailGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.adminDetailGrid > div {
+    min-width: 0;
+}
+
+.adminDetailGrid dt {
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #666;
+}
+
+.adminDetailGrid dd {
+    margin: .25rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.adminTabbedMember .adminDetailGrid dd {
+    box-sizing: border-box;
+    min-height: 2.5rem;
+    padding: .6rem .75rem;
+    border: 0;
+    border-radius: .35rem;
+    background: #f2f2f2;
+}
+
+.adminDetailWide {
+    grid-column: 1 / -1;
+}
+
+.adminDetailSpanTwo {
+    grid-column: span 2;
+}
+
+.adminDetailSpanThree {
+    grid-column: span 3;
+}
+
+.adminDetailRowStart {
+    grid-column-start: 1;
+}
+
+.adminFormGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.adminFormGrid label,
+.adminNotesForm label,
+.adminInlinePreferenceForm label {
+    display: block;
+    font-weight: 700;
+}
+
+.adminFormGrid input,
+.adminFormGrid select,
+.adminNotesForm textarea,
+.adminInlinePreferenceForm select {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: .45rem;
+    padding: .65rem .7rem;
+    border: 0;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    font: inherit;
+}
+
+.adminNotesForm textarea {
+    min-height: 8rem;
+    resize: vertical;
+    margin-bottom: .5rem;
+}
+
+.adminInlinePreferenceForm {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto;
+    gap: .75rem;
+    align-items: end;
+    margin-bottom: 1.25rem;
+}
+
+.adminMemberTabs {
+    display: flex;
+    gap: .25rem;
+    overflow-x: auto;
+    margin: 1.5rem 0 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.adminMemberTab {
+    display: inline-block;
+    flex: 0 0 auto;
+    padding: .75rem 1rem;
+    color: #444;
+    text-decoration: none;
+    font-weight: 700;
+    border-radius: .5rem .5rem 0 0;
+}
+
+.adminMemberTab:hover,
+.adminMemberTab:focus {
+    background: #f2f2f2;
+}
+
+.adminMemberTabActive {
+    background: var(--hwfcRed);
+    color: #fff;
+}
+
+.adminMemberTabActive:hover,
+.adminMemberTabActive:focus {
+    background: var(--hwfcRedDark);
+}
+
+.adminMemberTabContent {
+    padding-top: 1.25rem;
+}
+
+.adminDataNotice {
+    padding: .8rem 1rem;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    margin-bottom: 1rem;
+}
+
+.adminHelp {
+    margin: 0 0 1rem;
+    color: #666;
+    font-size: .9rem;
+}
+
+.adminFormAnswers {
+    margin: 0 0 1rem;
+    overflow-wrap: anywhere;
+}
+
+.adminCheckboxLabel {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .25rem;
+    font-weight: 600;
+}
+
+.adminCheckboxLabel input {
+    width: auto;
+    margin: 0;
+}
+
+.adminAuditDetails {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminAuditDetails dt {
+    font-weight: 700;
+}
+
+.adminAuditDetails dd {
+    margin: 0 0 .5rem;
+    white-space: pre-wrap;
+}
+
+.adminNotice {
+    border-left: 4px solid #d51f3c;
+    background: #fff4f6;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+}
+
+.adminEmpty,
+.adminPlaceholder {
+    padding: 1.25rem;
+}
+
+.adminPlaceholderGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.adminPlaceholder {
+    border: 1px dashed #bbb;
+    border-radius: .75rem;
+    background: #fafafa;
+}
+
+.adminPlaceholder h3 {
+    margin-top: 0;
+}
+
+@media (min-width: 901px) {
+    .adminMemberDob { grid-area: 2 / 1 / 3 / 2; }
+    .adminMemberAddress { grid-area: 3 / 1 / 4 / 4; }
+    .adminMemberPostcode { grid-area: 3 / 4 / 4 / 5; }
+    .adminMemberEmail { grid-area: 4 / 1 / 5 / 2; }
+    .adminMemberTelephone { grid-area: 4 / 2 / 5 / 3; }
+    .adminMemberContact { grid-area: 4 / 3 / 5 / 4; }
+}
+
+@media (max-width: 900px) {
+    .adminDetailGrid,
+    .adminMemberDetailGrid,
+    .adminFormGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .adminMemberDetailGrid .adminDetailSpanTwo,
+    .adminMemberDetailGrid .adminDetailSpanThree {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 700px) {
+    .adminHeaderInner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .adminDetailGrid,
+    .adminMemberDetailGrid,
+    .adminFormGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .adminMemberDetailGrid .adminDetailSpanTwo,
+    .adminMemberDetailGrid .adminDetailSpanThree {
+        grid-column: auto;
+    }
+
+    .adminInlinePreferenceForm {
+        grid-template-columns: 1fr;
+    }
+}
+
+.adminKitFilter {
+    margin: 1rem 0 0;
+    max-width: 480px;
+}
+
+.adminKitNote {
+    overflow-wrap: anywhere;
+    max-width: 28rem;
+}
+
+.adminKitEmail h2 .adminStatus {
+    margin-left: .5rem;
+    vertical-align: middle;
+}
+
+.adminKitEmailBody {
+    margin: 1rem 0 0;
+    padding: 1rem;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+}
+
+.adminSignOut {
+    display: inline;
+    margin: 0;
+}
+
+.adminSignOut button {
+    margin-left: .35rem;
+    padding: .2rem .6rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.adminSignOut button:hover,
+.adminSignOut button:focus {
+    background: #fff;
+    color: #111;
+}
+
+.adminLogin {
+    max-width: 26rem;
+}
+
+.adminLoginForm label {
+    display: block;
+    margin-top: .9rem;
+    font-weight: 700;
+}
+
+.adminLoginForm input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: .45rem;
+    padding: .65rem .7rem;
+    border: 0;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    font: inherit;
+}
+
+.adminLoginForm .button {
+    margin-top: 1.25rem;
+}
+
+.adminMain section + section {
+    margin-top: 2rem;
+}
+
+.adminMemberTabContent > .adminKitFilter {
+    margin: 0 0 1.25rem;
+}
+
+.adminTileStat {
+    margin: 0 0 .5rem;
+    font-weight: 700;
+}
+
+.adminMemberSearch {
+    margin-top: .75rem;
+}
+
+.adminMemberSearch input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: .45rem;
+    padding: .65rem .7rem;
+    border: 0;
+    border-radius: .4rem;
+    background: #f2f2f2;
+    font: inherit;
+}

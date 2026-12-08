@@ -1,30 +1,86 @@
 # Current increment
 
-## 001: Member kit ordering
+## 006: Administration page — member-tab changes awaiting retest
 
-[Requirement](requirements/features/001-memberKitOrdering.md) · [Prompt](requirements/prompt/001-memberKitOrdering.md)
+Branch: `feature/006-admin-page`
 
-Branch: `feature/001-member-kit-ordering`
+Version: `0.6a5` (staging build)
 
-Implementation includes `/kit/`, server-controlled configuration, window checks, order review, per-line sizing/initials/quantity, one free-shirt claim, whole-pence totals, private durable order records, immediate manager notification, complete confirmation and CLI notification retry. See [operations](../documentation/kitOrderOperations.md).
+[Requirement](requirements/features/006-adminPage.md) · [Operations and retest checklist](../documentation/membershipOperations.md#member-page-retest)
 
-Verification on 8 October 2026:
+The current local changes add separate Notes, History and Data Protection tabs, move consent controls to Data Protection, return note/consent saves to their respective tabs, use club red for the active tab and consent button, and remove inline-code styling from the Session Takings attendance-report help text. History shows stored events for the selected application only; GDPR export, correction and deletion remain CLI-only.
 
-- PHP 8.1 syntax checks pass for all new PHP files.
-- PHPUnit 10: 53 tests, 94 assertions passed.
-- HTTP/mail-sink and Playwright: 7 integration/browser tests passed, including 375×667, 390×844, 768×1024 and 1280×800 plus a no-JavaScript mobile flow.
+PHP syntax and diff checks passed. Temporary SQLite rendering checks passed for History ordering, member isolation, escaped details, the empty state, and Data Protection tab selection and consent placement. Browser retesting and deployment remain outstanding.
 
-Acceptance criteria 1–18 and 20–28 have implementation and local rule/HTTP/browser evidence; criterion 19 has local mail-service composition evidence only. Production delivery evidence remains outstanding. Requirement stays `InProgress`.
+Member Import/Export (`/admin/memberImport.php`) has been added for the member responses Google Form spreadsheet, with a CSV export in the same layout and an opt-in update mode matched by Membership ID; see [member import](../documentation/membershipOperations.md#member-import). `tests/test_memberImportHttp.py` passes. Staging retest is in progress for `0.6a5`; follow the [member import and export retest](../documentation/membershipOperations.md#member-import-and-export-retest).
 
-Remaining acceptance work:
+## 003: Admin authentication — awaiting staging acceptance
 
-- Approve and configure actual catalogue, prices, initials rules, delivery charge, bank destination and window on cPanel.
-- Configure private storage and monitored notification retry.
-- Verify the 21-character generated payment reference is supported by the receiving bank.
-- Run the required real production cPanel mail/inbox and configuration acceptance checks in `documentation/kitOrderTesting.md`; record results here. No host access or live operational configuration was available during local implementation.
+[Requirement](requirements/features/003-adminAuthentication.md) · [ADR-003](adr/003-adminPasswordSignIn.md) · [Operations](../documentation/adminAccessOperations.md)
 
-No scope change was introduced. Membership/entitlement checking remains manual; no login, gateway or dashboard has been added.
-## Requirements
-- [005: Club privacy notice](requirements/features/005-clubPrivacyNotice.md) — Completed
-- [004: Membership application and management](requirements/features/004-membershipApplicationAndManagement.md) — InProgress
+Every `/admin/` page now requires username and password sign-in, following the niwff website. Accounts are managed with `scripts/createAdmin.php` and stored in the member database. The staging bypass (`HWFC_ADMIN_STAGING_MODE`) is removed, so staging needs its own accounts; the local development bypass remains for tests. The second factor moved to REQ-009.
 
+The dashboard is now navigation tiles; the member list moved to Members (`/admin/members.php`), and a read-only Audit page (`/admin/adminAudit.php`) shows accounts, sign-ins and member and kit changes. Account management stays on the command line.
+
+`php kit/retryNotifications.php --resend-manager` resends kit manager emails after the live `managerEmail` was found to be wrong (2026-12-08); see [resending to the kit manager](../documentation/kitOrderOperations.md#resending-to-the-kit-manager).
+
+`tests/test_adminAuthHttp.py` (13 tests), `tests/test_kitAdminHttp.py` (15) and `tests/test_memberImportHttp.py` (12) pass. Next: deploy to staging, create accounts and run the [acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then merge to `main` and repeat on production.
+
+## 002: Kit order tracking — awaiting staging retest
+
+[Requirement](requirements/features/002-kitOrderTracking.md) · [ADR-002](adr/002-kitOrderTrackingInOrderRecords.md) · [Operations](../documentation/kitOrderOperations.md#kit-order-tracking)
+
+Kit Orders (`/admin/kitOrders.php`) lists received orders with status and email state; each order has Order Details, Status and Emails tabs. Status changes are dated, noted and kept as history in the order record. New orders keep exact copies of every email attempt; older orders show a labelled reconstruction. Still on `0.6a5`.
+
+`scripts/anonymiseKitOrders.php` copies live orders to staging with personal data replaced; see [copying live orders to staging](../documentation/kitOrderOperations.md#copying-live-orders-to-staging).
+
+`tests/test_kitAdminHttp.py` (11 tests) and `tests/test_memberImportHttp.py` pass and PHP syntax checks pass. Browser retest on staging remains outstanding. `tests/test_kitHttp.py` already failed before this change: its temporary config sits outside the webroot `/config` directory, which `kitValidateConfigPath` refuses.
+
+The newer remote admin implementation and matching database/payment code have been integrated into `feature/006-admin-page`. Browser retesting remains outstanding.
+
+## Previous membership foundation increment
+
+## 004: Membership application and management — 0.6a1
+
+[Requirement](requirements/features/004-membershipApplicationAndManagement.md)
+
+Branch: `feature/004-membership-application-and-management`
+
+Version: `0.6a1`
+
+The 0.6 increment introduces the public `/members/` section and the first database-backed membership workflow. It includes a new membership application, a link for existing members to update their details, secure server-side validation and storage, privacy-notice version recording, separate photography/publicity consent, relevant health/safety information, and GDPR-supporting CLI export/correction/deletion operations. See [membership operations](../documentation/membershipOperations.md).
+
+The application database is SQLite-backed. Production deployment must set `HWFC_MEMBER_DB` to a protected path outside the public document root. A protected local fallback exists under `members/data/` for development only.
+
+### Deliberately deferred to 0.7
+
+The browser administration page is not part of 0.6. Once membership data exists and the operational workflow can be evaluated, 0.7 will implement the authenticated Members administration interface. REQ-003 Admin Authentication must protect that private interface before member data is exposed through the browser.
+
+Later REQ-004 work also includes application approval/rejection, permanent Membership IDs, membership periods and expiry, payment tracking, import/export, contacts export and virtual membership cards.
+
+### Verification still required
+
+Before 0.6 is deployed for real applications:
+
+- run PHP syntax checks on all new membership PHP files;
+- confirm PDO SQLite is enabled on the cPanel host;
+- configure `HWFC_MEMBER_DB` outside the web root;
+- submit a clearly labelled test membership application;
+- verify subject-access export, audited correction and confirmed deletion against the test record;
+- verify `/members/data/`, `/members/lib/` and `/members/bin/` cannot be accessed over HTTP;
+- verify no database file or exported personal data is tracked by Git;
+- review the production retention process against the published privacy policy.
+
+REQ-004 remains `InProgress`/partially implemented until the full requirement is delivered; this increment intentionally delivers only the public/data foundation needed before the 0.7 administration work.
+
+## Merged to main — 2026-12-08
+
+`feature/006-admin-page` was merged into `main`, bringing in main's 0.5a3 changes (Over 65s session, women's international trials news, `/rules/` page). Main's per-page header and footer edits were resolved into the shared `includes/site-header.php` and `site-footer.php`, which now include Rules; `/rules/` was converted to `rules/index.php` to use them. The version stays `0.6a5`. All three HTTP suites (40 tests) pass after the merge.
+
+Before production use: set `HWFC_MEMBER_DB` outside the web root, create administrator accounts with `scripts/createAdmin.php`, run the [admin acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then resend the missed kit manager emails with `php kit/retryNotifications.php --resend-manager --open`.
+
+## Integration with main
+
+Main's kit-order fixes and requirement statuses have been integrated while retaining the administration branch's shared PHP pages and member layouts. Requirements 001 and 005 are Completed; 004 remains InProgress. The incoming kit-window requirement was renumbered to 008 because 006 already identifies the Administration Page. Requirement 007 now references 008; the next available requirement number is 009.
+
+Merge verification: PHP syntax checks passed for 35 admin, kit, membership and public-page files. History and Data Protection SQLite rendering checks passed. The HTTP suite could not start because this session blocks local sockets (`PermissionError`); PHPUnit was not available in this environment. Browser/HTTP retesting remains required.

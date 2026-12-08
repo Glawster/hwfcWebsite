@@ -1,4 +1,4 @@
-# 006: Admin kit window management
+# 008: Admin kit window management
 
 ## Status
 
@@ -96,3 +96,5 @@ The existing kit-window logic remains the authoritative enforcement mechanism. T
 
 - 2026-10-11: created — add administrator management of the optional REQ-001 kit-order window so future time-limited ordering can be enabled without manual JSON editing.
 - 2026-10-11: revised — store mutable kit-window state in a separate protected server-side configuration file so the admin UI never rewrites deployment-managed `kitConfig.json`.
+
+- 2026-10-29: renumbered from 006 to 008 during integration because 006 already identifies the Administration Page requirement.

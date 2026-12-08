@@ -16,4 +16,4 @@ The web flow uses a server-side session review and explicit final submission, re
 
 ## Consequences
 
-The host must configure, monitor, protect and back up private storage and the retry command. The site has no status portal or administration UI. Payment matching, entitlement checking and supplier lifecycle remain manual. External mail acceptance and file updates cannot form one transaction; a crash between them may cause duplicate notifications. Kit managers deduplicate by the immutable reference. Production inbox delivery still requires separate cPanel evidence.
+The host must configure, monitor, protect and back up private storage and the retry command. The site has no member status portal; administrator tracking was later added to these records by [ADR-002](002-kitOrderTrackingInOrderRecords.md). Payment matching, entitlement checking and supplier lifecycle remain manual. External mail acceptance and file updates cannot form one transaction; a crash between them may cause duplicate notifications. Kit managers deduplicate by the immutable reference. Production inbox delivery still requires separate cPanel evidence.
