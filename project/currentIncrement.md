@@ -1,5 +1,17 @@
 # Current increment
 
+## 010: Remove membership and session financial tracking — 0.6a6, awaiting staging retest
+
+Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/010-removeFinancialTracking.md).
+
+- Removed: member Payment Details and Session Details tabs, `admin/memberPayment.php`, `admin/sessionTakings.php` and its dashboard tile, payment columns in import/export (old exports' payment columns are ignored), payment tables and columns in a new database's schema, and payments/takings in `scripts/seedTestData.php`.
+- Kept: kit ordering unchanged; acceptance email keeps the fee, bank details and payment reference, without the payment plan line.
+- Date Details edits start/expiry dates and Active/Lapsed. `hwfcApplyMembershipLapses` lapses expired Active members when the dashboard, Members, a member record or the export is opened.
+- `scripts/removeFinancialData.php --dry-run|--yes` backs up the database, then deletes payment/takings tables, payment columns and payment history, and records `financial_data_removed`.
+- Tests: new `tests/test_removeFinancialDataHttp.py` (5); `test_memberImportHttp.py` updated (12); `test_adminAuthHttp.py` (19) and `test_kitAdminHttp.py` (16) unchanged. All pass.
+- Version 0.6a6; release notes `documentation/v0.6a6.md`.
+- Outstanding: deploy to staging, run the removal command there (dry run first), and retest using the membership operations member-page retest; then production. Decide whether to keep or delete each backup.
+
 ## 006: Administration page — member-tab changes awaiting retest
 
 Branch: `feature/006-admin-page`

@@ -87,33 +87,23 @@ const HWFC_MEMBER_RESPONSES_HEADINGS = [
     'membershipId' => 'Membership ID',
     'status' => 'Status',
     'membershipExpiryDate' => 'Membership expiry date',
-    'paymentPlan' => 'Payment plan',
-    'paymentStatus' => 'Payment status',
-    'lastPaymentDate' => 'Last payment date',
-    'paidThroughDate' => 'Paid through date',
-    'nextPaymentDueDate' => 'Next payment due date',
     'secondEmergencyRelationship' => 'Second emergency contact relationship',
     'applicationReference' => 'Application reference',
 ];
 
 /**
  * Columns the club may add to the form sheet, or that come from the export; blank or absent
- * values are allowed. Status, Next payment due date and Application reference are export-only.
+ * values are allowed. Status and Application reference are export-only. Payment columns from
+ * exports made before REQ-010 are not recognised, so they are ignored.
  */
 const HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS = [
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
     'status' => 'Status',
     'membershipExpiryDate' => 'Membership expiry date',
-    'paymentPlan' => 'Payment plan',
-    'paymentStatus' => 'Payment status',
-    'lastPaymentDate' => 'Last payment date',
-    'paidThroughDate' => 'Paid through date',
     'secondEmergencyRelationship' => 'Second emergency contact relationship',
 ];
 
-const HWFC_MEMBER_PAYMENT_PLANS = ['Not Set', 'Annual', 'Monthly'];
-const HWFC_MEMBER_PAYMENT_STATUSES = ['Not Recorded', 'Current', 'Payment Due', 'Overdue', 'Paid In Full', 'Waived'];
 
 function hwfcMemberImportReadFile(string $path): array
 {
@@ -753,11 +743,6 @@ function hwfcMemberExportValues(array $member): array
     $values['membershipId'] = (string) $member['membership_id'];
     $values['status'] = (string) $member['status'];
     $values['membershipExpiryDate'] = hwfcMemberExportDate($member['membership_expiry_date']);
-    $values['paymentPlan'] = (string) $member['payment_frequency'];
-    $values['paymentStatus'] = (string) $member['payment_status'];
-    $values['lastPaymentDate'] = hwfcMemberExportDate($member['last_payment_date']);
-    $values['paidThroughDate'] = hwfcMemberExportDate($member['paid_through_date']);
-    $values['nextPaymentDueDate'] = hwfcMemberExportDate($member['next_payment_due_date']);
     $values['secondEmergencyRelationship'] = (string) $member['second_emergency_relationship'];
     $values['applicationReference'] = strtoupper(substr((string) $member['application_uuid'], 0, 10));
 
@@ -1047,48 +1032,8 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
         }
     }
 
-    // Payment details follow the Date Details rules, which apply only to active members.
-    $payment = [];
-    foreach (['paymentPlan' => HWFC_MEMBER_PAYMENT_PLANS, 'paymentStatus' => HWFC_MEMBER_PAYMENT_STATUSES] as $key => $allowed) {
-        if ($v[$key] === '' || $v[$key] === $old[$key]) {
-            continue;
-        }
-        $match = array_values(array_filter($allowed, static fn(string $option): bool => strcasecmp($option, $v[$key]) === 0));
-        if (!$match) {
-            $errors[] = HWFC_MEMBER_RESPONSES_HEADINGS[$key] . ' must be one of: ' . implode(', ', $allowed) . '.';
-        } elseif ($match[0] !== $old[$key]) {
-            $payment[$key] = $match[0];
-        }
-    }
-    foreach (['lastPaymentDate', 'paidThroughDate'] as $key) {
-        if ($v[$key] === '' || $v[$key] === $old[$key]) {
-            continue;
-        }
-        $parsed = hwfcMemberImportDate($v[$key], true);
-        if ($parsed === null) {
-            $errors[] = HWFC_MEMBER_RESPONSES_HEADINGS[$key] . ' is invalid.';
-        } elseif (hwfcMemberExportDate($parsed) !== $old[$key]) {
-            $payment[$key] = $parsed;
-        }
-    }
-    if ($payment && $existing['status'] !== 'Active') {
-        $errors[] = 'Payment details can only be changed for an active member.';
-    } elseif (isset($payment['paidThroughDate']) && $start !== null && $payment['paidThroughDate'] < $start) {
-        $errors[] = 'Paid through date cannot be before the membership start date.';
-    } else {
-        $columns = ['paymentPlan' => 'payment_frequency', 'paymentStatus' => 'payment_status', 'lastPaymentDate' => 'last_payment_date', 'paidThroughDate' => 'paid_through_date'];
-        foreach ($payment as $key => $value) {
-            $isDate = str_ends_with($key, 'Date');
-            $update = [$columns[$key] => $value];
-            if ($key === 'paidThroughDate') {
-                $update['next_payment_due_date'] = (new DateTimeImmutable($value))->modify('+1 day')->format('Y-m-d');
-            }
-            $record(HWFC_MEMBER_RESPONSES_HEADINGS[$key], $old[$key], $isDate ? hwfcMemberExportDate($value) : $value, $update);
-        }
-    }
-
     if ($v['status'] !== '' && strcasecmp($v['status'], (string) $existing['status']) !== 0) {
-        $warnings[] = 'Status is not changed by import; use the member record to accept, reject or undo.';
+        $warnings[] = 'Status is not changed by import; use the member record to accept, reject, undo, or set Active or Lapsed on Date Details.';
     }
 
     return [$set, $changes, $errors, $warnings];

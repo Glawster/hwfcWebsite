@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 010
+Next available number: 011
 
 | Req ID | Requirement | Description | Status | Agent Prompt | Architecture Decisions |
 | --- | --- | --- | --- | --- | --- |
@@ -11,9 +11,9 @@ Next available number: 010
 | 005 | [Club privacy notice](features/005-clubPrivacyNotice.md) | Publish and maintain accessible club privacy information. | Completed | — | — |
 | 006 | [Administration page](features/006-adminPage.md) | Provide the private administration dashboard that brings membership, kit and future club administration functions together. | InProgress | — | — |
 | 007 | [Admin kit configuration management](features/007-adminKitConfigurationManagement.md) | Allow authenticated administrators to manage routine Club Shop settings, kit-manager email recipients and catalogue products from `/admin/`. | ToDo | — | — |
-
 | 008 | [Admin kit window management](features/008-adminKitWindowManagement.md) | Allow an authenticated administrator to add, review and clear the optional kit-order window from `/admin/`. | ToDo | — | — |
 | 009 | [Admin second factor](features/009-adminSecondFactor.md) | Add a second sign-in step after the password for administrators. | ToDo | — | Pending |
+| 010 | [Remove membership and session financial tracking](features/010-removeFinancialTracking.md) | Stop recording membership payments and session income, delete the stored financial data with a backed-up command, and keep fee and bank details in member emails. | InProgress | [Prompt](prompt/010-removeFinancialTracking.md) | — |
 
 ## Prompt index
 
@@ -21,4 +21,5 @@ Next available number: 010
 - [001-memberKitOrdering](prompt/001-memberKitOrdering.md)
 - [002-kitOrderTracking](prompt/002-kitOrderTracking.md)
 - [003-adminAuthentication](prompt/003-adminAuthentication.md)
+- [010-removeFinancialTracking](prompt/010-removeFinancialTracking.md)
 <!-- OMP-PROMPT-INDEX-END -->

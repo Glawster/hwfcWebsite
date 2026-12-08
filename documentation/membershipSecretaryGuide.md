@@ -1,6 +1,6 @@
 # Membership secretary guide
 
-How the membership secretary looks after member records in the website administration area: new applications, member details, notes, consent and privacy requests. Written for the membership secretary; it can be sent to them as it is. Membership payments, subscriptions and renewals are handled separately and are not covered here. Technical setup is in [membership operations](membershipOperations.md).
+How the membership secretary looks after member records in the website administration area: new applications, membership dates, member details, notes, consent and privacy requests. Written for the membership secretary; it can be sent to them as it is. Membership payments and subscriptions are handled outside the website and are not covered here. Technical setup is in [membership operations](membershipOperations.md).
 
 ## Signing in
 
@@ -22,11 +22,10 @@ Type in the search box to find someone by name, email, telephone number or Membe
 Click a name to open the member's record. It has tabs; the ones for member maintenance are:
 
 - **Member Details** — name, preferred name, Membership ID, date of birth, address, email, telephone, preferred contact method and their original form answers. Application actions appear here too.
+- **Date Details** — membership status, start date, expiry date and renewal date.
 - **Notes** — internal notes for club administrators.
 - **History** — every recorded change to the record, when, and who made it.
 - **Data Protection** — photography consent and privacy requests.
-
-The **Date Details** and **Payment Details** tabs are for membership dates and payments, and **Session Details** is for session takings; they are not covered by this guide.
 
 ## New applications
 
@@ -37,6 +36,16 @@ People apply on the website's Members page, and their application arrives in the
 3. Or choose **Reject Application** if they should not become a member. Add a note on the **Notes** tab saying why.
 
 If you accept or reject someone by mistake, open their record and choose **Undo Acceptance** or **Undo Rejection** on Member Details. They go back to Pending. Undoing an acceptance releases the Membership ID so it can be reused, as long as you haven't told the member their ID yet.
+
+## Membership dates and Lapsed members
+
+Each accepted member has a start date and an expiry date, shown on **Date Details**. To change them, edit **Membership Start Date** and **Membership Expiry Date** and choose **Save Membership Dates**. If you leave expiry blank, it is set to one year less a day after the start.
+
+- **Lapsing happens automatically.** When an Active member's expiry date has passed, they become **Lapsed** the next time the admin pages are opened. History shows this as an automatic change.
+- **Renewing:** when a Lapsed member renews, move their expiry date to the new one and save. They become **Active** again.
+- **Changing the status yourself:** the **Membership Status** choice on the same form lets you mark someone Lapsed, for example if they tell you they are leaving, or Active again. A member can only be made Active if their expiry date is today or later.
+
+Every change is recorded in History with your username.
 
 ## Notes
 

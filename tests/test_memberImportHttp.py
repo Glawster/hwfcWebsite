@@ -49,8 +49,7 @@ HEADERS = [
 
 
 EXPORT_EXTRA = [
-    'Membership start date', 'Membership ID', 'Status', 'Membership expiry date', 'Payment plan', 'Payment status',
-    'Last payment date', 'Paid through date', 'Next payment due date', 'Second emergency contact relationship',
+    'Membership start date', 'Membership ID', 'Status', 'Membership expiry date', 'Second emergency contact relationship',
     'Application reference',
 ]
 
@@ -377,9 +376,8 @@ class MemberImportHttpTest(unittest.TestCase):
         heading, records = self.rows_of(self.export())
         by_id = {r['Membership ID']: r for r in records}
         alex, sam = by_id['HWFC-000001'], by_id['HWFC-000002']
-        alex.update({'Home address': '2 New Road', 'Email address': 'Alex.New@Example.test', 'Payment plan': 'annual',
-                     'Payment status': 'Paid In Full', 'Paid through date': '31/10/2027', 'Postcode': '',
-                     'Second emergency contact relationship': 'Sister', 'Status': 'Lapsed', 'Next payment due date': '01/01/2030',
+        alex.update({'Home address': '2 New Road', 'Email address': 'Alex.New@Example.test', 'Postcode': '',
+                     'Second emergency contact relationship': 'Sister', 'Status': 'Lapsed',
                      HEADERS[18]: 'No', HEADERS[19]: ''})
         sam['Home address'] = '3 Other Road'
         content = self.to_csv(heading, records)
@@ -404,8 +402,6 @@ class MemberImportHttpTest(unittest.TestCase):
         members = self.members()
         updated = members['alex.new@example.test']
         self.assertEqual((updated['address'], updated['postcode'], updated['status']), ('2 New Road', 'BT00 1AA', 'Active'))
-        self.assertEqual((updated['payment_frequency'], updated['payment_status']), ('Annual', 'Paid In Full'))
-        self.assertEqual((updated['paid_through_date'], updated['next_payment_due_date']), ('2027-10-31', '2027-11-01'))
         self.assertEqual(updated['second_emergency_relationship'], 'Sister')
         self.assertEqual(updated['health_details'], 'Medical condition: Test condition <b>\nSecond line')
         self.assertEqual(members['sam@example.test']['address'], '1 Test Street, Testtown')
@@ -453,11 +449,11 @@ class MemberImportHttpTest(unittest.TestCase):
         heading, records = self.rows_of(self.export())
         by_id = {r['Membership ID']: r for r in records}
         by_id['HWFC-000001']['Home address'] = '2 New Road'
-        by_id['HWFC-000002']['Payment plan'] = 'Weekly'
+        by_id['HWFC-000002']['Membership expiry date'] = 'not a date'
         robin = next(r for r in records if r['Email address'] == 'robin@example.test')
         robin.update({'Membership ID': 'HWFC-999999'})
         page = self.upload(self.to_csv(heading, records), 'edited.csv', update=True)
-        self.assertIn('Payment plan must be one of: Not Set, Annual, Monthly.', page)
+        self.assertIn('Membership expiry date is invalid.', page)
         self.assertIn('Membership ID HWFC-999999 was not found.', page)
 
         with sqlite3.connect(self.db_path) as db:
@@ -470,15 +466,26 @@ class MemberImportHttpTest(unittest.TestCase):
         page = self.commit([])
         self.assertIn('Select at least one row to import or update.', page)
 
-    def test_update_mode_refuses_payment_changes_for_pending_members(self):
-        self.upload(build_xlsx(ROWS[:1]))
-        self.commit()
-        with sqlite3.connect(self.db_path) as db:
-            db.execute("UPDATE membership_applications SET membership_id = 'HWFC-000005'")
+    def test_old_exports_with_payment_columns_are_ignored(self):
+        """REQ-010: exports made before payments were removed still import; their payment columns are ignored."""
+        self.import_and_accept()
         heading, records = self.rows_of(self.export())
-        records[0]['Payment status'] = 'Waived'
-        page = self.upload(self.to_csv(heading, records), 'edited.csv', update=True)
-        self.assertIn('Payment details can only be changed for an active member.', page)
+        self.assertFalse([h for h in heading if 'ayment' in h or 'Paid' in h])
+        old_columns = {'Payment plan': 'Annual', 'Payment status': 'Paid In Full', 'Last payment date': '01/11/2026',
+                       'Paid through date': '31/10/2027', 'Next payment due date': '01/11/2027'}
+        old_heading = heading[:-2] + list(old_columns) + heading[-2:]
+        for record in records:
+            record.update(old_columns)
+        records[0]['Home address'] = '9 Changed Road'
+        for update in (False, True):
+            with self.subTest(update=update):
+                page = self.upload(self.to_csv(old_heading, records), 'old-export.csv', update=update)
+                self.assertNotIn('Payment', page.split('Import Preview', 1)[-1])
+                self.assertNotIn('Invalid', re.findall(r'<span class="adminStatus">(\w+)</span>', page))
+        self.commit()
+        changed = self.members()[records[0]['Email address'].lower()]
+        self.assertEqual('9 Changed Road', changed['address'])
+        self.assertNotIn('payment_frequency', changed)
 
     def test_export_file_name(self):
         _, disposition = self.export(with_disposition=True)

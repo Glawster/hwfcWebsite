@@ -25,7 +25,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 
 try {
     $db = hwfcMemberDb();
-    $stmt = $db->prepare('SELECT application_uuid AS applicationUuid, membership_id AS membershipId, first_name AS firstName, last_name AS lastName, preferred_name AS preferredName, email, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate, payment_frequency AS paymentFrequency, status FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
+    $stmt = $db->prepare('SELECT application_uuid AS applicationUuid, membership_id AS membershipId, first_name AS firstName, last_name AS lastName, preferred_name AS preferredName, email, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate, status FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
     $stmt->execute([':uuid' => $uuid]);
     $member = $stmt->fetch();
 
@@ -74,7 +74,6 @@ $mailto = 'mailto:' . $message['to'] . '?subject=' . rawurlencode($message['subj
             <div><dt>Email</dt><dd><?= acceptanceEsc($member['email']) ?></dd></div>
             <div><dt>Membership Start</dt><dd><?= acceptanceEsc($member['membershipStartDate']) ?></dd></div>
             <div><dt>Membership Expiry</dt><dd><?= acceptanceEsc($member['membershipExpiryDate']) ?></dd></div>
-            <div><dt>Payment Plan</dt><dd><?= acceptanceEsc($member['paymentFrequency']) ?></dd></div>
         </dl>
 
         <h3>Email Preview</h3>

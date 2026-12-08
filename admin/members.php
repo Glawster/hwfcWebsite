@@ -19,6 +19,7 @@ $error = null;
 
 try {
     $db = hwfcMemberDb();
+    hwfcApplyMembershipLapses($db);
     $applications = $db->query(<<<'SQL'
 SELECT application_uuid AS applicationUuid,
        membership_id AS membershipId,
@@ -87,7 +88,7 @@ function adminDate(string $iso): string
         <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
         <p class="eyebrow">Members</p>
         <h1>Members</h1>
-        <p class="lead">Every member record, newest first. Open a member to review their application, record payments and see their history.</p>
+        <p class="lead">Every member record, newest first. Open a member to review their application, change membership dates and see their history.</p>
 
         <div class="adminSummaryGrid" aria-label="Membership summary">
             <div class="adminSummaryCard"><span>Member Records</span><strong><?= $counts['total'] ?></strong></div>
