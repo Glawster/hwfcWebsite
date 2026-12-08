@@ -55,6 +55,7 @@ $plural = fn(int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
     <div class="adminShell">
         <p class="eyebrow">Administration Dashboard</p>
         <h1>Club Administration</h1>
+        <?php if (($_GET['password'] ?? '') === 'changed'): ?><div class="adminSuccess" role="status">Your password has been changed. Welcome to the administration area.</div><?php endif; ?>
         <p class="lead">Manage members, membership payments, kit orders and session income, and review administrator activity.</p>
 
         <section aria-labelledby="clubToolsHeading">

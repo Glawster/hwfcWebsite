@@ -38,8 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (time() < (int) ($_SESSION['login_wait'] ?? 0)) {
         $error = 'Please wait a few seconds before trying again.';
     } else {
+        $expired = false;
         try {
             $adminId = hwfcAdminAuthenticate($username, $password);
+        } catch (HwfcAdminTemporaryPasswordExpired $e) {
+            $adminId = null;
+            $expired = true;
         } catch (Throwable $e) {
             error_log('Admin login failed: ' . $e->getMessage());
             http_response_code(503);
@@ -52,7 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $_SESSION['login_wait'] = time() + 3;
-        $error = 'Invalid username or password.';
+        $error = $expired
+            ? 'Your temporary password has expired. Please ask the website administrator to send you a new one.'
+            : 'Invalid username or password.';
         http_response_code(401);
     }
 }

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PHP = os.environ.get('HWFC_TEST_PHP', 'php')
 PASSWORD = 'correct horse battery staple'
 UUID = 'a' * 32
+TEMP = r'(?:[A-HJ-NP-Za-km-z2-9]{4}-){2}[A-HJ-NP-Za-km-z2-9]{4}'
 PUBLIC_ADMIN_PAGES = {'login.php', 'logout.php'}
 
 
@@ -62,7 +63,9 @@ class AdminAuthHttpTest(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory(prefix='hwfc-admin-auth-')
         cls.private = Path(cls.temp.name)
         cls.db_path = cls.private / 'members.sqlite'
-        cls.env = dict(os.environ, HWFC_MEMBER_DB=str(cls.db_path))
+        cls.mail_log = cls.private / 'mail.log'
+        cls.env = dict(os.environ, HWFC_MEMBER_DB=str(cls.db_path), HWFC_MAIL_MODE='log', HWFC_MAIL_LOG=str(cls.mail_log),
+                       HWFC_SITE_URL='https://admin-test.example.org')
         cls.env.pop('HWFC_ADMIN_DEV_MODE', None)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
@@ -270,7 +273,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         self.assertNotIn('<script>', bad_tab.split('<main')[1].split('</main>')[0])
 
     def test_generated_passwords_are_shown_once_and_work(self):
-        pattern = r'Password for gen\.admin: ((?:[A-HJ-NP-Za-km-z2-9]{4}-){2}[A-HJ-NP-Za-km-z2-9]{4})\n'
+        pattern = r'Temporary password for gen\.admin: (' + TEMP + r')\n'
         created = self.admin_cli('--generate', 'gen.admin')
         self.assertEqual(0, created.returncode, created.stderr)
         first = re.search(pattern, created.stdout)[1]
@@ -286,7 +289,137 @@ class AdminAuthHttpTest(unittest.TestCase):
             stored += ' '.join(str(v) for row in db.execute('SELECT * FROM admin_login_log') for v in row)
         self.assertNotIn(second, stored)
         self.assertEqual(1, self.admin_cli('--disable', '--generate', 'gen.admin').returncode)
+        self.assertEqual(1, self.admin_cli('--disable', '--email', 'x@example.invalid', 'gen.admin').returncode)
         self.assertEqual(1, self.admin_cli('--reset', '--enable', 'gen.admin').returncode)
+
+    def emails(self, to):
+        """Logged admin emails to an address, oldest first, as (subject, body)."""
+        text = self.mail_log.read_text() if self.mail_log.exists() else ''
+        found = []
+        for entry in re.split(r'^--- [^\n]+ ---\n', text, flags=re.M)[1:]:
+            head, _, body = entry.partition('\n\n')
+            if f'To: {to}\n' in head + '\n':
+                found.append((re.search(r'^Subject: (.*)$', head, re.M)[1], body))
+        return found
+
+    def temporary_password(self, to):
+        return re.search(r'Temporary password: (' + TEMP + r')\n', self.emails(to)[-1][1])[1]
+
+    def change_password(self, browser, current, new, repeat=None):
+        return browser.open('/admin/password.php', {'csrf': browser.csrf('/admin/password.php'), 'current': current,
+                                                    'password': new, 'repeat': new if repeat is None else repeat})
+
+    def account(self, username):
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.row_factory = sqlite3.Row
+            return dict(db.execute('SELECT * FROM admins WHERE username = ?', (username,)).fetchone())
+
+    def test_new_admin_is_emailed_a_temporary_password(self):
+        created = self.admin_cli('--email', 'new.admin@example.invalid', 'new.admin')
+        self.assertEqual(0, created.returncode, created.stderr)
+        self.assertIn('Temporary password emailed to new.admin@example.invalid', created.stdout)
+        [(subject, body)] = self.emails('new.admin@example.invalid')
+        self.assertEqual('HWFC website: your administrator account', subject)
+        self.assertIn('Sign in at: https://admin-test.example.org/admin/login.php', body)
+        self.assertIn('Username: new.admin', body)
+        password = self.temporary_password('new.admin@example.invalid')
+        self.assertNotIn(password, created.stdout + created.stderr)
+        account = self.account('new.admin')
+        self.assertEqual(('new.admin@example.invalid', 1), (account['email'], account['must_change_password']))
+        self.assertNotIn(password, ' '.join(str(v) for v in account.values()))
+        listing = self.admin_cli('--list').stdout
+        self.assertRegex(listing, r'new\.admin\s+new\.admin@example\.invalid\s+temporary')
+        self.assertEqual(1, self.admin_cli('--email', 'not-an-email', 'other.admin').returncode)
+        self.assertEqual(1, self.admin_cli('--email', 'again@example.invalid', 'new.admin').returncode)
+
+    def test_temporary_password_must_be_changed_before_using_admin(self):
+        self.assertEqual(0, self.admin_cli('--email', 'first@example.invalid', 'first.login').returncode)
+        temporary = self.temporary_password('first@example.invalid')
+        browser = Browser(self.url)
+        self.assertEqual(302, browser.login('first.login', temporary, next_path='/admin/members.php')[0])
+        for page in ['/admin/', '/admin/members.php', f'/admin/member.php?id={UUID}', '/admin/adminAudit.php']:
+            with self.subTest(page=page):
+                status, _, headers = browser.open(page)
+                self.assertEqual((302, '/admin/password.php'), (status, headers['Location']))
+        status, body, _ = browser.open('/admin/memberNotes.php', {'csrf': browser.csrf('/admin/password.php'), 'id': UUID, 'adminNotes': 'Before choosing a password'})
+        self.assertEqual(403, status)
+        status, page, _ = browser.open('/admin/password.php')
+        self.assertEqual(200, status)
+        self.assertIn('Choose Your Password', page)
+        self.assertIn('Temporary Password', page)
+        long = 'a brand new long password'
+        for current, new, repeat, message in [
+            ('wrong temporary pass', long, long, 'current password is not correct'),
+            (temporary, long, 'something else entirely', 'do not match'),
+            (temporary, 'too short', 'too short', '14–200 characters'),
+            (temporary, temporary, temporary, 'different from your current one'),
+            (temporary, 'first.login is my name', 'first.login is my name', 'must not contain your username'),
+        ]:
+            with self.subTest(message=message):
+                status, page, _ = self.change_password(browser, current, new, repeat)
+                self.assertEqual(422, status)
+                self.assertIn(message, page)
+        self.assertEqual(1, self.account('first.login')['must_change_password'])
+        status, _, headers = self.change_password(browser, temporary, long)
+        self.assertEqual((302, '/admin/?password=changed'), (status, headers['Location']))
+        status, page, _ = browser.open('/admin/?password=changed')
+        self.assertEqual(200, status)
+        self.assertIn('Your password has been changed', page)
+        account = self.account('first.login')
+        self.assertEqual((0, None), (account['must_change_password'], account['temporary_expires_at']))
+        self.assertEqual(401, Browser(self.url).login('first.login', temporary)[0])
+        self.assertEqual(302, Browser(self.url).login('first.login', long)[0])
+        self.assertEqual(['first.login'], self.events('password_changed'))
+        self.assertEqual(['first.login'], self.events('password_change_failed'))
+
+    def test_expired_temporary_password_cannot_sign_in(self):
+        self.assertEqual(0, self.admin_cli('--email', 'late@example.invalid', 'late.admin').returncode)
+        temporary = self.temporary_password('late@example.invalid')
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("UPDATE admins SET temporary_expires_at = '2026-01-01T00:00:00+00:00' WHERE username = 'late.admin'")
+        status, page, _ = Browser(self.url).login('late.admin', temporary)
+        self.assertEqual(401, status)
+        self.assertIn('temporary password has expired', page)
+        status, page, _ = Browser(self.url).login('late.admin', 'not the right password')
+        self.assertIn('Invalid username or password', page)
+        self.assertNotIn('expired', page)
+        self.assertEqual(['late.admin'], self.events('login_expired'))
+        self.assertRegex(self.admin_cli('--list').stdout, r'late\.admin\s+\S+\s+expired')
+        reset = self.admin_cli('--reset', 'late.admin')
+        self.assertEqual(0, reset.returncode, reset.stderr)
+        subject, _ = self.emails('late@example.invalid')[-1]
+        self.assertEqual('HWFC website: your administrator password has been reset', subject)
+        self.assertEqual(302, Browser(self.url).login('late.admin', self.temporary_password('late@example.invalid'))[0])
+
+    def test_reset_can_change_the_email_address_first(self):
+        self.assertEqual(0, self.admin_cli('--email', 'old@example.invalid', 'moving.admin').returncode)
+        reset = self.admin_cli('--reset', '--email', 'new@example.invalid', 'moving.admin')
+        self.assertEqual(0, reset.returncode, reset.stderr)
+        self.assertIn('Email address changed to new@example.invalid', reset.stdout)
+        self.assertEqual(1, len(self.emails('old@example.invalid')))
+        self.assertEqual(1, len(self.emails('new@example.invalid')))
+        self.assertEqual('new@example.invalid', self.account('moving.admin')['email'])
+        self.assertEqual(['moving.admin'], self.events('email_changed'))
+        browser = Browser(self.url)
+        browser.login()
+        status, page, _ = browser.open('/admin/adminAudit.php?tab=accounts')
+        self.assertIn('new@example.invalid', page)
+        self.assertIn('Temporary password', page)
+        self.assertIn('--email ADDRESS USERNAME', page)
+
+    def test_signed_in_admin_can_change_their_own_password(self):
+        self.assertEqual(0, self.admin_cli('own.change', password='my original password').returncode)
+        self.assertEqual(0, self.account('own.change')['must_change_password'])
+        browser = Browser(self.url)
+        self.assertEqual(302, browser.login('own.change', 'my original password')[0])
+        status, page, _ = browser.open('/admin/')
+        self.assertEqual(200, status)
+        self.assertIn('href="/admin/password.php">Change Password</a>', page)
+        status, _, headers = self.change_password(browser, 'my original password', 'my replacement password')
+        self.assertEqual((302, '/admin/password.php'), (status, headers['Location']))
+        self.assertIn('Your password has been changed', browser.open('/admin/password.php')[1])
+        self.assertEqual(200, browser.open('/admin/members.php')[0])
+        self.assertEqual(302, Browser(self.url).login('own.change', 'my replacement password')[0])
 
     def test_account_script_manages_accounts_without_exposing_passwords(self):
         short = self.admin_cli('short.pass', password='too short')

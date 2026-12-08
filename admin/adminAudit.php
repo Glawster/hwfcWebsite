@@ -21,7 +21,11 @@ $signInEvents = [
     'login_blocked' => 'Sign-in refused (locked)',
     'logout' => 'Signed out',
     'account_created' => 'Account created',
-    'password_reset' => 'Password changed',
+    'login_expired' => 'Sign-in refused (temporary password expired)',
+    'password_reset' => 'Password reset by administrator',
+    'password_changed' => 'Password changed by user',
+    'password_change_failed' => 'Password change failed (wrong current password)',
+    'email_changed' => 'Email address changed',
     'account_disabled' => 'Account disabled',
     'account_enabled' => 'Account enabled',
 ];
@@ -136,12 +140,14 @@ if (count($rows) > ADMIN_AUDIT_LIMIT) {
                 <?php else: ?>
                     <div class="adminTableWrap">
                         <table class="adminTable">
-                            <thead><tr><th>Username</th><th>Status</th><th>Created</th><th>Password Changed</th><th>Last Sign-In</th></tr></thead>
+                            <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Created</th><th>Password Changed</th><th>Last Sign-In</th></tr></thead>
                             <tbody>
                             <?php foreach ($accounts as $account): ?>
                                 <tr>
                                     <td><a class="adminTableLink" href="<?= adminEsc(adminAuditUrl('signins', (string) $account['username'])) ?>"><?= adminEsc($account['username']) ?></a></td>
-                                    <td><span class="adminStatus"><?= $account['active'] ? 'Active' : 'Disabled' ?></span></td>
+                                    <td><?= adminEsc((string) ($account['email'] ?? '') ?: '—') ?></td>
+                                    <td><span class="adminStatus"><?= $account['active'] ? 'Active' : 'Disabled' ?></span><?php if ($account['active'] && $account['mustChangePassword']): ?>
+                                        <span class="adminStatus"><?= $account['temporaryExpiresAt'] && strtotime((string) $account['temporaryExpiresAt']) < time() ? 'Temporary password expired' : 'Temporary password' ?></span><?php endif; ?></td>
                                     <td><?= adminEsc(adminDate($account['createdAt'])) ?></td>
                                     <td><?= adminEsc(adminDate($account['passwordChangedAt'])) ?></td>
                                     <td><?= adminEsc($account['lastLoginAt'] ? adminDate($account['lastLoginAt']) : 'Never') ?></td>
@@ -155,8 +161,9 @@ if (count($rows) > ADMIN_AUDIT_LIMIT) {
             <section class="adminDetailPanel">
                 <h2>Managing Accounts</h2>
                 <p>Accounts are managed on the server, from the site folder in cPanel Terminal or over SSH. Full instructions are in <code>documentation/adminAccessOperations.md</code>. There is no delete: disable accounts that are no longer needed so their audit history still identifies them.</p>
-                <pre class="adminKitEmailBody">php scripts/createAdmin.php --generate USERNAME          # add, random password
-php scripts/createAdmin.php --reset --generate USERNAME  # new random password
+                <pre class="adminKitEmailBody">php scripts/createAdmin.php --email ADDRESS USERNAME  # add, and email a temporary password
+php scripts/createAdmin.php --reset USERNAME          # email a new temporary password
+php scripts/createAdmin.php --email ADDRESS --reset USERNAME  # change their email, then reset
 php scripts/createAdmin.php --disable USERNAME  # remove access
 php scripts/createAdmin.php --enable USERNAME   # restore access
 php scripts/createAdmin.php --list              # list accounts</pre>

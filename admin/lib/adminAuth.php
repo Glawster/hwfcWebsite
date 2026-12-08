@@ -9,11 +9,15 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../members/lib/memberDb.php';
+require_once __DIR__ . '/../../members/lib/memberMail.php';
 
 const HWFC_ADMIN_IDLE_SECONDS = 1800;
 const HWFC_ADMIN_FAILURE_WINDOW_SECONDS = 900;
 const HWFC_ADMIN_MAX_FAILURES_PER_USERNAME = 5;
 const HWFC_ADMIN_MAX_FAILURES_PER_IP = 20;
+/** Emailed or generated passwords are temporary: they must be changed at first sign-in and stop working after this. */
+const HWFC_ADMIN_TEMPORARY_PASSWORD_DAYS = 7;
+const HWFC_ADMIN_PASSWORD_PAGE = '/admin/password.php';
 
 function hwfcAdminClientIp(): string
 {
@@ -62,7 +66,7 @@ function hwfcAdmin(): ?array
     }
     $admin = null;
     if (!empty($_SESSION['admin_id'])) {
-        $q = hwfcMemberDb()->prepare('SELECT id, username FROM admins WHERE id = ? AND active = 1');
+        $q = hwfcMemberDb()->prepare('SELECT id, username, email, must_change_password AS mustChangePassword FROM admins WHERE id = ? AND active = 1');
         $q->execute([(int) $_SESSION['admin_id']]);
         $admin = $q->fetch() ?: null;
         if ($admin === null) {
@@ -94,6 +98,16 @@ function hwfcRequireAdmin(): void
         exit('Administration is temporarily unavailable.');
     }
     if ($admin !== null) {
+        // A temporary password must be replaced before anything else in the admin area can be used.
+        $page = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (!empty($admin['mustChangePassword']) && $page !== HWFC_ADMIN_PASSWORD_PAGE) {
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+                http_response_code(403);
+                exit('Please choose a new password first.');
+            }
+            header('Location: ' . HWFC_ADMIN_PASSWORD_PAGE);
+            exit;
+        }
         return;
     }
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -155,37 +169,57 @@ function hwfcAdminGeneratePassword(): string
     return implode('-', $groups);
 }
 
+function hwfcAdminValidateEmail(string $email): void
+{
+    if (strlen($email) > 200 || filter_var($email, FILTER_VALIDATE_EMAIL) === false || preg_match('/[\r\n]/', $email)) {
+        throw new InvalidArgumentException('That is not a valid email address.');
+    }
+}
+
+const HWFC_ADMIN_ACCOUNT_COLUMNS = 'id, username, email, active, must_change_password AS mustChangePassword, temporary_expires_at AS temporaryExpiresAt,
+    created_at AS createdAt, password_changed_at AS passwordChangedAt, last_login_at AS lastLoginAt';
+
 function hwfcAdminFindAccount(PDO $db, string $username): ?array
 {
-    $q = $db->prepare('SELECT id, username, active, created_at AS createdAt, password_changed_at AS passwordChangedAt, last_login_at AS lastLoginAt FROM admins WHERE username = ? COLLATE NOCASE');
+    $q = $db->prepare('SELECT ' . HWFC_ADMIN_ACCOUNT_COLUMNS . ' FROM admins WHERE username = ? COLLATE NOCASE');
     $q->execute([$username]);
     return $q->fetch() ?: null;
 }
 
 function hwfcAdminListAccounts(PDO $db): array
 {
-    return $db->query('SELECT id, username, active, created_at AS createdAt, password_changed_at AS passwordChangedAt, last_login_at AS lastLoginAt FROM admins ORDER BY username COLLATE NOCASE')->fetchAll();
+    return $db->query('SELECT ' . HWFC_ADMIN_ACCOUNT_COLUMNS . ' FROM admins ORDER BY username COLLATE NOCASE')->fetchAll();
 }
 
-function hwfcAdminCreateAccount(PDO $db, string $username, string $password, string $actor): void
+/** When a temporary password set now stops working. */
+function hwfcAdminTemporaryExpiry(): string
+{
+    return gmdate('c', time() + HWFC_ADMIN_TEMPORARY_PASSWORD_DAYS * 86400);
+}
+
+/** A temporary password must be changed at the next sign-in and expires after HWFC_ADMIN_TEMPORARY_PASSWORD_DAYS. */
+function hwfcAdminCreateAccount(PDO $db, string $username, string $password, string $actor, ?string $email = null, bool $temporary = false): void
 {
     hwfcAdminValidateUsername($username);
     hwfcAdminValidatePassword($password);
+    if ($email !== null) {
+        hwfcAdminValidateEmail($email);
+    }
     if (hwfcAdminFindAccount($db, $username) !== null) {
         throw new InvalidArgumentException('That username already exists.');
     }
     $now = gmdate('c');
-    $db->prepare('INSERT INTO admins (username, password_hash, active, created_at, password_changed_at) VALUES (?, ?, 1, ?, ?)')
-        ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $now, $now]);
+    $db->prepare('INSERT INTO admins (username, email, password_hash, active, must_change_password, temporary_expires_at, created_at, password_changed_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)')
+        ->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT), $temporary ? 1 : 0, $temporary ? hwfcAdminTemporaryExpiry() : null, $now, $now]);
     hwfcAdminLog($db, $username, 'account_created', $actor);
 }
 
-function hwfcAdminSetPassword(PDO $db, string $username, string $password, string $actor): void
+function hwfcAdminSetPassword(PDO $db, string $username, string $password, string $actor, bool $temporary = false): void
 {
     hwfcAdminValidatePassword($password);
     $account = hwfcAdminFindAccount($db, $username) ?? throw new InvalidArgumentException('No administrator has that username.');
-    $db->prepare('UPDATE admins SET password_hash = ?, password_changed_at = ? WHERE id = ?')
-        ->execute([password_hash($password, PASSWORD_DEFAULT), gmdate('c'), $account['id']]);
+    $db->prepare('UPDATE admins SET password_hash = ?, password_changed_at = ?, must_change_password = ?, temporary_expires_at = ? WHERE id = ?')
+        ->execute([password_hash($password, PASSWORD_DEFAULT), gmdate('c'), $temporary ? 1 : 0, $temporary ? hwfcAdminTemporaryExpiry() : null, $account['id']]);
     hwfcAdminLog($db, (string) $account['username'], 'password_reset', $actor);
 }
 
@@ -194,6 +228,113 @@ function hwfcAdminSetActive(PDO $db, string $username, bool $active, string $act
     $account = hwfcAdminFindAccount($db, $username) ?? throw new InvalidArgumentException('No administrator has that username.');
     $db->prepare('UPDATE admins SET active = ? WHERE id = ?')->execute([$active ? 1 : 0, $account['id']]);
     hwfcAdminLog($db, (string) $account['username'], $active ? 'account_enabled' : 'account_disabled', $actor);
+}
+
+function hwfcAdminSetEmail(PDO $db, string $username, string $email, string $actor): void
+{
+    hwfcAdminValidateEmail($email);
+    $account = hwfcAdminFindAccount($db, $username) ?? throw new InvalidArgumentException('No administrator has that username.');
+    $db->prepare('UPDATE admins SET email = ? WHERE id = ?')->execute([$email, $account['id']]);
+    hwfcAdminLog($db, (string) $account['username'], 'email_changed', $actor);
+}
+
+/**
+ * The signed-in administrator replaces their own password, proving the current one.
+ * Clears any temporary-password requirement.
+ */
+function hwfcAdminChangeOwnPassword(PDO $db, int $adminId, string $current, string $new, string $repeat): void
+{
+    $q = $db->prepare('SELECT username, password_hash FROM admins WHERE id = ? AND active = 1');
+    $q->execute([$adminId]);
+    $account = $q->fetch() ?: throw new InvalidArgumentException('Your account is no longer active.');
+    if (!password_verify(substr($current, 0, 1000), (string) $account['password_hash'])) {
+        hwfcAdminLog($db, (string) $account['username'], 'password_change_failed', (string) $account['username']);
+        throw new InvalidArgumentException('Your current password is not correct.');
+    }
+    if (!hash_equals($new, $repeat)) {
+        throw new InvalidArgumentException('The new passwords do not match.');
+    }
+    hwfcAdminValidatePassword($new);
+    if (hash_equals($current, $new)) {
+        throw new InvalidArgumentException('Choose a password different from your current one.');
+    }
+    if (stripos($new, (string) $account['username']) !== false) {
+        throw new InvalidArgumentException('Your password must not contain your username.');
+    }
+    $db->prepare('UPDATE admins SET password_hash = ?, password_changed_at = ?, must_change_password = 0, temporary_expires_at = NULL WHERE id = ?')
+        ->execute([password_hash($new, PASSWORD_DEFAULT), gmdate('c'), $adminId]);
+    hwfcAdminLog($db, (string) $account['username'], 'password_changed', (string) $account['username']);
+}
+
+function hwfcAdminSiteUrl(): string
+{
+    $url = rtrim(trim((string) (getenv('HWFC_SITE_URL') ?: 'https://hillsboroughwalkingfootball.com')), '/');
+    return preg_match('#^https?://[^\s/]+$#', $url) ? $url : 'https://hillsboroughwalkingfootball.com';
+}
+
+function hwfcAdminFromEmail(): string
+{
+    try {
+        $from = trim((string) (kitLoadConfig()['fromEmail'] ?? ''));
+    } catch (Throwable $e) {
+        $from = '';
+    }
+    return filter_var($from, FILTER_VALIDATE_EMAIL) ? $from : 'info@hillsboroughwalkingfootball.com';
+}
+
+/** The email that gives an administrator their temporary password. $reset is true for a lost-password reset. */
+function hwfcAdminPasswordMessage(array $account, string $password, bool $reset): array
+{
+    $loginUrl = hwfcAdminSiteUrl() . '/admin/login.php';
+    $expires = (new DateTimeImmutable((string) $account['temporaryExpiresAt']))->setTimezone(new DateTimeZone('Europe/London'))->format('j F Y, H:i');
+    $opening = $reset
+        ? 'Your password for the Hillsborough Walking Football Club website administration area has been reset.'
+        : 'An administrator account has been set up for you on the Hillsborough Walking Football Club website.';
+    $body = implode("\n", [
+        'Hello,',
+        '',
+        $opening,
+        '',
+        'Sign in at: ' . $loginUrl,
+        'Username: ' . $account['username'],
+        'Temporary password: ' . $password,
+        '',
+        'This temporary password works until ' . $expires . ' (UK time). When you sign in you will be asked to choose your own password of at least 14 characters before you can continue. Please do not reuse a password from another website.',
+        '',
+        'If you were not expecting this email, do not use the password and contact the club at info@hillsboroughwalkingfootball.com.',
+        '',
+        'Hillsborough Walking Football Club',
+        '',
+    ]);
+    return [
+        'to' => (string) $account['email'],
+        'from' => hwfcAdminFromEmail(),
+        'subject' => $reset ? 'HWFC website: your administrator password has been reset' : 'HWFC website: your administrator account',
+        'body' => $body,
+    ];
+}
+
+/**
+ * Sends (or, with HWFC_MAIL_MODE=log, logs) the temporary-password email.
+ * Returns 'sent' or 'logged'; throws RuntimeException if the mail service refuses it.
+ */
+function hwfcAdminSendPasswordEmail(array $account, string $password, bool $reset): string
+{
+    $message = hwfcAdminPasswordMessage($account, $password, $reset);
+    if (hwfcMembershipMailMode() === 'log') {
+        $path = hwfcMembershipMailLogPath();
+        $entry = implode("\n", ['--- ' . gmdate('c') . ' ---', 'To: ' . $message['to'], 'From: ' . $message['from'], 'Subject: ' . $message['subject'], '', $message['body'], '']);
+        if (!is_dir(dirname($path)) || file_put_contents($path, $entry, FILE_APPEND | LOCK_EX) === false) {
+            throw new RuntimeException('Unable to write the mail log.');
+        }
+        @chmod($path, 0600);
+        return 'logged';
+    }
+    $headers = ['From: Hillsborough Walking Football Club <' . $message['from'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
+    if (!mail($message['to'], $message['subject'], $message['body'], implode("\r\n", $headers))) {
+        throw new RuntimeException('The mail service did not accept the email.');
+    }
+    return 'sent';
 }
 
 function hwfcAdminLoginBlocked(PDO $db, string $username): bool
@@ -209,6 +350,11 @@ function hwfcAdminLoginBlocked(PDO $db, string $username): bool
         || (int) ($row['byIp'] ?? 0) >= HWFC_ADMIN_MAX_FAILURES_PER_IP;
 }
 
+/** A correct but expired temporary password; only reported after the password has been verified. */
+final class HwfcAdminTemporaryPasswordExpired extends RuntimeException
+{
+}
+
 /**
  * Returns the admin id on success, or null. Failures give one generic outcome whether the
  * username is unknown, disabled, mistyped or rate-limited; a hash is always verified so
@@ -220,7 +366,7 @@ function hwfcAdminAuthenticate(string $username, string $password): ?int
     $username = substr(trim($username), 0, 100);
     $password = substr($password, 0, 1000);
     $blocked = hwfcAdminLoginBlocked($db, $username);
-    $q = $db->prepare('SELECT id, password_hash FROM admins WHERE username = ? COLLATE NOCASE AND active = 1');
+    $q = $db->prepare('SELECT id, password_hash, must_change_password, temporary_expires_at FROM admins WHERE username = ? COLLATE NOCASE AND active = 1');
     $q->execute([$username]);
     $account = $q->fetch() ?: null;
     $hash = $account['password_hash'] ?? password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
@@ -228,6 +374,10 @@ function hwfcAdminAuthenticate(string $username, string $password): ?int
     if (!$valid) {
         hwfcAdminLog($db, $username, $blocked ? 'login_blocked' : 'login_failed');
         return null;
+    }
+    if (!empty($account['must_change_password']) && $account['temporary_expires_at'] !== null && strtotime((string) $account['temporary_expires_at']) < time()) {
+        hwfcAdminLog($db, $username, 'login_expired');
+        throw new HwfcAdminTemporaryPasswordExpired();
     }
     $now = gmdate('c');
     if (password_needs_rehash($account['password_hash'], PASSWORD_DEFAULT)) {
@@ -262,6 +412,7 @@ function hwfcAdminHeaderStatus(): string
     $admin = hwfcAdmin();
     if ($admin !== null) {
         $html .= ' · Signed in as ' . $esc((string) $admin['username'])
+            . ' · <a href="' . HWFC_ADMIN_PASSWORD_PAGE . '">Change Password</a>'
             . ' <form method="post" action="/admin/logout.php" class="adminSignOut"><input type="hidden" name="csrf" value="' . $esc((string) $_SESSION['admin_csrf']) . '">'
             . '<button type="submit">Sign Out</button></form>';
     }

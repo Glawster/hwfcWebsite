@@ -5,16 +5,23 @@ declare(strict_types=1);
 /*
  * Manage REQ-003 administrator accounts in the member database (HWFC_MEMBER_DB).
  *
- *   php scripts/createAdmin.php USERNAME            create an account (prompts for the password)
- *   php scripts/createAdmin.php --generate USERNAME create an account with a random password, shown once
- *   php scripts/createAdmin.php --reset USERNAME    set a new password (add --generate for a random one)
+ *   php scripts/createAdmin.php --email ADDRESS USERNAME
+ *       Create an account and email them a temporary password.
+ *   php scripts/createAdmin.php --reset USERNAME
+ *       Email a new temporary password to the address on record (add --email ADDRESS to change it first).
+ *   php scripts/createAdmin.php --generate USERNAME | --reset --generate USERNAME
+ *       As above, but show the temporary password here instead of emailing it.
+ *   php scripts/createAdmin.php USERNAME | --reset USERNAME (no email on record)
+ *       Type a password yourself (for your own account); it is not temporary.
  *   php scripts/createAdmin.php --disable USERNAME  stop the account signing in (ends its sessions)
  *   php scripts/createAdmin.php --enable USERNAME   allow a disabled account to sign in again
  *   php scripts/createAdmin.php --list              list accounts
  *
- * The password is read with echo off from the terminal, or as one line from standard input
- * when piped. It is never accepted as an argument, so it cannot appear in shell history.
- * A generated password is printed once and only its hash is stored.
+ * Temporary passwords must be changed at first sign-in and stop working after
+ * HWFC_ADMIN_TEMPORARY_PASSWORD_DAYS days. Emails use HWFC_MAIL_MODE (send in production)
+ * and give the sign-in link from HWFC_SITE_URL (default https://hillsboroughwalkingfootball.com).
+ * Typed passwords are read with echo off, or as one line from standard input when piped;
+ * passwords are never accepted as arguments, so they cannot appear in shell history.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -58,27 +65,51 @@ function adminCliPassword(): string
     return $password;
 }
 
-$options = array_values(array_filter(array_slice($argv, 1), fn($arg) => str_starts_with($arg, '--')));
-$args = array_values(array_filter(array_slice($argv, 1), fn($arg) => !str_starts_with($arg, '--')));
+$argList = array_slice($argv, 1);
+$email = null;
+if (($i = array_search('--email', $argList, true)) !== false) {
+    $email = $argList[$i + 1] ?? '';
+    array_splice($argList, $i, 2);
+}
+$options = array_values(array_filter($argList, fn($arg) => str_starts_with($arg, '--')));
+$args = array_values(array_filter($argList, fn($arg) => !str_starts_with($arg, '--')));
 $generate = in_array('--generate', $options, true);
 $actions = array_values(array_diff($options, ['--generate']));
 $action = $actions ? substr($actions[0], 2) : 'create';
-$usage = "Usage: php scripts/createAdmin.php [--generate] USERNAME\n       php scripts/createAdmin.php --reset [--generate] USERNAME\n       php scripts/createAdmin.php --disable|--enable USERNAME\n       php scripts/createAdmin.php --list";
+$usage = "Usage: php scripts/createAdmin.php --email ADDRESS USERNAME\n"
+    . "       php scripts/createAdmin.php --reset [--email ADDRESS] USERNAME\n"
+    . "       php scripts/createAdmin.php [--reset] --generate USERNAME\n"
+    . "       php scripts/createAdmin.php [--reset] USERNAME          (type a password yourself)\n"
+    . "       php scripts/createAdmin.php --disable|--enable USERNAME\n"
+    . "       php scripts/createAdmin.php --list";
 if (count($actions) > 1 || !in_array($action, ['create', 'reset', 'disable', 'enable', 'list'], true)
-    || ($generate && !in_array($action, ['create', 'reset'], true))) {
+    || (($generate || $email !== null) && !in_array($action, ['create', 'reset'], true))) {
     adminCliFail($usage);
 }
 
-/** Prompt for a password, or generate one to show after the change succeeds. */
-function adminCliNewPassword(bool $generate): string
+/**
+ * Deliver a new temporary password: email it when the account has an address and --generate
+ * was not given, otherwise (or if sending fails) show it here once.
+ */
+function adminCliDeliver(PDO $db, string $username, string $password, bool $reset, bool $show): void
 {
-    return $generate ? hwfcAdminGeneratePassword() : adminCliPassword();
-}
-
-function adminCliShowGenerated(string $username, string $password): void
-{
-    echo "Password for {$username}: {$password}\n";
-    echo "This is shown only once. Give it to them in person or by phone, not by email or text.\n";
+    $account = hwfcAdminFindAccount($db, $username);
+    $expires = (new DateTimeImmutable((string) $account['temporaryExpiresAt']))->setTimezone(new DateTimeZone('Europe/London'))->format('j M Y H:i');
+    if (!$show && !empty($account['email'])) {
+        try {
+            $result = hwfcAdminSendPasswordEmail($account, $password, $reset);
+            echo "Temporary password emailed to {$account['email']} with the sign-in link " . hwfcAdminSiteUrl() . "/admin/login.php\n";
+            if ($result === 'logged') {
+                echo "Note: HWFC_MAIL_MODE is not 'send', so the email was written to the mail log instead of being sent.\n";
+            }
+            echo "It must be changed at first sign-in and stops working after {$expires} (UK time).\n";
+            return;
+        } catch (Throwable $e) {
+            fwrite(STDERR, "The email could not be sent ({$e->getMessage()}). The temporary password is shown below instead.\n");
+        }
+    }
+    echo "Temporary password for {$username}: {$password}\n";
+    echo "This is shown only once. Give it to them in person or by phone. It must be changed at first sign-in and stops working after {$expires} (UK time).\n";
 }
 
 try {
@@ -89,7 +120,8 @@ try {
 
 if ($action === 'list') {
     foreach (hwfcAdminListAccounts($db) as $row) {
-        printf("%-30s %-9s created %s, last sign-in %s\n", $row['username'], $row['active'] ? 'active' : 'disabled', substr($row['createdAt'], 0, 10), $row['lastLoginAt'] ? substr($row['lastLoginAt'], 0, 16) : 'never');
+        $state = !$row['active'] ? 'disabled' : ($row['mustChangePassword'] ? (strtotime((string) $row['temporaryExpiresAt']) < time() ? 'expired' : 'temporary') : 'active');
+        printf("%-25s %-35s %-9s created %s, last sign-in %s\n", $row['username'], $row['email'] ?: '-', $state, substr($row['createdAt'], 0, 10), $row['lastLoginAt'] ? substr($row['lastLoginAt'], 0, 16) : 'never');
     }
     exit(0);
 }
@@ -102,25 +134,36 @@ $actor = 'command line (' . (get_current_user() ?: 'unknown') . ')';
 
 try {
     hwfcAdminValidateUsername($username);
+    if ($email !== null) {
+        hwfcAdminValidateEmail($email);
+    }
     if ($action === 'create') {
         if (hwfcAdminFindAccount($db, $username) !== null) {
-            adminCliFail('That username already exists. Use --reset to change its password.');
+            adminCliFail('That username already exists. Use --reset to send a new password.');
         }
-        $password = adminCliNewPassword($generate);
-        hwfcAdminCreateAccount($db, $username, $password, $actor);
+        $temporary = $generate || $email !== null;
+        $password = $temporary ? hwfcAdminGeneratePassword() : adminCliPassword();
+        hwfcAdminCreateAccount($db, $username, $password, $actor, $email, $temporary);
         echo "Administrator created.\n";
-        if ($generate) {
-            adminCliShowGenerated($username, $password);
+        if ($temporary) {
+            adminCliDeliver($db, $username, $password, false, $generate);
         }
-    } elseif (hwfcAdminFindAccount($db, $username) === null) {
+    } elseif (($account = hwfcAdminFindAccount($db, $username)) === null) {
         adminCliFail('No administrator has that username.');
     } elseif ($action === 'reset') {
-        $password = adminCliNewPassword($generate);
-        hwfcAdminSetPassword($db, $username, $password, $actor);
-        if ($generate) {
-            adminCliShowGenerated($username, $password);
+        if ($email !== null && strcasecmp($email, (string) ($account['email'] ?? '')) !== 0) {
+            hwfcAdminSetEmail($db, $username, $email, $actor);
+            echo "Email address changed to {$email}.\n";
         }
-        echo "Password changed. Sessions already signed in stay signed in until they sign out or time out; use --disable then --enable to end them now.\n";
+        $temporary = $generate || ($email ?? $account['email'] ?? '') !== '';
+        $password = $temporary ? hwfcAdminGeneratePassword() : adminCliPassword();
+        hwfcAdminSetPassword($db, $username, $password, $actor, $temporary);
+        if ($temporary) {
+            adminCliDeliver($db, $username, $password, true, $generate);
+            echo "Anyone already signed in to this account must enter the temporary password and choose a new one before continuing.\n";
+        } else {
+            echo "Password changed. Sessions already signed in stay signed in until they sign out or time out; use --disable then --enable to end them now.\n";
+        }
     } else {
         hwfcAdminSetActive($db, $username, $action === 'enable', $actor);
         echo $action === 'enable' ? "Administrator enabled.\n" : "Administrator disabled; any signed-in session ends on its next request.\n";

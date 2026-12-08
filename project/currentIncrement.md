@@ -75,9 +75,11 @@ REQ-004 remains `InProgress`/partially implemented until the full requirement is
 
 ## Merged to main — 2026-12-08
 
-`feature/006-admin-page` was merged into `main`, bringing in main's 0.5a3 changes (Over 65s session, women's international trials news, `/rules/` page). Main's per-page header and footer edits were resolved into the shared `includes/site-header.php` and `site-footer.php`, which now include Rules; `/rules/` was converted to `rules/index.php` to use them. The version stays `0.6a5`. All three HTTP suites (40 tests) pass after the merge.
+`feature/006-admin-page` was merged into `main`, bringing in main's 0.5a3 changes (Over 65s session, women's international trials news, `/rules/` page). Main's per-page header and footer edits were resolved into the shared `includes/site-header.php` and `site-footer.php`, which now include Rules; `/rules/` was converted to `rules/index.php` to use them. The version stays `0.6a5`. All three HTTP suites (40 tests) pass after the merge; 45 with the emailed-password tests.
 
-Before production use: set `HWFC_MEMBER_DB` outside the web root, create administrator accounts with `scripts/createAdmin.php`, run the [admin acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then resend the missed kit manager emails with `php kit/retryNotifications.php --resend-manager --open`.
+Admin accounts now record an email address; `php scripts/createAdmin.php --email ADDRESS USERNAME` emails a temporary password that must be changed at first sign-in and expires after 7 days, and `/admin/password.php` lets administrators change their own password (2026-12-08, not yet committed or tried on staging).
+
+Before production use: set `HWFC_MEMBER_DB` outside the web root, set `HWFC_MAIL_MODE=send`, create administrator accounts with `scripts/createAdmin.php --email`, run the [admin acceptance check](../documentation/adminAccessOperations.md#acceptance-check), then resend the missed kit manager emails with `php kit/retryNotifications.php --resend-manager --open`.
 
 ## Integration with main
 

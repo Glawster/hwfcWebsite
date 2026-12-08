@@ -190,6 +190,12 @@ SQL);
     if (!in_array('actor', array_column($db->query('PRAGMA table_info(admin_login_log)')->fetchAll(), 'name'), true)) {
         $db->exec('ALTER TABLE admin_login_log ADD COLUMN actor TEXT');
     }
+    $adminColumns = array_column($db->query('PRAGMA table_info(admins)')->fetchAll(), 'name');
+    foreach (['email' => 'TEXT', 'must_change_password' => 'INTEGER NOT NULL DEFAULT 0', 'temporary_expires_at' => 'TEXT'] as $column => $type) {
+        if (!in_array($column, $adminColumns, true)) {
+            $db->exec("ALTER TABLE admins ADD COLUMN {$column} {$type}");
+        }
+    }
     $db->exec('CREATE INDEX IF NOT EXISTS admin_login_log_recent_idx ON admin_login_log (event_at)');
 
     @chmod($path, 0600);
