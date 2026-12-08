@@ -13,6 +13,12 @@ are set with `SetEnv` in each site's untracked `.htaccess`. Command-line scripts
 do not read `.htaccess`, so they are run with the settings in front, for example
 `HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php --list`.
 
+## Command-line scripts
+
+PHP command-line scripts that change data follow the shared Dry-Run Pattern: they
+are a dry run by default and make changes only with `--confirm` (short `-y`). They
+do not accept `--dry-run` or `--yes`.
+
 ## Release model exception
 
 This project has no release branches. Each feature branch takes the next alpha

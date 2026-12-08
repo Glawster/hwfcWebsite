@@ -4,11 +4,15 @@ declare(strict_types=1);
 /*
  * Kit notification recovery (CLI only).
  *
- *   php kit/retryNotifications.php
- *       Retry kit manager and member emails that have not been sent. Run from cron.
+ * Every form is a dry run unless --confirm (or -y) is given: it lists what it would send and
+ * sends nothing.
  *
- *   php kit/retryNotifications.php --resend-manager [--dry-run] REFERENCE [REFERENCE ...]
- *   php kit/retryNotifications.php --resend-manager [--dry-run] --open
+ *   php kit/retryNotifications.php [-y|--confirm]
+ *       Retry kit manager and member emails that have not been sent. A cron job must include
+ *       --confirm.
+ *
+ *   php kit/retryNotifications.php --resend-manager [-y|--confirm] REFERENCE [REFERENCE ...]
+ *   php kit/retryNotifications.php --resend-manager [-y|--confirm] --open
  *       Send the kit manager email again to the configured address, for named orders or every
  *       order that is not Complete or Cancelled (for example after the address was wrong).
  *       Member emails are never resent. Each resend is recorded on the order's Emails tab.
@@ -18,9 +22,12 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/lib/kitTracking.php';
 
 $args = array_slice($argv, 1);
-$usage = "Usage: php kit/retryNotifications.php\n"
-    . "       php kit/retryNotifications.php --resend-manager [--dry-run] REFERENCE [REFERENCE ...]\n"
-    . "       php kit/retryNotifications.php --resend-manager [--dry-run] --open\n";
+$usage = "Usage: php kit/retryNotifications.php [-y|--confirm]\n"
+    . "       php kit/retryNotifications.php --resend-manager [-y|--confirm] REFERENCE [REFERENCE ...]\n"
+    . "       php kit/retryNotifications.php --resend-manager [-y|--confirm] --open\n"
+    . "Without --confirm nothing is sent; the command lists what it would send.\n";
+$dryRun = !array_intersect(['--confirm', '-y'], $args);
+$args = array_values(array_filter($args, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
 
 try {
     $c = kitLoadConfig();
@@ -32,12 +39,24 @@ try {
 if (!$args) {
     try {
         $failed = false;
+        $pending = 0;
         foreach (glob($c['storageDir'] . '/*.json') as $path) {
             $reference = basename($path, '.json');
             if (!kitValidReference($reference)) continue;
+            if ($dryRun) {
+                $o = kitLoadOrder($reference, $c);
+                if (($o['managerMail'] ?? '') !== 'sent' || ($o['memberMail'] ?? '') !== 'sent') {
+                    echo $reference . ': would retry (manager=' . ($o['managerMail'] ?? 'pending') . ', member=' . ($o['memberMail'] ?? 'pending') . ")\n";
+                    $pending++;
+                }
+                continue;
+            }
             $o = kitNotify($reference, $c);
             echo $reference . ': manager=' . $o['managerMail'] . ', member=' . $o['memberMail'] . PHP_EOL;
             if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') $failed = true;
+        }
+        if ($dryRun) {
+            echo ($pending ? "Dry run: nothing was sent. Run again with --confirm (-y) to retry them.\n" : "Nothing to retry.\n");
         }
         exit($failed ? 1 : 0);
     } catch (Throwable $e) {
@@ -51,9 +70,8 @@ if ($args[0] !== '--resend-manager') {
     exit(1);
 }
 $args = array_slice($args, 1);
-$dryRun = in_array('--dry-run', $args, true);
 $open = in_array('--open', $args, true);
-$references = array_values(array_diff($args, ['--dry-run', '--open']));
+$references = array_values(array_diff($args, ['--open']));
 $unknownOptions = array_filter($references, fn($arg) => str_starts_with($arg, '--'));
 if ($unknownOptions || ($open === (bool) $references)) {
     fwrite(STDERR, $usage);
@@ -97,6 +115,6 @@ foreach ($references as $reference) {
     }
 }
 if ($dryRun) {
-    echo "Dry run: nothing was sent.\n";
+    echo "Dry run: nothing was sent. Run again with --confirm (-y) to resend.\n";
 }
 exit($failed ? 1 : 0);

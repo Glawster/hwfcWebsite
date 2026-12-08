@@ -32,22 +32,23 @@ Run from the hosting account:
 
 ```sh
 cd ~/public_html/hillsboroughwalkingfootball.com   # the site folder
-php kit/retryNotifications.php
+php kit/retryNotifications.php             # dry run: list unsent notifications
+php kit/retryNotifications.php --confirm   # retry them (-y for short)
 ```
 
-The command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
+Like every command that changes data, it is a dry run unless `--confirm` (or `-y`) is given. A cron job must include `--confirm`; one set up before 0.7 without it now only lists and sends nothing, so add `--confirm` when deploying 0.7. With `--confirm` the command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
 
 ### Resending to the kit manager
 
 If kit manager emails went to the wrong address, or the kit manager has lost them, correct `managerEmail` in the configuration and send them again:
 
 ```sh
-php kit/retryNotifications.php --resend-manager --dry-run --open        # list what would be sent, and to which address
-php kit/retryNotifications.php --resend-manager --open                  # every order not Complete or Cancelled
-php kit/retryNotifications.php --resend-manager 261126-REA-01 [more refs] # named orders only
+php kit/retryNotifications.php --resend-manager --open                            # dry run: list what would be sent, and to which address
+php kit/retryNotifications.php --resend-manager --confirm --open                  # every order not Complete or Cancelled
+php kit/retryNotifications.php --resend-manager --confirm 261126-SMITH-01 [more refs] # named orders only
 ```
 
-The command prints the kit manager address first; check it before running without `--dry-run`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
+The command prints the kit manager address first; check it in the dry run before adding `--confirm`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
 
 If the process dies after mail-service acceptance but before saving notification state, retry may send a duplicate email. The order reference is unchanged: kit managers must deduplicate supplier orders by reference. Before retrying a suspected crash, check the inbox/log and reconcile the saved status. Do not promise exactly-once external email delivery.
 
@@ -71,8 +72,8 @@ Each order record holds `status`, an append-only `statusHistory` and an append-o
 Never copy live order files to staging as they are: staging should not hold real members' details, and a retry cron there could email real members. Use the anonymiser instead, run on the hosting account so live data never leaves the server:
 
 ```sh
-php scripts/anonymiseKitOrders.php --dry-run /path/to/live/orders /path/to/staging/orders
-php scripts/anonymiseKitOrders.php /path/to/live/orders /path/to/staging/orders
+php scripts/anonymiseKitOrders.php /path/to/live/orders /path/to/staging/orders             # dry run: list the copies
+php scripts/anonymiseKitOrders.php --confirm /path/to/live/orders /path/to/staging/orders   # write them (-y for short)
 ```
 
 It reads the live files without changing them and writes new copies built only from non-personal fields: items, sizes, prices, batch, dates and status history. Names, emails, telephones, account holders, member notes, delivery addresses, initials, status notes and stored email copies are replaced or removed. The surname in the reference becomes `TESTn`, keeping the date and sequence. Both emails are marked sent so retries ignore the copies. The destination must exist and its path must contain `staging`, `test` or `dev` (or set `HWFC_ALLOW_TEST_DATA=1`). Existing files are skipped, never overwritten. Copied orders show rebuilt emails on the Emails tab because live orders predate stored copies.
