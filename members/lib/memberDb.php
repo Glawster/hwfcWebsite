@@ -302,6 +302,56 @@ function hwfcMemberExpiryCalculate(string $startDate): string
     return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
 }
 
+/**
+ * Joins address parts (line 1, line 2, town, county) into one comma-separated address,
+ * tidying each part and leaving out blank ones.
+ */
+function hwfcMemberAddressJoin(array $parts, string $postcode = ''): string
+{
+    return hwfcMemberAddressTidy(implode("\n", array_map('strval', $parts)), $postcode);
+}
+
+/**
+ * Tidies a free-text address: lines are joined with commas, spacing is single, commas are
+ * followed by one space, and a postcode repeated at the end is removed. Words are not
+ * otherwise changed, so a one-line address keeps its wording.
+ */
+function hwfcMemberAddressTidy(string $address, string $postcode = ''): string
+{
+    $parts = [];
+    foreach (preg_split('/\R|,/u', $address) ?: [] as $part) {
+        $part = trim(preg_replace('/\s+/u', ' ', $part) ?? $part);
+        if ($part !== '') {
+            $parts[] = $part;
+        }
+    }
+    $postcodeKey = strtoupper(preg_replace('/\s+/u', '', $postcode) ?? '');
+    if ($parts && $postcodeKey !== '' && strtoupper(preg_replace('/\s+/u', '', end($parts)) ?? '') === $postcodeKey) {
+        array_pop($parts);
+    }
+    return implode(', ', $parts);
+}
+
+/** Returns a UK postcode in the standard form, e.g. "BT27 5EU", or null when it is not a UK postcode. */
+function hwfcMemberPostcodeFormat(string $postcode): ?string
+{
+    $compact = strtoupper(preg_replace('/\s+/u', '', $postcode) ?? '');
+    if ($compact === 'GIR0AA') {
+        return 'GIR 0AA';
+    }
+    if (preg_match('/^([A-Z]{1,2}[0-9][A-Z0-9]?)([0-9][A-Z]{2})$/', $compact, $match) !== 1) {
+        return null;
+    }
+    return $match[1] . ' ' . $match[2];
+}
+
+/** The postcode to store: UK postcodes in standard form, anything else in capitals with single spaces. */
+function hwfcMemberPostcodeTidy(string $postcode): string
+{
+    return hwfcMemberPostcodeFormat($postcode)
+        ?? strtoupper(trim(preg_replace('/\s+/u', ' ', $postcode) ?? $postcode));
+}
+
 /** Personal details a returning member's new application replaces on their existing record. */
 const HWFC_MEMBER_REJOIN_FIELDS = [
     'first_name' => 'First name', 'last_name' => 'Last name', 'preferred_name' => 'Preferred name',

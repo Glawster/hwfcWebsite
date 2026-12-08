@@ -16,6 +16,7 @@ import tempfile
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import zipfile
@@ -502,6 +503,88 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertEqual(('2019-05-01', '2026-03-01', '2027-02-28'),
                          tuple(members['HWFC-000002'][k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
         self.assertNotEqual('2099-12-31', members['HWFC-000001']['membership_expiry_date'])
+
+    def testAddressPartsAndPostcodesAreTidied(self):
+        """Address columns in parts are joined with commas; typed lines become commas; UK postcodes are standardised."""
+        def record(name, email, **values):
+            row = dict(zip(HEADERS, member(name, email, 20000)))
+            row['Timestamp'], row['Date of birth'] = '27/10/2026 12:00:00', '15/03/1955'
+            row.update(values)
+            return row
+
+        partsHeading = [h for h in HEADERS if h != 'Home address'] + ['Address line 1', 'Address line 2', 'Town or city', 'County']
+        records = [
+            record('Pat Parts', 'parts@example.test', **{'Address line 1': ' 7  The Close ', 'Address line 2': '', 'Town or city': 'Lisburn',
+                                            'County': 'Co Antrim', 'Postcode': 'bt275eu'}),
+            record('Pat Eircode', 'eircode@example.test', **{'Address line 1': '1 Main Street', 'Address line 2': '', 'Town or city': 'Dublin',
+                                              'County': '', 'Postcode': 'd02 x285'}),
+        ]
+        page = self.upload(self.to_csv(partsHeading, records), 'parts.csv')
+        self.assertIn('Postcode D02 X285 is not a UK postcode; it will be kept as typed.', page)
+        self.commit()
+        members = self.members()
+        self.assertEqual(('7 The Close, Lisburn, Co Antrim', 'BT27 5EU'),
+                         (members['parts@example.test']['address'], members['parts@example.test']['postcode']))
+        self.assertEqual(('1 Main Street, Dublin', 'D02 X285'),
+                         (members['eircode@example.test']['address'], members['eircode@example.test']['postcode']))
+
+        typed = [record('Pat Typed', 'typed@example.test', **{'Home address': '7 The Close\nLisburn\nBT27 5EU', 'Postcode': 'BT275EU'}),
+                 record('Pat Oneline', 'oneline@example.test', **{'Home address': '7, The Close Lisburn', 'Postcode': 'bt27 5eu'})]
+        self.upload(self.to_csv(HEADERS, typed), 'typed.csv')
+        self.commit()
+        members = self.members()
+        self.assertEqual(('7 The Close, Lisburn', 'BT27 5EU'), (members['typed@example.test']['address'], members['typed@example.test']['postcode']))
+        self.assertEqual('7, The Close Lisburn', members['oneline@example.test']['address'])
+
+    def testWebsiteFormJoinsAddressPartsAndFormatsPostcode(self):
+        form = self.get('/members/')
+        for field in ['addressLine1', 'addressLine2', 'town', 'county']:
+            self.assertIn(f'name="{field}"', form)
+        self.assertNotIn('<textarea id="address"', form)
+        csrf = re.search(r'name="csrf" value="([^"]+)"', form).group(1)
+        fields = {
+            'csrf': csrf, 'website': '', 'first_name': 'Web', 'last_name': 'Applicant', 'date_of_birth': '1955-03-15',
+            'addressLine1': '7 The Close', 'addressLine2': '', 'town': ' Lisburn ', 'county': 'Co Antrim', 'postcode': 'bt275eu',
+            'email': 'web.applicant@example.test', 'phone': '07000 000000', 'preferred_contact': 'email',
+            'emergency_name': 'Contact', 'emergency_relationship': 'Friend', 'emergency_phone': '07000 000001',
+            'health_relevant': 'no', 'photo_consent': 'no', 'accuracy_confirmed': 'yes',
+        }
+        request = urllib.request.Request(self.url + '/members/submit.php', data=urllib.parse.urlencode(fields).encode())
+        with self.opener.open(request) as response:
+            self.assertTrue(response.geturl().endswith('/members/thanks.php'))
+        applicant = self.members()['web.applicant@example.test']
+        self.assertEqual(('7 The Close, Lisburn, Co Antrim', 'BT27 5EU'), (applicant['address'], applicant['postcode']))
+
+        missingTown = dict(fields, csrf=re.search(r'name="csrf" value="([^"]+)"', self.get('/members/')).group(1),
+                           town='', email='second@example.test')
+        request = urllib.request.Request(self.url + '/members/submit.php', data=urllib.parse.urlencode(missingTown).encode())
+        with self.opener.open(request) as response:
+            self.assertIn('Town or city is required.', html.unescape(response.read().decode()))
+        self.assertNotIn('second@example.test', self.members())
+
+    def testTidyCommandFixesExistingAddressesOnce(self):
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("""INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode,
+                email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone,
+                privacy_version, status, submitted_at, updated_at)
+                VALUES ('e' || hex(randomblob(15)), 'Old', 'Record', '1955-03-15', ?, 'bt275eu', 'old@example.test', '07000 000000',
+                'phone', 'Contact', 'Friend', '07000 000001', 'v1', 'Pending', '2026-11-01T10:00:00+00:00',
+                '2026-11-01T10:00:00+00:00')""", ('7 The Close\nLisburn\nBT27 5EU',))
+        command = [os.environ.get('HWFC_TEST_PHP', 'php'), str(ROOT / 'scripts' / 'tidyMemberAddresses.php')]
+        env = dict(os.environ, HWFC_MEMBER_DB=str(self.db_path))
+        dryRun = subprocess.run(command + ['--dry-run'], env=env, capture_output=True, text=True, check=True).stdout
+        self.assertIn('Postcode: bt275eu  ->  BT27 5EU', dryRun)
+        self.assertEqual('bt275eu', self.members()['old@example.test']['postcode'])
+        subprocess.run(command + ['--yes'], env=env, capture_output=True, text=True, check=True)
+        old = self.members()['old@example.test']
+        self.assertEqual(('7 The Close, Lisburn', 'BT27 5EU'), (old['address'], old['postcode']))
+        self.assertEqual(1, len(self.audit('member_address_tidied')))
+        self.assertIn('"Postcode"', self.audit('member_address_tidied')[0])
+        self.assertNotIn('Lisburn', self.audit('member_address_tidied')[0])
+        again = subprocess.run(command + ['--yes'], env=env, capture_output=True, text=True, check=True).stdout
+        self.assertIn('Nothing to tidy.', again)
+        for backup in self.db_path.parent.glob('membersBackupBeforeAddressTidy-*.sqlite'):
+            backup.unlink()
 
     def test_export_file_name(self):
         _, disposition = self.export(with_disposition=True)

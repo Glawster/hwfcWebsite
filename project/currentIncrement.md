@@ -13,6 +13,13 @@ Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/
 - Version 0.6a6; release notes `documentation/v0.6a6.md`.
 - Outstanding: deploy to staging, run the removal command there (dry run first), and retest using the membership operations member-page retest; then production. Decide whether to keep or delete each backup.
 
+## 004: Address and postcode formatting — 2026-12-08, awaiting staging retest
+
+- The website application form asks for Address line 1, Address line 2, Town or city and County, stored as one comma-separated address; UK postcodes are stored as `BT27 5EU`.
+- Import accepts the same four columns in place of Home address (the club may split the Google Form question to match), joins addresses typed on several lines with commas, and warns about non-UK postcodes. One-line addresses keep their wording.
+- `scripts/tidyMemberAddresses.php --dry-run` / `--yes` tidies existing records once per site, with a backup and `member_address_tidied` History entries.
+- Tests: `tests/test_memberImportHttp.py` (16, including the website form and the tidy command). Retest on staging: submit an application, import a sheet with the four address columns, and run the tidy command dry run.
+
 ## Project guidelines — 2026-12-08
 
 - The organiseMyProjects master guidelines had never been applied to this repository (it started from the 27 Oct starter template and no sync pull request had reached it). `manageProject update --confirm` was run on 2026-12-08: full `.github/agent-instructions.md`, `CLAUDE.md`, `documentation/linter.md`, `documentation/runtimeDeployment.md` and `project/project.yaml` (`localRuntime: false`).

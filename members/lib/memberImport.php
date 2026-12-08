@@ -94,10 +94,15 @@ const HWFC_MEMBER_RESPONSES_HEADINGS = [
 
 /**
  * Columns the club may add to the form sheet, or that come from the export; blank or absent
- * values are allowed. Status and Application reference are export-only. Payment columns from
+ * values are allowed. When the form asks for the address in parts (Address line 1, Address
+ * line 2, Town or city, County), those columns replace Home address and are joined with commas. Status and Application reference are export-only. Payment columns from
  * exports made before REQ-010 are not recognised, so they are ignored.
  */
 const HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS = [
+    'addressLine1' => 'Address line 1',
+    'addressLine2' => 'Address line 2',
+    'town' => 'Town or city',
+    'county' => 'County',
     'memberSinceDate' => 'Member since',
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
@@ -290,11 +295,12 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
 
     $columns = [];
     $missing = [];
+    $addressInParts = isset($positions[hwfcMemberImportNormaliseHeading(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS['addressLine1'])]);
     foreach (HWFC_MEMBER_IMPORT_COLUMNS as $key => $heading) {
         $normalised = hwfcMemberImportNormaliseHeading($heading);
         if (isset($positions[$normalised])) {
             $columns[$key] = $positions[$normalised];
-        } else {
+        } elseif (!($key === 'address' && $addressInParts)) {
             $missing[] = $heading;
         }
     }
@@ -313,10 +319,11 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
         if ($rowNumber === $headerRowNumber || implode('', $row) === '') {
             continue;
         }
-        $values = array_fill_keys(array_keys(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS), '');
+        $values = array_fill_keys(array_keys(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS), '') + ['address' => ''];
         foreach ($columns as $key => $index) {
             $values[$key] = trim((string) ($row[$index] ?? ''));
         }
+        $values = hwfcMemberImportAddressTidy($values);
         $candidates[] = hwfcMemberImportCandidate((int) $rowNumber, $values, $defaultStartDate);
     }
 
@@ -325,6 +332,21 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
     }
 
     return $candidates;
+}
+
+/**
+ * Tidies the address and postcode values of one row before they are checked: address parts
+ * are joined with commas (or a typed address has its lines joined with commas), and UK
+ * postcodes are put in standard form; other postcodes are kept in capitals.
+ */
+function hwfcMemberImportAddressTidy(array $values): array
+{
+    $parts = [$values['addressLine1'], $values['addressLine2'], $values['town'], $values['county']];
+    $values['address'] = implode('', $parts) !== ''
+        ? hwfcMemberAddressJoin($parts, $values['postcode'])
+        : hwfcMemberAddressTidy($values['address'], $values['postcode']);
+    $values['postcode'] = $values['postcode'] === '' ? '' : hwfcMemberPostcodeTidy($values['postcode']);
+    return $values;
 }
 
 function hwfcMemberImportNormaliseHeading(string $heading): string
@@ -367,6 +389,10 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
         $errors[] = 'Date of birth is invalid.';
     } elseif ($dateOfBirth > (new DateTimeImmutable('today'))->modify('-16 years')->format('Y-m-d')) {
         $errors[] = 'Date of birth looks wrong (the member would be under 16).';
+    }
+
+    if ($v['postcode'] !== '' && hwfcMemberPostcodeFormat($v['postcode']) === null) {
+        $warnings[] = 'Postcode ' . $v['postcode'] . ' is not a UK postcode; it will be kept as typed.';
     }
 
     // Email addresses cannot contain whitespace; form responses sometimes include a stray space.
@@ -461,7 +487,7 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
             'preferred_name' => $v['preferredName'] !== '' ? $v['preferredName'] : null,
             'date_of_birth' => $dateOfBirth,
             'address' => $v['address'],
-            'postcode' => strtoupper($v['postcode']),
+            'postcode' => $v['postcode'],
             'email' => $v['email'],
             'phone' => $v['phone'],
             'preferred_contact' => $preferredContact,
@@ -919,12 +945,14 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
     foreach ($text as $key => [$label, $column]) {
         $value = match ($key) {
             'preferredName', 'emergencyName', 'secondEmergencyName' => hwfcMemberImportName($v[$key]),
-            'postcode' => strtoupper($v[$key]),
             'email' => strtolower(preg_replace('/\s+/u', '', $v[$key]) ?? $v[$key]),
             default => $v[$key],
         };
         if ($value === '' || $value === $old[$key]) {
             continue;
+        }
+        if ($key === 'postcode' && hwfcMemberPostcodeFormat($value) === null) {
+            $warnings[] = 'Postcode ' . $value . ' is not a UK postcode; it will be kept as typed.';
         }
         if ($key === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'Email address is invalid.';

@@ -62,7 +62,7 @@ A pending membership application stores:
 - first and last name;
 - optional preferred name;
 - date of birth;
-- home address and postcode;
+- home address (one line, parts separated by commas) and postcode (UK postcodes in standard form, such as `BT27 5EU`);
 - email and telephone number;
 - preferred contact method;
 - explicitly selected membership section;
@@ -149,6 +149,8 @@ Mapping from the form:
 - "Full name" is split at the last space: the final word becomes the last name. Check multi-word surnames after import and correct them if needed.
 - Names written with a capital after a leading O, such as `OHara` or `ONeill`, are imported as `O'Hara` and `O'Neill`. This applies to member and emergency-contact names. Other spellings, such as `Ohara`, are left unchanged.
 - Email addresses are saved in lowercase with any spaces removed.
+- Addresses are stored as one line with commas between the parts. If the sheet has "Address line 1", "Address line 2", "Town or city" and "County" columns, they are used instead of "Home address" and joined with commas (blank parts are left out). A "Home address" typed on several lines has its lines joined with commas, spacing is tidied, and a postcode repeated at the end is removed. A one-line address such as `7, The Close Lisburn` is kept as typed, because the street and town cannot be told apart reliably; correct it by export, edit and re-import.
+- UK postcodes are saved in standard form, capitals with one space before the last three characters (`bt275eu` becomes `BT27 5EU`). A postcode that is not a UK postcode, such as an Irish Eircode, is kept as typed in capitals and the preview shows a warning.
 - An optional "Membership start date" column (`dd/mm/yyyy`) sets each member's start date; the club adds it to the sheet. Rows without one use the optional default start date on the upload form. Membership expiry is set to one year less a day after the start date, matching Date Details. Accepting the member keeps these dates.
 - Medical, allergy, emergency-medication, mobility and other support answers are combined into the member's health information. "No", "None" and "N/A" style answers are ignored.
 - Photography/publicity consent is recorded only for "Yes"; "Please ask me first" is stored as no consent, and the original answer is kept in Form Answers.
@@ -251,6 +253,23 @@ php members/bin/memberData.php delete --email=member@example.com --confirm
 ```
 
 The personal application row is deleted. A non-personal audit event containing the application UUID, action and timestamp remains to record that a deletion process occurred.
+
+## Tidying existing addresses and postcodes (0.6a6)
+
+Records saved before 0.6a6 may have postcodes without the space and addresses typed on several lines. Tidy them once per site with:
+
+```sh
+cd <site folder>
+DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess)
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --dry-run
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --yes
+```
+
+- `--dry-run` lists each member whose address or postcode would change, with the old and new values, and changes nothing.
+- `--yes` writes a backup beside the database, `membersBackupBeforeAddressTidy-YYYYMMDD-HHMMSS.sqlite`, then makes the changes and adds a `member_address_tidied` History entry to each changed record naming the fields changed (not the values). Delete the backup once you have checked the members.
+- It applies the same rules as the import: UK postcodes in standard form, address lines joined with commas, spacing tidied, a repeated postcode removed. One-line addresses keep their wording.
+- Postcodes that are not UK postcodes are listed for checking and left alone.
+- Running it again reports "Nothing to tidy".
 
 ## Removing stored financial data (0.6a6)
 

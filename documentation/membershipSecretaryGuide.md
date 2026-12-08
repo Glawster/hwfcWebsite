@@ -97,6 +97,8 @@ New responses to the club's member responses Google Form can be brought in witho
 
 If a date of birth is missing, the member is given 01/01/1970 with a note on their record so it can be corrected.
 
+Addresses are saved on one line with commas between the parts, and postcodes in the usual form, such as BT27 5EU. If the Google Form asks for the address in separate questions (**Address line 1**, **Address line 2**, **Town or city** and **County**, with those exact headings), the parts are joined for you. An address typed on several lines is joined with commas too, but one typed on a single line, such as "7, The Close Lisburn", is kept as typed; correct it as described under **Correcting member details**. The preview warns about any postcode that isn't a UK postcode.
+
 ## Looking after member data
 
 - **The export file contains health and emergency-contact details.** Keep it on a club device only, don't email it, and delete it when you have finished.
