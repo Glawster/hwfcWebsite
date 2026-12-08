@@ -1,6 +1,6 @@
 # Current increment
 
-## 010: Remove membership and session financial tracking — 0.6a6, awaiting staging retest
+## 010: Remove membership and session financial tracking — 0.6a6, staging retest passed 2026-12-08; awaiting production deployment
 
 Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/010-removeFinancialTracking.md).
 
@@ -13,7 +13,7 @@ Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/
 - Version 0.6a6; release notes `documentation/v0.6a6.md`.
 - Outstanding: deploy to staging, run the removal command there (dry run first), and retest using the membership operations member-page retest; then production. Decide whether to keep or delete each backup.
 
-## 004: Address and postcode formatting — 2026-12-08, awaiting staging retest
+## 004: Address and postcode formatting — 0.6a6, staging retest passed 2026-12-08; awaiting production deployment
 
 - The website application form asks for Address line 1, Address line 2, Town or city and County, stored as one comma-separated address; UK postcodes are stored as `BT27 5EU`.
 - Import accepts the same four columns in place of Home address (the club may split the Google Form question to match), joins addresses typed on several lines with commas, and warns about non-UK postcodes. One-line addresses keep their wording.
