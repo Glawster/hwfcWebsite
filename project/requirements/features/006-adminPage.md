@@ -21,7 +21,7 @@ The administration area must not be linked from the public website navigation. D
 - Provide an administration dashboard that can grow to include:
   - membership applications and member records;
   - kit orders and fulfilment status;
-  - membership payment/expiry administration;
+  - membership date and Lapsed administration (payment tracking withdrawn by [REQ-010](010-removeFinancialTracking.md));
   - configuration functions already defined by related requirements.
 - Use REQ-003 as the authentication boundary: every admin page requires a signed-in administrator except under the local development mode below.
 - Do not add an Admin link to the public navigation.
@@ -50,7 +50,9 @@ The administration area must not be linked from the public website navigation. D
 - If either condition is false, REQ-003 sign-in is required. There is no staging bypass; staging uses its own administrator accounts.
 - Development mode must not be enabled by repository defaults or committed secrets.
 
-## Out of scope for the first 0.6a2 slice
+## Out of scope
+
+For the first 0.6a2 slice:
 
 - Production administrator login/SMS delivery; this remains REQ-003.
 - Editing, accepting or rejecting membership applications.
@@ -98,6 +100,7 @@ The administration area must not be linked from the public website navigation. D
 
 ## Change history
 
+- 2026-12-08: updated by REQ-010 — remove the Session Takings page and tile, and the member Payment Details and Session Details tabs; Date Details edits membership dates and Active/Lapsed status.
 - 2026-12-08: updated — add an Admin Guides section showing the role guides (using the admin area, membership secretary, kit manager) and the website administrator's operations guides from `documentation/` to signed-in administrators.
 - 2026-12-07: updated — move the member list from the dashboard to a Members page and add dashboard tiles for Members, Kit Orders, Session Takings, Member Import/Export and Audit.
 - 2026-12-07: updated — REQ-003 sign-in now protects every admin page; the staging environment bypass is removed and only the local development mode remains.

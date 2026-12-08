@@ -1,4 +1,6 @@
+<!-- deployed from Glawster/organiseMyProjects release 0.11a1 -- do not edit directly -->
 # Agent instructions
 
-Read and follow [.github/agent-instructions.md](.github/agent-instructions.md) and
-[.github/additional-instructions.md](.github/additional-instructions.md).
+Read and follow `.github/agent-instructions.md`.
+
+Also read and follow `.github/additional-instructions.md` when it exists.

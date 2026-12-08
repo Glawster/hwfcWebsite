@@ -59,7 +59,7 @@ The `/kit/` workflow uses PHP 8.1+ and private server-side configuration for the
 
 ## Administration
 
-The private `/admin/` area (members, kit orders, session takings, member import/export and audit) requires an administrator account. See [admin access operations](documentation/adminAccessOperations.md) for accounts and deployment, and the role guides — [using the admin area](documentation/adminUserGuide.md), [membership secretary](documentation/membershipSecretaryGuide.md) and [kit manager](documentation/kitManagerGuide.md). Signed-in administrators can also read these under **Admin Guides** in the admin area.
+The private `/admin/` area (members, kit orders, member import/export, audit and admin guides) requires an administrator account. See [admin access operations](documentation/adminAccessOperations.md) for accounts and deployment, and the role guides — [using the admin area](documentation/adminUserGuide.md), [membership secretary](documentation/membershipSecretaryGuide.md) and [kit manager](documentation/kitManagerGuide.md). Signed-in administrators can also read these under **Admin Guides** in the admin area.
 
 ## Tests
 

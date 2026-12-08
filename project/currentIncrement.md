@@ -1,5 +1,32 @@
 # Current increment
 
+## 010: Remove membership and session financial tracking — 0.6a6, staging retest passed 2026-12-08; awaiting production deployment
+
+Branch `feature/010-remove-financial-tracking`. [REQ-010](requirements/features/010-removeFinancialTracking.md).
+
+- Removed: member Payment Details and Session Details tabs, `admin/memberPayment.php`, `admin/sessionTakings.php` and its dashboard tile, payment columns in import/export (old exports' payment columns are ignored), payment tables and columns in a new database's schema, and payments/takings in `scripts/seedTestData.php`.
+- Kept: kit ordering unchanged; acceptance email keeps the fee, bank details and payment reference, without the payment plan line.
+- Date Details edits Member Since (new `member_since_date`, first joined; filled once from the start date on upgrade), the start date (latest yearly subscription, drives expiry) and expiry, plus Active/Lapsed. Expiry is always start + 1 year − 1 day (no field; imported expiry ignored). Renewal Date display removed.
+- Returning members: Pending applications matching an Active/Lapsed member by name + date of birth or email show a Possible Returning Member panel; `admin/memberRejoin.php` merges the application into the existing record (details replaced, ID and Member Since kept, Active with new start), deletes the duplicate and moves its History. `hwfcMembershipLapsesApply` lapses expired Active members when the dashboard, Members, a member record or the export is opened.
+- `scripts/removeFinancialData.php --dry-run|--yes` backs up the database, then deletes payment/takings tables, payment columns and payment history, and records `financial_data_removed`.
+- Tests: new `tests/test_removeFinancialDataHttp.py` (8); `test_memberImportHttp.py` updated (13); `test_adminAuthHttp.py` (19) and `test_kitAdminHttp.py` (16) unchanged. All pass.
+- Version 0.6a6; release notes `documentation/v0.6a6.md`.
+- Outstanding: deploy to staging, run the removal command there (dry run first), and retest using the membership operations member-page retest; then production. Decide whether to keep or delete each backup.
+
+## 004: Address and postcode formatting — 0.6a6, staging retest passed 2026-12-08; awaiting production deployment
+
+- The website application form asks for Address line 1, Address line 2, Town or city and County, stored as one comma-separated address; UK postcodes are stored as `BT27 5EU`.
+- Import accepts the same four columns in place of Home address (the club may split the Google Form question to match), joins addresses typed on several lines with commas, and warns about non-UK postcodes. One-line addresses keep their wording.
+- `scripts/tidyMemberAddresses.php --dry-run` / `--yes` tidies existing records once per site, with a backup and `member_address_tidied` History entries.
+- Tests: `tests/test_memberImportHttp.py` (16, including the website form and the tidy command). Retest on staging: submit an application, import a sheet with the four address columns, and run the tidy command dry run.
+
+## Project guidelines — 2026-12-08
+
+- The organiseMyProjects master guidelines had never been applied to this repository (it started from the 27 Oct starter template and no sync pull request had reached it). `manageProject update --confirm` was run on 2026-12-08: full `.github/agent-instructions.md`, `CLAUDE.md`, `documentation/linter.md`, `documentation/runtimeDeployment.md` and `project/project.yaml` (`localRuntime: false`).
+- `.github/additional-instructions.md` now records the hosting set-up, the verification commands and the naming exceptions that stay until [REQ-011](requirements/features/011-camelCaseNamingConversion.md).
+- REQ-010's new functions, tests and backup file name follow the Naming Standard. REQ-006's out-of-scope heading and a dead `/privacy/` link in the membership secretary guide were fixed for `manageProject check`.
+- Next: REQ-011 (ToDo) converts the remaining code, the member database schema and stored History event types, after REQ-010 is merged.
+
 ## 006: Administration page — member-tab changes awaiting retest
 
 Branch: `feature/006-admin-page`

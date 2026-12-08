@@ -2,6 +2,18 @@
 
 declare(strict_types=1);
 
+/*
+ * REQ-010: change an accepted member's membership dates and Active/Lapsed status.
+ *
+ * - Member Since is when they first joined; blank defaults to the start date.
+ * - The start date is the latest yearly subscription; expiry is always start + 1 year - 1 day.
+ * - Setting Lapsed by hand is always allowed.
+ * - Setting Active by hand needs an expiry date of today or later, or no dates yet.
+ * - A new start date that brings a Lapsed member's expiry to today or later makes them Active again.
+ * - An Active member whose expiry date moves into the past lapses automatically.
+ * - When an accepted member's dates are first completed, continue to the acceptance email.
+ */
+
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
 
@@ -19,30 +31,23 @@ if (!hash_equals($_SESSION['admin_csrf'] ?? '', $csrf)) {
 }
 
 $uuid = trim((string) ($_POST['id'] ?? ''));
+$memberSince = trim((string) ($_POST['memberSinceDate'] ?? ''));
 $startDate = trim((string) ($_POST['membershipStartDate'] ?? ''));
-$expiryDate = trim((string) ($_POST['membershipExpiryDate'] ?? ''));
-$paymentFrequency = trim((string) ($_POST['paymentFrequency'] ?? 'Not Set'));
-$paymentStatus = trim((string) ($_POST['paymentStatus'] ?? 'Not Recorded'));
-$lastPaymentDate = trim((string) ($_POST['lastPaymentDate'] ?? ''));
-$paidThroughDate = trim((string) ($_POST['paidThroughDate'] ?? ''));
+$requestedStatus = trim((string) ($_POST['status'] ?? ''));
 
 if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
     http_response_code(400);
     exit('Invalid request.');
 }
 
-$returnUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=payments';
+$returnUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=dates';
+$today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
 
-$allowedPaymentFrequencies = ['Not Set', 'Annual', 'Monthly'];
-if (!in_array($paymentFrequency, $allowedPaymentFrequencies, true)) {
-    http_response_code(400);
-    exit('Invalid payment frequency.');
-}
-
-$allowedPaymentStatuses = ['Not Recorded', 'Current', 'Payment Due', 'Overdue', 'Paid In Full', 'Waived'];
-if (!in_array($paymentStatus, $allowedPaymentStatuses, true)) {
-    http_response_code(400);
-    exit('Invalid payment status.');
+function membershipFail(string $message, string $returnUrl): never
+{
+    $_SESSION['admin_error'] = $message;
+    header('Location: ' . $returnUrl);
+    exit;
 }
 
 function validAdminDate(string $value): bool
@@ -54,102 +59,111 @@ function validAdminDate(string $value): bool
     return $date !== false && $date->format('Y-m-d') === $value;
 }
 
-function annualExpiryFromStart(string $startDate): string
-{
-    return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
+if (!validAdminDate($memberSince) || !validAdminDate($startDate)) {
+    membershipFail('Membership dates must be valid dates.', $returnUrl);
 }
 
-function nextPaymentDueFromPaidThrough(string $paidThroughDate): string
-{
-    return (new DateTimeImmutable($paidThroughDate))->modify('+1 day')->format('Y-m-d');
-}
-
-if (!validAdminDate($startDate) || !validAdminDate($expiryDate) || !validAdminDate($lastPaymentDate) || !validAdminDate($paidThroughDate)) {
-    $_SESSION['admin_error'] = 'Membership and payment dates must be valid dates.';
-    header('Location: ' . $returnUrl);
-    exit;
-}
-
-if ($startDate !== '' && $expiryDate === '') {
-    $expiryDate = annualExpiryFromStart($startDate);
-}
-
-if ($startDate !== '' && $expiryDate !== '' && $expiryDate < $startDate) {
-    $_SESSION['admin_error'] = 'Membership expiry date cannot be before the start date.';
-    header('Location: ' . $returnUrl);
-    exit;
-}
-
-if ($paidThroughDate !== '' && $startDate !== '' && $paidThroughDate < $startDate) {
-    $_SESSION['admin_error'] = 'Paid-through date cannot be before the membership start date.';
-    header('Location: ' . $returnUrl);
-    exit;
-}
-
-if ($paymentFrequency === 'Annual' && $paymentStatus === 'Paid In Full' && $paidThroughDate === '' && $expiryDate !== '') {
-    $paidThroughDate = $expiryDate;
-}
-
-$nextPaymentDueDate = $paidThroughDate !== '' ? nextPaymentDueFromPaidThrough($paidThroughDate) : '';
 $redirectToAcceptancePreview = false;
 
 try {
     $db = hwfcMemberDb();
-    $stmt = $db->prepare('SELECT status, membership_id AS membershipId, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate, payment_frequency AS paymentFrequency FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
+    $stmt = $db->prepare('SELECT status, membership_id AS membershipId, member_since_date AS memberSinceDate, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
     $stmt->execute([':uuid' => $uuid]);
-    $application = $stmt->fetch();
+    $member = $stmt->fetch();
 
-    if (!$application) {
-        throw new RuntimeException('Application not found.');
+    if (!$member) {
+        throw new RuntimeException('Member not found.');
     }
-    if ($application['status'] !== 'Active' || !$application['membershipId']) {
-        throw new RuntimeException('Membership details can only be maintained for an active member.');
+    $currentStatus = (string) $member['status'];
+    if (!$member['membershipId'] || !in_array($currentStatus, ['Active', 'Lapsed'], true)) {
+        throw new RuntimeException('Membership dates can only be changed for an accepted member.');
+    }
+    if (!in_array($requestedStatus, ['Active', 'Lapsed'], true)) {
+        $requestedStatus = $currentStatus;
     }
 
-    $wasOnboarded = $application['membershipStartDate']
-        && $application['membershipExpiryDate']
-        && in_array($application['paymentFrequency'], ['Annual', 'Monthly'], true);
+    $oldSince = (string) ($member['memberSinceDate'] ?? '');
+    $oldStart = (string) ($member['membershipStartDate'] ?? '');
+    $oldExpiry = (string) ($member['membershipExpiryDate'] ?? '');
 
-    $update = $db->prepare(<<<'SQL'
-UPDATE membership_applications
-SET membership_start_date = :start_date,
-    membership_expiry_date = :expiry_date,
-    payment_frequency = :payment_frequency,
-    payment_status = :payment_status,
-    last_payment_date = :last_payment_date,
-    paid_through_date = :paid_through_date,
-    next_payment_due_date = :next_payment_due_date,
-    updated_at = :updated_at
-WHERE application_uuid = :uuid
-SQL);
-    $update->execute([
-        ':start_date' => $startDate !== '' ? $startDate : null,
-        ':expiry_date' => $expiryDate !== '' ? $expiryDate : null,
-        ':payment_frequency' => $paymentFrequency,
-        ':payment_status' => $paymentStatus,
-        ':last_payment_date' => $lastPaymentDate !== '' ? $lastPaymentDate : null,
-        ':paid_through_date' => $paidThroughDate !== '' ? $paidThroughDate : null,
-        ':next_payment_due_date' => $nextPaymentDueDate !== '' ? $nextPaymentDueDate : null,
-        ':updated_at' => gmdate('c'),
-        ':uuid' => $uuid,
-    ]);
+    $expiryDate = $startDate !== '' ? hwfcMemberExpiryCalculate($startDate) : '';
+    if ($memberSince === '') {
+        $memberSince = $startDate;
+    }
+    if ($memberSince !== '' && $startDate !== '' && $memberSince > $startDate) {
+        membershipFail('Member Since cannot be after the membership start date.', $returnUrl);
+    }
+    if ($memberSince > $today) {
+        membershipFail('Member Since cannot be in the future.', $returnUrl);
+    }
+    $expiryCurrent = $expiryDate === '' || $expiryDate >= $today;
 
-    hwfcAudit($db, $uuid, 'membership_details_updated', [
-        'membershipId' => $application['membershipId'],
-        'paymentFrequency' => $paymentFrequency,
-        'paymentStatus' => $paymentStatus,
-        'actor' => hwfcAdminActor(),
-    ]);
+    $newStatus = $currentStatus;
+    $statusEvent = null;
+    if ($requestedStatus === 'Active' && $currentStatus === 'Lapsed') {
+        if (!$expiryCurrent) {
+            membershipFail('To make this member Active, set a start date that makes their expiry date today or later.', $returnUrl);
+        }
+        [$newStatus, $statusEvent] = ['Active', 'membership_reactivated'];
+    } elseif ($requestedStatus === 'Lapsed' && $currentStatus === 'Active') {
+        [$newStatus, $statusEvent] = ['Lapsed', 'membership_lapsed'];
+    } elseif ($currentStatus === 'Lapsed' && $expiryDate !== $oldExpiry && $expiryDate !== '' && $expiryCurrent) {
+        [$newStatus, $statusEvent] = ['Active', 'membership_reactivated'];
+    }
 
-    $isReadyForOnboarding = $startDate !== ''
-        && $expiryDate !== ''
-        && in_array($paymentFrequency, ['Annual', 'Monthly'], true);
+    $db->beginTransaction();
+    $db->prepare('UPDATE membership_applications SET member_since_date = :since, membership_start_date = :start, membership_expiry_date = :expiry, status = :status, updated_at = :now WHERE application_uuid = :uuid')
+        ->execute([
+            ':since' => $memberSince !== '' ? $memberSince : null,
+            ':start' => $startDate !== '' ? $startDate : null,
+            ':expiry' => $expiryDate !== '' ? $expiryDate : null,
+            ':status' => $newStatus,
+            ':now' => gmdate('c'),
+            ':uuid' => $uuid,
+        ]);
+    if ($memberSince !== $oldSince || $startDate !== $oldStart || $expiryDate !== $oldExpiry) {
+        hwfcAudit($db, $uuid, 'membership_details_updated', [
+            'membershipId' => $member['membershipId'],
+            'fromMemberSince' => $oldSince !== '' ? $oldSince : null,
+            'memberSince' => $memberSince !== '' ? $memberSince : null,
+            'fromStartDate' => $oldStart !== '' ? $oldStart : null,
+            'fromExpiryDate' => $oldExpiry !== '' ? $oldExpiry : null,
+            'startDate' => $startDate !== '' ? $startDate : null,
+            'expiryDate' => $expiryDate !== '' ? $expiryDate : null,
+            'actor' => hwfcAdminActor(),
+        ]);
+    }
+    if ($statusEvent !== null) {
+        hwfcAudit($db, $uuid, $statusEvent, [
+            'membershipId' => $member['membershipId'],
+            'fromStatus' => $currentStatus,
+            'toStatus' => $newStatus,
+            'expiryDate' => $expiryDate !== '' ? $expiryDate : null,
+            'actor' => hwfcAdminActor(),
+        ]);
+    }
+    $db->commit();
 
-    $redirectToAcceptancePreview = !$wasOnboarded && $isReadyForOnboarding;
-    $_SESSION['admin_flash'] = 'Membership and payment details saved.';
+    // An Active member whose expiry date is now in the past lapses straight away.
+    hwfcMembershipLapsesApply($db);
+
+    $_SESSION['admin_flash'] = match ($statusEvent) {
+        'membership_reactivated' => 'Membership dates saved. The member is Active again.',
+        'membership_lapsed' => 'Membership dates saved. The member is now Lapsed.',
+        default => 'Membership dates saved.',
+    };
+
+    if ($newStatus === 'Active' && !($oldStart !== '' && $oldExpiry !== '') && $startDate !== '' && $expiryDate !== '') {
+        $sent = $db->prepare("SELECT 1 FROM membership_audit WHERE application_uuid = :uuid AND event_type = 'acceptance_email_sent_manually' LIMIT 1");
+        $sent->execute([':uuid' => $uuid]);
+        $redirectToAcceptancePreview = $sent->fetchColumn() === false;
+    }
 } catch (Throwable $e) {
-    error_log('Admin membership details update failed: ' . $e->getMessage());
-    $_SESSION['admin_error'] = $e->getMessage();
+    if (isset($db) && $db->inTransaction()) {
+        $db->rollBack();
+    }
+    error_log('Admin membership dates update failed: ' . $e->getMessage());
+    $_SESSION['admin_error'] = $e instanceof RuntimeException ? $e->getMessage() : 'The membership dates could not be saved.';
 }
 
 if ($redirectToAcceptancePreview) {

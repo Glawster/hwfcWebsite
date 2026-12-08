@@ -30,6 +30,11 @@ foreach ($_POST as $key => $value) {
 }
 
 $errors = hwfcValidateApplication($input);
+// The address is stored as one comma-separated line; the postcode in standard UK form.
+$input['address'] = hwfcMemberAddressJoin([
+    $input['addressLine1'] ?? '', $input['addressLine2'] ?? '', $input['town'] ?? '', $input['county'] ?? '',
+], $input['postcode'] ?? '');
+$input['postcode'] = hwfcMemberPostcodeTidy($input['postcode'] ?? '');
 if ($errors) {
     $_SESSION['member_errors'] = $errors;
     $_SESSION['member_old'] = $input;
@@ -67,7 +72,7 @@ SQL);
         ':preferred_name' => $input['preferred_name'] ?: null,
         ':dob' => $input['date_of_birth'],
         ':address' => $input['address'],
-        ':postcode' => strtoupper($input['postcode']),
+        ':postcode' => $input['postcode'],
         ':email' => strtolower($input['email']),
         ':phone' => $input['phone'],
         ':preferred_contact' => $input['preferred_contact'],

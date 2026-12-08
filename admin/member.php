@@ -47,20 +47,6 @@ function adminDisplayDate(?string $iso): string
     }
 }
 
-function adminRenewalDate(?string $expiryDate): string
-{
-    $value = trim((string) $expiryDate);
-    if ($value === '') {
-        return '—';
-    }
-
-    try {
-        return (new DateTimeImmutable($value))->modify('+1 day')->format('d M Y');
-    } catch (Throwable) {
-        return $value;
-    }
-}
-
 function adminAuditColumns(?string $json): array
 {
     $columns = ['from' => [], 'to' => [], 'who' => []];
@@ -87,18 +73,13 @@ function adminAuditColumns(?string $json): array
     return $columns;
 }
 
-function adminMoney(int $pence): string
-{
-    return '£' . number_format($pence / 100, 2);
-}
-
 $uuid = trim((string) ($_GET['id'] ?? ''));
 if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
     http_response_code(404);
     exit('Application not found.');
 }
 
-$allowedTabs = ['details', 'dates', 'payments', 'sessions', 'notes', 'history', 'dataProtection'];
+$allowedTabs = ['details', 'dates', 'notes', 'history', 'dataProtection'];
 $activeTab = trim((string) ($_GET['tab'] ?? 'details'));
 if (!in_array($activeTab, $allowedTabs, true)) {
     $activeTab = 'details';
@@ -106,6 +87,7 @@ if (!in_array($activeTab, $allowedTabs, true)) {
 
 try {
     $db = hwfcMemberDb();
+    hwfcMembershipLapsesApply($db);
     $stmt = $db->prepare(<<<'SQL'
 SELECT application_uuid AS applicationUuid,
        membership_id AS membershipId,
@@ -122,13 +104,9 @@ SELECT application_uuid AS applicationUuid,
        privacy_version AS privacyVersion,
        admin_notes AS adminNotes,
        form_answers AS formAnswers,
+       member_since_date AS memberSinceDate,
        membership_start_date AS membershipStartDate,
        membership_expiry_date AS membershipExpiryDate,
-       payment_frequency AS paymentFrequency,
-       payment_status AS paymentStatus,
-       last_payment_date AS lastPaymentDate,
-       paid_through_date AS paidThroughDate,
-       next_payment_due_date AS nextPaymentDueDate,
        submitted_at AS submittedAt,
        updated_at AS updatedAt,
        status
@@ -139,18 +117,7 @@ SQL);
     $stmt->execute([':uuid' => $uuid]);
     $application = $stmt->fetch();
 
-    $paymentStmt = $db->prepare(<<<'SQL'
-SELECT payment_date AS paymentDate,
-       amount_pence AS amountPence,
-       payment_type AS paymentType,
-       paid_through_date AS paidThroughDate,
-       recorded_at AS recordedAt
-FROM membership_payments
-WHERE application_uuid = :uuid
-ORDER BY payment_date DESC, id DESC
-SQL);
-    $paymentStmt->execute([':uuid' => $uuid]);
-    $paymentHistory = $paymentStmt->fetchAll();
+    $returningMatches = $application && $application['status'] === 'Pending' ? hwfcMemberReturningMatchesFind($db, $uuid) : [];
 
     $auditHistory = [];
     if ($activeTab === 'history') {
@@ -206,8 +173,6 @@ function memberTabUrl(string $uuid, string $tab): string
             <?php foreach ([
                 'details' => 'Member Details',
                 'dates' => 'Date Details',
-                'payments' => 'Payment Details',
-                'sessions' => 'Session Details',
                 'notes' => 'Notes',
                 'history' => 'History',
                 'dataProtection' => 'Data Protection',
@@ -237,6 +202,28 @@ function memberTabUrl(string $uuid, string $tab): string
                     </form>
                 </div>
             </section>
+            <?php if ($returningMatches): ?>
+            <section class="adminActionPanel adminReturningMember" aria-labelledby="returningMemberHeading">
+                <h2 id="returningMemberHeading">Possible Returning Member</h2>
+                <p>This application may be from someone who is already a member. If it is the same person, rejoin them instead of accepting: their existing record and Membership ID are kept, this application's details replace the old ones, Member Since stays the same, and this application is merged into that record. This cannot be undone.</p>
+                <?php foreach ($returningMatches as $match): ?>
+                    <form method="post" action="/admin/memberRejoin.php" class="adminRejoinForm">
+                        <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
+                        <input type="hidden" name="member" value="<?= adminEsc($match['applicationUuid']) ?>">
+                        <p><a class="adminTableLink" href="<?= adminEsc(memberTabUrl((string) $match['applicationUuid'], 'details')) ?>"><?= adminEsc(trim($match['firstName'] . ' ' . $match['lastName'])) ?> · <?= adminEsc($match['membershipId']) ?></a>
+                            — <?= adminEsc($match['status']) ?><?php if ($match['membershipExpiryDate']): ?>, expiry <?= adminEsc(adminDisplayDate($match['membershipExpiryDate'])) ?><?php endif; ?><?php if ($match['memberSinceDate']): ?>, member since <?= adminEsc(adminDisplayDate($match['memberSinceDate'])) ?><?php endif; ?>
+                            <small>(matched by <?= adminEsc(implode(' and ', array_filter([(int) $match['nameMatch'] ? 'name and date of birth' : '', (int) $match['emailMatch'] ? 'email address' : '']))) ?>)</small></p>
+                        <div class="adminActionRow">
+                            <label>New Membership Start Date
+                                <input type="date" name="membershipStartDate" value="<?= adminEsc((new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d')) ?>" required>
+                            </label>
+                            <button class="button buttonPrimary" type="submit">Rejoin As <?= adminEsc($match['membershipId']) ?></button>
+                        </div>
+                    </form>
+                <?php endforeach; ?>
+            </section>
+            <?php endif; ?>
             <?php elseif ($application['status'] === 'Active' && $application['membershipId']): ?>
             <section class="adminActionPanel" aria-labelledby="applicationActionsHeading">
                 <h2 id="applicationActionsHeading">Application Actions</h2>
@@ -302,113 +289,39 @@ function memberTabUrl(string $uuid, string $tab): string
                 <?php else: ?>
                     <dl class="adminDetailGrid">
                         <div><dt>Membership Status</dt><dd><?= adminEsc($application['status']) ?></dd></div>
-                        <div><dt>Member Since</dt><dd><?= adminEsc(adminDisplayDate($application['membershipStartDate'])) ?></dd></div>
-                        <div><dt>Renewal Date</dt><dd><?= adminEsc(adminRenewalDate($application['membershipExpiryDate'])) ?></dd></div>
+                        <div><dt>Member Since</dt><dd><?= adminEsc(adminDisplayDate($application['memberSinceDate'])) ?></dd></div>
+                        <div><dt>Membership Start</dt><dd><?= adminEsc(adminDisplayDate($application['membershipStartDate'])) ?></dd></div>
                         <div><dt>Expiry Date</dt><dd><?= adminEsc(adminDisplayDate($application['membershipExpiryDate'])) ?></dd></div>
-                        <div><dt>Last Payment</dt><dd><?= adminEsc(adminDisplayDate($application['lastPaymentDate'])) ?></dd></div>
-                        <div><dt>Paid Through</dt><dd><?= adminEsc(adminDisplayDate($application['paidThroughDate'])) ?></dd></div>
-                        <div><dt>Next Payment Due</dt><dd><?= adminEsc(adminDisplayDate($application['nextPaymentDueDate'])) ?></dd></div>
                     </dl>
                     <?php if ($application['status'] === 'Lapsed' && filter_var($application['email'], FILTER_VALIDATE_EMAIL)): ?>
                         <div class="adminActionRow adminSectionAction">
                             <a class="button buttonPrimary" href="/admin/memberRenewalReminder.php?id=<?= adminEsc(rawurlencode($uuid)) ?>">Send Renewal Reminder</a>
                         </div>
                     <?php endif; ?>
-                <?php endif; ?>
-            </section>
 
-        <?php elseif ($activeTab === 'payments'): ?>
-            <section class="adminDetailPanel">
-                <h2>Payment Details</h2>
-                <?php if (!$application['membershipId']): ?>
-                    <p class="adminHelp">Payment details become available after the application is accepted and a Membership ID is assigned.</p>
-                <?php else: ?>
-                    <dl class="adminDetailGrid">
-                        <div><dt>Payment Plan</dt><dd><?= adminEsc($application['paymentFrequency'] ?: 'Not Set') ?></dd></div>
-                        <div><dt>Payment Status</dt><dd><?= adminEsc($application['paymentStatus'] ?: 'Not Recorded') ?></dd></div>
-                        <div class="adminDetailRowStart"><dt>Last Payment</dt><dd><?= adminEsc(adminDisplayDate($application['lastPaymentDate'])) ?></dd></div>
-                        <div><dt>Paid Through</dt><dd><?= adminEsc(adminDisplayDate($application['paidThroughDate'])) ?></dd></div>
-                        <div><dt>Next Payment Due</dt><dd><?= adminEsc(adminDisplayDate($application['nextPaymentDueDate'])) ?></dd></div>
-                    </dl>
-
-                    <?php if ($application['status'] === 'Active'): ?>
-                        <h3>Membership And Payment Settings</h3>
+                    <?php if (in_array($application['status'], ['Active', 'Lapsed'], true)): ?>
+                        <h3>Change Membership Dates Or Status</h3>
                         <form method="post" action="/admin/memberMembership.php" class="adminMembershipForm">
                             <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
                             <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
                             <div class="adminFormGrid">
+                                <label>Member Since
+                                    <input type="date" name="memberSinceDate" value="<?= adminEsc($application['memberSinceDate'] ?? '') ?>">
+                                </label>
                                 <label>Membership Start Date
                                     <input type="date" name="membershipStartDate" value="<?= adminEsc($application['membershipStartDate'] ?? '') ?>">
                                 </label>
-                                <label>Membership Expiry Date
-                                    <input type="date" name="membershipExpiryDate" value="<?= adminEsc($application['membershipExpiryDate'] ?? '') ?>">
-                                </label>
-                                <label>Payment Frequency
-                                    <select name="paymentFrequency">
-                                        <?php foreach (['Not Set', 'Annual', 'Monthly'] as $frequencyOption): ?>
-                                            <option value="<?= adminEsc($frequencyOption) ?>"<?= $application['paymentFrequency'] === $frequencyOption ? ' selected' : '' ?>><?= adminEsc($frequencyOption) ?></option>
+                                <label>Membership Status
+                                    <select name="status">
+                                        <?php foreach (['Active', 'Lapsed'] as $statusOption): ?>
+                                            <option value="<?= adminEsc($statusOption) ?>"<?= $application['status'] === $statusOption ? ' selected' : '' ?>><?= adminEsc($statusOption) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                </label>
-                                <label>Payment Status
-                                    <select name="paymentStatus">
-                                        <?php foreach (['Not Recorded', 'Current', 'Payment Due', 'Overdue', 'Paid In Full', 'Waived'] as $paymentOption): ?>
-                                            <option value="<?= adminEsc($paymentOption) ?>"<?= $application['paymentStatus'] === $paymentOption ? ' selected' : '' ?>><?= adminEsc($paymentOption) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </label>
-                                <label>Last Payment Date
-                                    <input type="date" name="lastPaymentDate" value="<?= adminEsc($application['lastPaymentDate'] ?? '') ?>">
-                                </label>
-                                <label>Paid Through
-                                    <input type="date" name="paidThroughDate" value="<?= adminEsc($application['paidThroughDate'] ?? '') ?>">
-                                </label>
-                                <label>Next Payment Due
-                                    <input type="date" value="<?= adminEsc($application['nextPaymentDueDate'] ?? '') ?>" readonly>
                                 </label>
                             </div>
-                            <p class="adminHelp">Membership expiry is the end of the annual membership period. For monthly payments, Paid Through records how far payments currently cover the member; Next Payment Due is calculated as the following day.</p>
-                            <button class="button buttonPrimary" type="submit">Save Membership Details</button>
+                            <p class="adminHelp">Member Since is when they first joined the club and does not change when they renew; blank sets it to the start date. Membership Start Date is when they paid their latest yearly subscription. The expiry date is always one year after the start date, less a day. To renew, set the new start date. Members become Lapsed automatically once their expiry date has passed; a new start date that brings expiry to today or later makes a Lapsed member Active again. To make a member Active by hand, their expiry date must be today or later, or they must have no dates yet.</p>
+                            <button class="button buttonPrimary" type="submit">Save Membership Dates</button>
                         </form>
-
-                        <h3>Record Payment</h3>
-                        <p class="adminHelp">Use these after confirming the bank transfer.</p>
-                        <div class="adminActionRow">
-                            <form method="post" action="/admin/memberPayment.php">
-                                <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
-                                <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
-                                <input type="hidden" name="paymentType" value="monthly">
-                                <button class="button buttonPrimary" type="submit">Record £5 Monthly Payment</button>
-                            </form>
-                            <form method="post" action="/admin/memberPayment.php">
-                                <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
-                                <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
-                                <input type="hidden" name="paymentType" value="annual">
-                                <button class="button buttonSecondary" type="submit">Record £60 Annual Payment</button>
-                            </form>
-                        </div>
-                    <?php endif; ?>
-
-                    <h3>Payment History</h3>
-                    <?php if (!$paymentHistory): ?>
-                        <p class="adminHelp">No membership payments have been recorded yet.</p>
-                    <?php else: ?>
-                        <div class="adminTableWrap">
-                            <table class="adminTable">
-                                <thead><tr><th>Payment Date</th><th>Type</th><th>Amount</th><th>Paid Through</th><th>Recorded</th></tr></thead>
-                                <tbody>
-                                <?php foreach ($paymentHistory as $payment): ?>
-                                    <tr>
-                                        <td><?= adminEsc(adminDisplayDate($payment['paymentDate'])) ?></td>
-                                        <td><?= adminEsc(ucfirst((string) $payment['paymentType'])) ?></td>
-                                        <td><?= adminEsc(adminMoney((int) $payment['amountPence'])) ?></td>
-                                        <td><?= adminEsc(adminDisplayDate($payment['paidThroughDate'])) ?></td>
-                                        <td><?= adminEsc(adminDate((string) $payment['recordedAt'])) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
                     <?php endif; ?>
                 <?php endif; ?>
             </section>
@@ -496,14 +409,6 @@ function memberTabUrl(string $uuid, string $tab): string
                 </form>
             </section>
 
-        <?php elseif ($activeTab === 'sessions'): ?>
-            <section class="adminDetailPanel">
-                <h2>Session Details</h2>
-                <div class="adminDataNotice">
-                    Individual member session attendance is not currently stored by the website. organiseMyFooty imports only aggregate attendance totals for session-income reconciliation, so there is no reliable per-member session history to display yet.
-                </div>
-                <p><a class="textLink" href="/admin/sessionTakings.php">Open Session Takings →</a></p>
-            </section>
         <?php endif; ?>
         </div>
     </div>

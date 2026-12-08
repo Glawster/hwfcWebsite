@@ -23,7 +23,7 @@ Deferred to 0.7 and later increments:
 - application acceptance/rejection UI;
 - permanent Membership IDs;
 - membership periods, expiry and renewals;
-- payment tracking and shared bank-transfer instructions;
+- shared bank-transfer instructions in the acceptance email (payments themselves are not tracked on the website; see [REQ-010](../project/requirements/features/010-removeFinancialTracking.md));
 - spreadsheet/vCard import/export;
 - virtual membership cards.
 
@@ -62,7 +62,7 @@ A pending membership application stores:
 - first and last name;
 - optional preferred name;
 - date of birth;
-- home address and postcode;
+- home address (one line, parts separated by commas) and postcode (UK postcodes in standard form, such as `BT27 5EU`);
 - email and telephone number;
 - preferred contact method;
 - explicitly selected membership section;
@@ -83,18 +83,27 @@ The member record at `/admin/member.php?id=<application UUID>` groups administra
 | Tab | Purpose |
 | --- | --- |
 | Member Details | Identity, contact information and application actions. |
-| Date Details | Membership dates and renewal information. |
-| Payment Details | Membership payment administration and recorded payments. |
-| Session Details | Attendance availability and a link to Session Takings. |
+| Date Details | Membership status, start and expiry dates and renewal date; change the dates or set Active/Lapsed; send a renewal reminder to Lapsed members. |
 | Notes | Internal administration notes. Saving or validation errors return to this tab. |
 | History | All stored audit events for this application, newest first, with timestamps and recorded details. |
 | Data Protection | Privacy notice, photography/publicity consent and the home for subject-access, correction, retention and erasure workflows. |
 
-The selected tab uses club red, with a darker red interaction state. Update Consent uses the same red primary-button style as other save actions, and returns to Data Protection after saving. Session Takings displays the attendance-report filename as ordinary text within its help paragraph.
+The selected tab uses club red, with a darker red interaction state. Update Consent uses the same red primary-button style as other save actions, and returns to Data Protection after saving.
 
 On desktop, Member Details places Membership ID beside the three name fields. Date Of Birth occupies the first column on its own row. Home Address starts the next row and spans three columns with Postcode in the fourth. Email starts a separate contact row followed by Telephone and Preferred Contact. The grid adapts to two columns on tablet and one on mobile, with Home Address spanning the available width.
 
-Payment Details places Last Payment, Paid Through and Next Payment Due together on a separate desktop row below Payment Plan and Payment Status. These fields wrap to the available columns on smaller screens.
+### Membership dates and Lapsed
+
+Membership payments, payment plans and session takings are not tracked on the website ([REQ-010](../project/requirements/features/010-removeFinancialTracking.md)). Members still pay by bank transfer using the details in the acceptance email; the treasurer keeps those records outside the website.
+
+- **Dates:** Date Details on an Active or Lapsed member edits **Member Since** (`member_since_date`, when they first joined; unchanged on renewal; blank defaults to the start date; not after the start date or in the future) and **Membership Start Date** (latest yearly subscription). The expiry date is always start + 1 year − 1 day: it is shown but never entered, and a posted or imported expiry is ignored. Renew by setting the new start date. There is no separate renewal date.
+- **Upgrade:** opening the database with 0.6a6 adds `member_since_date` once and fills it from each member's existing start date. Correct it on Date Details where a member joined earlier. Leaving expiry blank sets it to one year less a day after the start. Expiry cannot be before the start. Each change is recorded in History with the old and new dates.
+- **Automatic lapsing:** an Active member whose expiry date has passed (UK date) becomes Lapsed the next time an administrator opens the dashboard, the Members page, a member record or the export. History records it with the actor `automatic (expiry date passed)`. Members with no expiry date never lapse automatically.
+- **Renewing:** saving a start date that brings a Lapsed member's expiry to today or later makes them Active again, recorded as `membership_reactivated`.
+- **By hand:** the Status choice on the same form marks an Active member Lapsed at any time, or a Lapsed member Active if their expiry date is today or later (or they have no dates yet). Both are recorded under the administrator's name.
+- Only accepted members (with a Membership ID) can be Active or Lapsed. Pending and Rejected are handled on Member Details as before.
+- Lapsed members show the **Send Renewal Reminder** button on Date Details.
+- **Returning members:** a Pending application whose first and last name (case and surrounding spaces ignored) and date of birth, or email address (case ignored), match an Active or Lapsed member with a Membership ID shows a Possible Returning Member panel. The import placeholder date of birth `1970-01-01` never matches. **Rejoin As HWFC-…** (`/admin/memberRejoin.php`) re-checks the match, copies the application's personal details, contacts, health, consent and privacy version onto the existing record, keeps Membership ID, Member Since, notes and Form Answers, sets the new start date with derived expiry and status Active, appends a note, moves the application's History to the member, deletes the duplicate application, records `member_rejoined` (field names only) and opens the acceptance email. It cannot be undone.
 
 History is scoped to the application UUID, not a search across people with matching names or email addresses. Recorded lapse and return events appear together when they belong to that same application. Separate applications are not automatically linked, and missing historical events cannot be reconstructed. No audit events produces an explicit empty-history message. Audit details are displayed as escaped text in From, To and Who columns: previous values go under From, new values and other recorded context under To, and the recorded actor under Who. Missing values display a dash; historical actor labels are shown as recorded.
 
@@ -110,7 +119,7 @@ Use test records and the same website build containing these changes.
 4. Change photography/publicity consent on a test record. Confirm the red Update Consent button saves the choice and returns to Data Protection. Confirm consent controls no longer appear in Member Details.
 5. Open History and confirm the note and consent audit events appear, newest first, with their recorded details. Check a second member to confirm events are isolated. A record with no events must show the empty-history message.
 6. Where recorded lapse and return events exist for the same application, confirm both appear in History. This tab does not create lapse/return events or merge separate applications.
-7. Open Session Takings and confirm the attendance-report filename has the same font and size as its surrounding help text.
+7. On a test member, change the expiry date to a past date and save: confirm the member becomes Lapsed. Change it to a future date and confirm they are Active again. Set Lapsed by hand and back to Active, and confirm each appears in History.
 8. Repeat the tab checks at a narrow mobile width; confirm tabs remain reachable and history tables scroll within their container.
 
 ## Member import
@@ -140,18 +149,22 @@ Mapping from the form:
 - "Full name" is split at the last space: the final word becomes the last name. Check multi-word surnames after import and correct them if needed.
 - Names written with a capital after a leading O, such as `OHara` or `ONeill`, are imported as `O'Hara` and `O'Neill`. This applies to member and emergency-contact names. Other spellings, such as `Ohara`, are left unchanged.
 - Email addresses are saved in lowercase with any spaces removed.
-- An optional "Membership start date" column (`dd/mm/yyyy`) sets each member's start date; the club adds it to the sheet. Rows without one use the optional default start date on the upload form. Membership expiry is set to one year less a day after the start date, matching Date Details. Accepting the member keeps these dates; payment plan and status are still set on the member record.
+- Addresses are stored as one line with commas between the parts. If the sheet has "Address line 1", "Address line 2", "Town or city" and "County" columns, they are used instead of "Home address" and joined with commas (blank parts are left out). A "Home address" typed on several lines has its lines joined with commas, spacing is tidied, and a postcode repeated at the end is removed. A one-line address such as `7, The Close Lisburn` is kept as typed, because the street and town cannot be told apart reliably; correct it by export, edit and re-import.
+- UK postcodes are saved in standard form, capitals with one space before the last three characters (`bt275eu` becomes `BT27 5EU`). A postcode that is not a UK postcode, such as an Irish Eircode, is kept as typed in capitals and the preview shows a warning.
+- An optional "Membership start date" column (`dd/mm/yyyy`) sets each member's start date; the club adds it to the sheet. Rows without one use the optional default start date on the upload form. Membership expiry is set to one year less a day after the start date, matching Date Details. Accepting the member keeps these dates.
 - Medical, allergy, emergency-medication, mobility and other support answers are combined into the member's health information. "No", "None" and "N/A" style answers are ignored.
 - Photography/publicity consent is recorded only for "Yes"; "Please ask me first" is stored as no consent, and the original answer is kept in Form Answers.
 - Membership type, club news, WhatsApp group, photo, volunteering and the four confirmation answers are stored together in the member's **Form Answers** field, one labelled line each (for example `Membership type: Playing member`). Form Answers is shown as one block on Member Details and is separate from the administrators' Notes, which receive only the import line and any date-of-birth placeholder note.
 - The form has no relationship field for the second emergency contact, so it is left blank unless the sheet has a "Second emergency contact relationship" column, as the export does.
-- A "Membership expiry date" column overrides the calculated expiry. Payment columns are ignored for new members, who are Pending; set payment details after acceptance.
+- A "Membership expiry date" column is ignored: expiry is always one year less a day after the start date.
+- An optional "Member since" column (`dd/mm/yyyy`) sets when the member first joined; without it, Member since is the start date. In update mode a changed Member since is shown and applied like other fields.
+- Payment columns (Payment plan, Payment status, Last payment date, Paid through date, Next payment due date) in files exported before 0.6a6 are ignored.
 - A row with a Membership ID that is not in the register is Invalid. Leave Membership ID blank to add a new member.
 - The privacy-notice version is recorded as `Member Responses Google Form`.
 
 ### Member export
 
-Export CSV on the same page downloads every `Pending`, `Active` and `Lapsed` member in the same column layout as the Google Form, followed by Membership start date, Membership ID, Status, Membership expiry date, Payment plan, Payment status, Last payment date, Paid through date, Next payment due date, Second emergency contact relationship and Application reference. The file can be worked on offline and read by the import. Rejected applications are excluded.
+Export CSV on the same page downloads every `Pending`, `Active` and `Lapsed` member in the same column layout as the Google Form, followed by Member since, Membership start date, Membership ID, Status, Membership expiry date, Second emergency contact relationship and Application reference. The file can be worked on offline and read by the import. Rejected applications are excluded.
 
 - Health information is split back into the form's questions using the labels the import created. Health text from the website application form has no labels, so it is placed under the medical-condition question.
 - Membership type, club news, WhatsApp, volunteering, the original photo answer and the four confirmation answers are read from Form Answers by their labels. They are blank for members who applied on the website.
@@ -165,10 +178,9 @@ The file name defaults to `yyyymmdd HWFC Member Export.csv` using today's date a
 Tick "Update existing members matched by Membership ID" when uploading an edited export. Rows with a Membership ID are compared with that member in export format, so an unedited export shows every member as Unchanged.
 
 - Blank cells leave the stored value unchanged; clear values on the member record instead.
-- Membership ID, Status, Timestamp, Application reference and Next payment due date are not changed by import.
+- Membership ID, Status, Timestamp and Application reference are not changed by import. Set Active or Lapsed on the member's Date Details tab.
 - Changed form answers (membership type, club news, WhatsApp, photo, volunteering, confirmations) are shown individually in the preview and rewrite the Form Answers block. A changed photo answer also sets the photography consent: only "Yes" counts as consent. A changed Status is reported as a warning; accept, reject or undo from the member record.
-- Changing the start date without changing the expiry date moves expiry to one year less a day after the new start, as on Date Details.
-- Payment plan (`Not Set`, `Annual`, `Monthly`), payment status, last payment date and paid-through date can be changed only for `Active` members, using the same values as the Payment Details tab. Next payment due is recalculated as the day after paid-through.
+- Changing the start date sets expiry to one year less a day after the new start, as on Date Details. An edited Membership expiry date is ignored, with a warning in the preview.
 - Health columns are compared together. If they differ, the member's health information is rebuilt from the row.
 - When applying, a member edited on the website after the preview is skipped and reported; upload again to review the latest values.
 - Each update records a `member_import_updated` History event listing the changed field names, file name and spreadsheet row. Values are not copied into the audit trail.
@@ -189,7 +201,7 @@ Run on staging (`HWFC_ENV=staging`, signed in with a staging administrator accou
 5. Upload the same file again and confirm every imported row is a Duplicate and the import button is not offered.
 6. Export CSV, open it in a spreadsheet, and confirm the columns match the Google Form and rejected applications are absent. Delete the downloaded file afterwards.
 7. Upload the exported CSV and confirm all rows are Duplicates.
-8. Accept two imported members, export, change one member's address and payment plan, and the other's address. Upload with update mode ticked and confirm both appear as Update with old and new values, and the rest as Unchanged.
+8. Accept two imported members, export, change one member's address and start date, and the other's address. Upload with update mode ticked and confirm both appear as Update with old and new values, and the rest as Unchanged.
 9. Use Uncheck All, tick only the first member, apply, and confirm only that member changed and their History shows `member_import_updated` with field names only.
 10. Confirm the export file name defaults to today's `yyyymmdd HWFC Member Export.csv` and that a typed name is used instead.
 
@@ -241,6 +253,43 @@ php members/bin/memberData.php delete --email=member@example.com --confirm
 ```
 
 The personal application row is deleted. A non-personal audit event containing the application UUID, action and timestamp remains to record that a deletion process occurred.
+
+## Tidying existing addresses and postcodes (0.6a6)
+
+Records saved before 0.6a6 may have postcodes without the space and addresses typed on several lines. Tidy them once per site with:
+
+```sh
+cd <site folder>
+DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess)
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --dry-run
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --yes
+```
+
+- `--dry-run` lists each member whose address or postcode would change, with the old and new values, and changes nothing.
+- `--yes` writes a backup beside the database, `membersBackupBeforeAddressTidy-YYYYMMDD-HHMMSS.sqlite`, then makes the changes and adds a `member_address_tidied` History entry to each changed record naming the fields changed (not the values). Delete the backup once you have checked the members.
+- It applies the same rules as the import: UK postcodes in standard form, address lines joined with commas, spacing tidied, a repeated postcode removed. One-line addresses keep their wording.
+- Postcodes that are not UK postcodes are listed for checking and left alone.
+- Running it again reports "Nothing to tidy".
+
+## Removing stored financial data (0.6a6)
+
+Databases created before 0.6a6 still hold membership payments, session takings and payment fields. They are no longer shown or used, and are deleted once per site with:
+
+```sh
+cd <site folder>
+DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess)
+HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --dry-run
+HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --yes
+```
+
+- `--dry-run` lists what would be removed and changes nothing. Nothing is removed without `--yes`.
+- `--yes` first writes a complete backup beside the database, `membersBackupBeforeFinancialRemoval-YYYYMMDD-HHMMSS.sqlite` (readable only by the hosting account), and stops if it cannot.
+- It then removes the `membership_payments` and `session_takings` tables, the five payment columns on member records, "membership payment recorded" History entries, and payment fields inside other History entries, all in one step. It records a `financial_data_removed` event (shown on Audit → Member Changes) and compacts the database.
+- Membership dates, statuses (including Lapsed), notes, consent and kit orders are not touched.
+- Running it again reports "Nothing to remove". The website works the same before and after it runs.
+- Run it on staging first, check a few member records, then on production.
+
+**The backup still contains the financial data.** Decide whether the club needs to keep it (for example for the treasurer's records); if so, move it to a secure private location, otherwise delete it with `rm`. Do not leave it indefinitely next to the database.
 
 ## Privacy notice version
 

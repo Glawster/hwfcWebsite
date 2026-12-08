@@ -67,7 +67,10 @@ function errorFor(string $key): string
 <div class="field"><label for="last_name">Last name</label><input id="last_name" name="last_name" value="<?= old('last_name') ?>" autocomplete="family-name" required><?= errorFor('last_name') ?></div>
 <div class="field"><label for="preferred_name">Preferred name <span class="formNote">(optional)</span></label><input id="preferred_name" name="preferred_name" value="<?= old('preferred_name') ?>"></div>
 <div class="field"><label for="date_of_birth">Date of birth</label><input type="date" id="date_of_birth" name="date_of_birth" value="<?= old('date_of_birth') ?>" autocomplete="bday" required><?= errorFor('date_of_birth') ?></div>
-<div class="field fieldFull"><label for="address">Home address</label><textarea id="address" name="address" autocomplete="street-address" required><?= old('address') ?></textarea><?= errorFor('address') ?></div>
+<div class="field fieldFull"><label for="addressLine1">Address line 1</label><input id="addressLine1" name="addressLine1" value="<?= old('addressLine1') ?>" autocomplete="address-line1" required><?= errorFor('addressLine1') ?></div>
+<div class="field fieldFull"><label for="addressLine2">Address line 2 <span class="formNote">(optional)</span></label><input id="addressLine2" name="addressLine2" value="<?= old('addressLine2') ?>" autocomplete="address-line2"></div>
+<div class="field"><label for="town">Town or city</label><input id="town" name="town" value="<?= old('town') ?>" autocomplete="address-level2" required><?= errorFor('town') ?></div>
+<div class="field"><label for="county">County <span class="formNote">(optional)</span></label><input id="county" name="county" value="<?= old('county') ?>" autocomplete="address-level1"></div>
 <div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" value="<?= old('postcode') ?>" autocomplete="postal-code" required><?= errorFor('postcode') ?></div>
 <div class="field"><label for="phone">Telephone number</label><input id="phone" name="phone" value="<?= old('phone') ?>" autocomplete="tel" inputmode="tel" required><?= errorFor('phone') ?></div>
 <div class="field"><label for="email">Email address</label><input type="email" id="email" name="email" value="<?= old('email') ?>" autocomplete="email" required><?= errorFor('email') ?></div>

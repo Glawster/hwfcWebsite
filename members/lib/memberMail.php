@@ -39,13 +39,9 @@ function hwfcMembershipAcceptanceMessage(array $member, array $config): array
     $firstName = trim((string) (($member['preferredName'] ?? '') ?: ($member['firstName'] ?? '')));
     $startDate = trim((string) ($member['membershipStartDate'] ?? ''));
     $expiryDate = trim((string) ($member['membershipExpiryDate'] ?? ''));
-    $frequency = trim((string) ($member['paymentFrequency'] ?? ''));
 
     if ($membershipId === '' || $startDate === '' || $expiryDate === '') {
         throw new RuntimeException('Set the Membership ID and membership dates before sending the acceptance email.');
-    }
-    if (!in_array($frequency, ['Annual', 'Monthly'], true)) {
-        throw new RuntimeException('Choose Annual or Monthly payment frequency before sending the acceptance email.');
     }
 
     $bank = $config['bank'] ?? [];
@@ -68,7 +64,6 @@ function hwfcMembershipAcceptanceMessage(array $member, array $config): array
         '',
         'Membership ID: ' . $membershipId,
         'Membership period: ' . $startDate . ' to ' . $expiryDate,
-        'Payment plan: ' . $frequency,
         '',
         'Membership costs £60 per year, or £5 per month if paying monthly.',
         '',
@@ -79,7 +74,6 @@ function hwfcMembershipAcceptanceMessage(array $member, array $config): array
         'Payment reference: ' . $membershipId,
         '',
         'Please use your Membership ID as the payment reference so we can match the payment to your membership.',
-        'Your payment status will be updated after the club confirms the bank transfer.',
         '',
         'If you have any questions, contact ' . $contactEmail . '.',
         '',

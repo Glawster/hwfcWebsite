@@ -45,13 +45,9 @@ CREATE TABLE IF NOT EXISTS membership_applications (
     photo_consent INTEGER NOT NULL DEFAULT 0,
     privacy_version TEXT NOT NULL,
     admin_notes TEXT,
+    member_since_date TEXT,
     membership_start_date TEXT,
     membership_expiry_date TEXT,
-    payment_frequency TEXT NOT NULL DEFAULT 'Not Set',
-    payment_status TEXT NOT NULL DEFAULT 'Not Recorded',
-    last_payment_date TEXT,
-    paid_through_date TEXT,
-    next_payment_due_date TEXT,
     submitted_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Pending'
@@ -76,20 +72,10 @@ SQL);
     if (!in_array('membership_expiry_date', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN membership_expiry_date TEXT');
     }
-    if (!in_array('payment_frequency', $columnNames, true)) {
-        $db->exec("ALTER TABLE membership_applications ADD COLUMN payment_frequency TEXT NOT NULL DEFAULT 'Not Set'");
-    }
-    if (!in_array('payment_status', $columnNames, true)) {
-        $db->exec("ALTER TABLE membership_applications ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'Not Recorded'");
-    }
-    if (!in_array('last_payment_date', $columnNames, true)) {
-        $db->exec('ALTER TABLE membership_applications ADD COLUMN last_payment_date TEXT');
-    }
-    if (!in_array('paid_through_date', $columnNames, true)) {
-        $db->exec('ALTER TABLE membership_applications ADD COLUMN paid_through_date TEXT');
-    }
-    if (!in_array('next_payment_due_date', $columnNames, true)) {
-        $db->exec('ALTER TABLE membership_applications ADD COLUMN next_payment_due_date TEXT');
+    if (!in_array('member_since_date', $columnNames, true)) {
+        // Member Since (first joined) was previously shown from the start date; keep that as the starting value.
+        $db->exec('ALTER TABLE membership_applications ADD COLUMN member_since_date TEXT');
+        $db->exec('UPDATE membership_applications SET member_since_date = membership_start_date WHERE membership_start_date IS NOT NULL');
     }
     if (!in_array('form_answers', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN form_answers TEXT');
@@ -113,57 +99,6 @@ CREATE TABLE IF NOT EXISTS membership_audit (
     details TEXT
 )
 SQL);
-
-    $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS membership_payments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    application_uuid TEXT NOT NULL,
-    membership_id TEXT NOT NULL,
-    payment_date TEXT NOT NULL,
-    amount_pence INTEGER NOT NULL,
-    payment_type TEXT NOT NULL,
-    paid_through_date TEXT,
-    recorded_at TEXT NOT NULL,
-    FOREIGN KEY (application_uuid) REFERENCES membership_applications(application_uuid)
-)
-SQL);
-    $db->exec('CREATE INDEX IF NOT EXISTS membership_payments_application_idx ON membership_payments (application_uuid, payment_date DESC, id DESC)');
-
-    $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS session_takings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_date TEXT NOT NULL,
-    session_name TEXT NOT NULL,
-    member_count INTEGER NOT NULL DEFAULT 0,
-    visitor_count INTEGER NOT NULL DEFAULT 0,
-    member_rate_pence INTEGER NOT NULL DEFAULT 200,
-    visitor_rate_pence INTEGER NOT NULL DEFAULT 300,
-    total_pence INTEGER NOT NULL,
-    collected_by TEXT,
-    notes TEXT,
-    recorded_at TEXT NOT NULL,
-    attendance_source TEXT NOT NULL DEFAULT 'manual',
-    venue TEXT,
-    expected_total_pence INTEGER,
-    actual_total_pence INTEGER
-)
-SQL);
-
-    $takingsColumns = $db->query('PRAGMA table_info(session_takings)')->fetchAll();
-    $takingsColumnNames = array_column($takingsColumns, 'name');
-    if (!in_array('attendance_source', $takingsColumnNames, true)) {
-        $db->exec("ALTER TABLE session_takings ADD COLUMN attendance_source TEXT NOT NULL DEFAULT 'manual'");
-    }
-    if (!in_array('venue', $takingsColumnNames, true)) {
-        $db->exec('ALTER TABLE session_takings ADD COLUMN venue TEXT');
-    }
-    if (!in_array('expected_total_pence', $takingsColumnNames, true)) {
-        $db->exec('ALTER TABLE session_takings ADD COLUMN expected_total_pence INTEGER');
-    }
-    if (!in_array('actual_total_pence', $takingsColumnNames, true)) {
-        $db->exec('ALTER TABLE session_takings ADD COLUMN actual_total_pence INTEGER');
-    }
-    $db->exec('CREATE INDEX IF NOT EXISTS session_takings_date_idx ON session_takings (session_date DESC, id DESC)');
 
     // REQ-003 administrator accounts, created with scripts/createAdmin.php (ADR-003).
     $db->exec(<<<'SQL'
@@ -253,6 +188,45 @@ const HWFC_MEMBER_FORM_ANSWER_LABELS = [
     'privacyAcknowledged' => 'Privacy notice acknowledged',
 ];
 
+/**
+ * REQ-010: Active members whose membership expiry date has passed (UK date) become Lapsed.
+ * Members without an expiry date never lapse automatically. Returns how many changed.
+ */
+function hwfcMembershipLapsesApply(PDO $db): int
+{
+    $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
+    $due = $db->prepare("SELECT application_uuid, membership_id, membership_expiry_date FROM membership_applications
+        WHERE status = 'Active' AND membership_id IS NOT NULL AND membership_expiry_date IS NOT NULL AND membership_expiry_date <> '' AND membership_expiry_date < :today");
+    $due->execute([':today' => $today]);
+    $members = $due->fetchAll();
+    if (!$members) {
+        return 0;
+    }
+    $db->beginTransaction();
+    try {
+        $update = $db->prepare("UPDATE membership_applications SET status = 'Lapsed', updated_at = :now WHERE application_uuid = :uuid AND status = 'Active'");
+        $changed = 0;
+        foreach ($members as $member) {
+            $update->execute([':now' => gmdate('c'), ':uuid' => $member['application_uuid']]);
+            if ($update->rowCount() === 1) {
+                $changed++;
+                hwfcAudit($db, (string) $member['application_uuid'], 'membership_lapsed', [
+                    'membershipId' => $member['membership_id'],
+                    'fromStatus' => 'Active',
+                    'toStatus' => 'Lapsed',
+                    'expiryDate' => $member['membership_expiry_date'],
+                    'actor' => 'automatic (expiry date passed)',
+                ]);
+            }
+        }
+        $db->commit();
+        return $changed;
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}
+
 function hwfcFormAnswersParse(?string $text): array
 {
     $answers = [];
@@ -320,4 +294,100 @@ function hwfcMoveFormAnswersFromNotes(PDO $db): void
         $db->rollBack();
         throw $e;
     }
+}
+
+/** REQ-010: membership expiry is always one year after the start date, less a day. */
+function hwfcMemberExpiryCalculate(string $startDate): string
+{
+    return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
+}
+
+/**
+ * Joins address parts (line 1, line 2, town, county) into one comma-separated address,
+ * tidying each part and leaving out blank ones.
+ */
+function hwfcMemberAddressJoin(array $parts, string $postcode = ''): string
+{
+    return hwfcMemberAddressTidy(implode("\n", array_map('strval', $parts)), $postcode);
+}
+
+/**
+ * Tidies a free-text address: lines are joined with commas, spacing is single, commas are
+ * followed by one space, and a postcode repeated at the end is removed. Words are not
+ * otherwise changed, so a one-line address keeps its wording.
+ */
+function hwfcMemberAddressTidy(string $address, string $postcode = ''): string
+{
+    $parts = [];
+    foreach (preg_split('/\R|,/u', $address) ?: [] as $part) {
+        $part = trim(preg_replace('/\s+/u', ' ', $part) ?? $part);
+        if ($part !== '') {
+            $parts[] = $part;
+        }
+    }
+    $postcodeKey = strtoupper(preg_replace('/\s+/u', '', $postcode) ?? '');
+    if ($parts && $postcodeKey !== '' && strtoupper(preg_replace('/\s+/u', '', end($parts)) ?? '') === $postcodeKey) {
+        array_pop($parts);
+    }
+    return implode(', ', $parts);
+}
+
+/** Returns a UK postcode in the standard form, e.g. "BT27 5EU", or null when it is not a UK postcode. */
+function hwfcMemberPostcodeFormat(string $postcode): ?string
+{
+    $compact = strtoupper(preg_replace('/\s+/u', '', $postcode) ?? '');
+    if ($compact === 'GIR0AA') {
+        return 'GIR 0AA';
+    }
+    if (preg_match('/^([A-Z]{1,2}[0-9][A-Z0-9]?)([0-9][A-Z]{2})$/', $compact, $match) !== 1) {
+        return null;
+    }
+    return $match[1] . ' ' . $match[2];
+}
+
+/** The postcode to store: UK postcodes in standard form, anything else in capitals with single spaces. */
+function hwfcMemberPostcodeTidy(string $postcode): string
+{
+    return hwfcMemberPostcodeFormat($postcode)
+        ?? strtoupper(trim(preg_replace('/\s+/u', ' ', $postcode) ?? $postcode));
+}
+
+/** Personal details a returning member's new application replaces on their existing record. */
+const HWFC_MEMBER_REJOIN_FIELDS = [
+    'first_name' => 'First name', 'last_name' => 'Last name', 'preferred_name' => 'Preferred name',
+    'date_of_birth' => 'Date of birth', 'address' => 'Home address', 'postcode' => 'Postcode',
+    'email' => 'Email address', 'phone' => 'Telephone', 'preferred_contact' => 'Preferred contact',
+    'emergency_name' => 'Emergency contact', 'emergency_relationship' => 'Emergency contact relationship',
+    'emergency_phone' => 'Emergency contact telephone', 'second_emergency_name' => 'Second emergency contact',
+    'second_emergency_relationship' => 'Second emergency contact relationship',
+    'second_emergency_phone' => 'Second emergency contact telephone', 'health_relevant' => 'Health information',
+    'health_details' => 'Health information', 'photo_consent' => 'Photography consent',
+    'privacy_version' => 'Privacy notice version',
+];
+
+/**
+ * Accepted members (Active or Lapsed) who look like the person on a Pending application:
+ * same first and last name and date of birth, or the same email address. The import's
+ * placeholder date of birth (01/01/1970) never counts as a match on its own.
+ */
+function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
+{
+    $stmt = $db->prepare(<<<'SQL'
+SELECT m.application_uuid AS applicationUuid, m.membership_id AS membershipId, m.first_name AS firstName,
+       m.last_name AS lastName, m.status, m.member_since_date AS memberSinceDate,
+       m.membership_expiry_date AS membershipExpiryDate,
+       (lower(m.email) = lower(a.email)) AS emailMatch,
+       (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
+            AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01') AS nameMatch
+FROM membership_applications a
+JOIN membership_applications m ON m.application_uuid <> a.application_uuid
+WHERE a.application_uuid = :uuid AND a.status = 'Pending'
+  AND m.status IN ('Active', 'Lapsed') AND m.membership_id IS NOT NULL
+  AND (lower(m.email) = lower(a.email)
+       OR (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
+           AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01'))
+ORDER BY m.membership_id
+SQL);
+    $stmt->execute([':uuid' => $applicationUuid]);
+    return $stmt->fetchAll();
 }

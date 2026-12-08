@@ -83,37 +83,34 @@ const HWFC_MEMBER_RESPONSES_HEADINGS = [
     'riskConfirmed' => 'I understand that walking football is a physical activity and that I should seek medical advice if I am unsure whether I can participate safely.',
     'privacyAcknowledged' => 'I acknowledge that I have been provided with the club privacy notice.',
     'formEmail' => 'Email Address',
+    'memberSinceDate' => 'Member since',
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
     'status' => 'Status',
     'membershipExpiryDate' => 'Membership expiry date',
-    'paymentPlan' => 'Payment plan',
-    'paymentStatus' => 'Payment status',
-    'lastPaymentDate' => 'Last payment date',
-    'paidThroughDate' => 'Paid through date',
-    'nextPaymentDueDate' => 'Next payment due date',
     'secondEmergencyRelationship' => 'Second emergency contact relationship',
     'applicationReference' => 'Application reference',
 ];
 
 /**
  * Columns the club may add to the form sheet, or that come from the export; blank or absent
- * values are allowed. Status, Next payment due date and Application reference are export-only.
+ * values are allowed. When the form asks for the address in parts (Address line 1, Address
+ * line 2, Town or city, County), those columns replace Home address and are joined with commas. Status and Application reference are export-only. Payment columns from
+ * exports made before REQ-010 are not recognised, so they are ignored.
  */
 const HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS = [
+    'addressLine1' => 'Address line 1',
+    'addressLine2' => 'Address line 2',
+    'town' => 'Town or city',
+    'county' => 'County',
+    'memberSinceDate' => 'Member since',
     'membershipStartDate' => 'Membership start date',
     'membershipId' => 'Membership ID',
     'status' => 'Status',
     'membershipExpiryDate' => 'Membership expiry date',
-    'paymentPlan' => 'Payment plan',
-    'paymentStatus' => 'Payment status',
-    'lastPaymentDate' => 'Last payment date',
-    'paidThroughDate' => 'Paid through date',
     'secondEmergencyRelationship' => 'Second emergency contact relationship',
 ];
 
-const HWFC_MEMBER_PAYMENT_PLANS = ['Not Set', 'Annual', 'Monthly'];
-const HWFC_MEMBER_PAYMENT_STATUSES = ['Not Recorded', 'Current', 'Payment Due', 'Overdue', 'Paid In Full', 'Waived'];
 
 function hwfcMemberImportReadFile(string $path): array
 {
@@ -298,11 +295,12 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
 
     $columns = [];
     $missing = [];
+    $addressInParts = isset($positions[hwfcMemberImportNormaliseHeading(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS['addressLine1'])]);
     foreach (HWFC_MEMBER_IMPORT_COLUMNS as $key => $heading) {
         $normalised = hwfcMemberImportNormaliseHeading($heading);
         if (isset($positions[$normalised])) {
             $columns[$key] = $positions[$normalised];
-        } else {
+        } elseif (!($key === 'address' && $addressInParts)) {
             $missing[] = $heading;
         }
     }
@@ -321,10 +319,11 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
         if ($rowNumber === $headerRowNumber || implode('', $row) === '') {
             continue;
         }
-        $values = array_fill_keys(array_keys(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS), '');
+        $values = array_fill_keys(array_keys(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS), '') + ['address' => ''];
         foreach ($columns as $key => $index) {
             $values[$key] = trim((string) ($row[$index] ?? ''));
         }
+        $values = hwfcMemberImportAddressTidy($values);
         $candidates[] = hwfcMemberImportCandidate((int) $rowNumber, $values, $defaultStartDate);
     }
 
@@ -333,6 +332,21 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
     }
 
     return $candidates;
+}
+
+/**
+ * Tidies the address and postcode values of one row before they are checked: address parts
+ * are joined with commas (or a typed address has its lines joined with commas), and UK
+ * postcodes are put in standard form; other postcodes are kept in capitals.
+ */
+function hwfcMemberImportAddressTidy(array $values): array
+{
+    $parts = [$values['addressLine1'], $values['addressLine2'], $values['town'], $values['county']];
+    $values['address'] = implode('', $parts) !== ''
+        ? hwfcMemberAddressJoin($parts, $values['postcode'])
+        : hwfcMemberAddressTidy($values['address'], $values['postcode']);
+    $values['postcode'] = $values['postcode'] === '' ? '' : hwfcMemberPostcodeTidy($values['postcode']);
+    return $values;
 }
 
 function hwfcMemberImportNormaliseHeading(string $heading): string
@@ -377,6 +391,10 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
         $errors[] = 'Date of birth looks wrong (the member would be under 16).';
     }
 
+    if ($v['postcode'] !== '' && hwfcMemberPostcodeFormat($v['postcode']) === null) {
+        $warnings[] = 'Postcode ' . $v['postcode'] . ' is not a UK postcode; it will be kept as typed.';
+    }
+
     // Email addresses cannot contain whitespace; form responses sometimes include a stray space.
     $v['email'] = strtolower(preg_replace('/\s+/u', '', $v['email']) ?? $v['email']);
 
@@ -390,15 +408,18 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
     } elseif ($defaultStartDate !== null) {
         $startDate = $defaultStartDate;
     }
-    if ($v['membershipExpiryDate'] !== '') {
-        $expiryDate = hwfcMemberImportDate($v['membershipExpiryDate'], true);
-        if ($expiryDate === null) {
-            $errors[] = 'Membership expiry date is invalid.';
-        } elseif ($startDate === null || $expiryDate < $startDate) {
-            $errors[] = 'Membership expiry date needs a start date on or before it.';
+    // Expiry is always derived from the start date; an expiry column is ignored.
+    if ($startDate !== null) {
+        $expiryDate = hwfcMemberExpiryCalculate($startDate);
+    }
+    $memberSince = $startDate;
+    if ($v['memberSinceDate'] !== '') {
+        $memberSince = hwfcMemberImportDate($v['memberSinceDate'], true);
+        if ($memberSince === null) {
+            $errors[] = 'Member since is invalid.';
+        } elseif ($startDate !== null && $memberSince > $startDate) {
+            $errors[] = 'Member since cannot be after the membership start date.';
         }
-    } elseif ($startDate !== null) {
-        $expiryDate = hwfcMemberAnnualExpiry($startDate);
     }
 
     $required = [
@@ -466,7 +487,7 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
             'preferred_name' => $v['preferredName'] !== '' ? $v['preferredName'] : null,
             'date_of_birth' => $dateOfBirth,
             'address' => $v['address'],
-            'postcode' => strtoupper($v['postcode']),
+            'postcode' => $v['postcode'],
             'email' => $v['email'],
             'phone' => $v['phone'],
             'preferred_contact' => $preferredContact,
@@ -481,6 +502,7 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
             'photo_consent' => strtolower($v['photoConsent']) === 'yes' ? 1 : 0,
             'admin_notes' => implode("\n", $notes),
             'form_answers' => $formAnswers,
+            'member_since_date' => $memberSince,
             'membership_start_date' => $startDate,
             'membership_expiry_date' => $expiryDate,
             'submitted_at' => $submittedAt,
@@ -488,11 +510,6 @@ function hwfcMemberImportCandidate(int $rowNumber, array $v, ?string $defaultSta
         'privacyAcknowledged' => strtolower($v['privacyAcknowledged']) === 'i confirm',
         'values' => $v,
     ];
-}
-
-function hwfcMemberAnnualExpiry(string $startDate): string
-{
-    return (new DateTimeImmutable($startDate))->modify('+1 year -1 day')->format('Y-m-d');
 }
 
 function hwfcMemberImportIsNone(string $answer): bool
@@ -632,7 +649,7 @@ INSERT INTO membership_applications (
     emergency_name, emergency_relationship, emergency_phone,
     second_emergency_name, second_emergency_phone, second_emergency_relationship,
     health_relevant, health_details, photo_consent,
-    privacy_version, admin_notes, form_answers, membership_start_date, membership_expiry_date,
+    privacy_version, admin_notes, form_answers, member_since_date, membership_start_date, membership_expiry_date,
     submitted_at, updated_at, status
 ) VALUES (
     :uuid, :first_name, :last_name, :preferred_name, :date_of_birth,
@@ -640,7 +657,7 @@ INSERT INTO membership_applications (
     :emergency_name, :emergency_relationship, :emergency_phone,
     :second_emergency_name, :second_emergency_phone, :second_emergency_relationship,
     :health_relevant, :health_details, :photo_consent,
-    :privacy_version, :admin_notes, :form_answers, :membership_start_date, :membership_expiry_date,
+    :privacy_version, :admin_notes, :form_answers, :member_since_date, :membership_start_date, :membership_expiry_date,
     :submitted_at, :updated_at, 'Pending'
 )
 SQL);
@@ -749,15 +766,11 @@ function hwfcMemberExportValues(array $member): array
     $photoAnswer = $answers['photoConsent'] ?? '';
     $values['photoConsent'] = (int) $member['photo_consent'] === 1 ? 'Yes' : ($photoAnswer !== '' && strtolower($photoAnswer) !== 'yes' ? $photoAnswer : 'No');
 
+    $values['memberSinceDate'] = hwfcMemberExportDate($member['member_since_date'] ?? null);
     $values['membershipStartDate'] = hwfcMemberExportDate($member['membership_start_date']);
     $values['membershipId'] = (string) $member['membership_id'];
     $values['status'] = (string) $member['status'];
     $values['membershipExpiryDate'] = hwfcMemberExportDate($member['membership_expiry_date']);
-    $values['paymentPlan'] = (string) $member['payment_frequency'];
-    $values['paymentStatus'] = (string) $member['payment_status'];
-    $values['lastPaymentDate'] = hwfcMemberExportDate($member['last_payment_date']);
-    $values['paidThroughDate'] = hwfcMemberExportDate($member['paid_through_date']);
-    $values['nextPaymentDueDate'] = hwfcMemberExportDate($member['next_payment_due_date']);
     $values['secondEmergencyRelationship'] = (string) $member['second_emergency_relationship'];
     $values['applicationReference'] = strtoupper(substr((string) $member['application_uuid'], 0, 10));
 
@@ -932,12 +945,14 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
     foreach ($text as $key => [$label, $column]) {
         $value = match ($key) {
             'preferredName', 'emergencyName', 'secondEmergencyName' => hwfcMemberImportName($v[$key]),
-            'postcode' => strtoupper($v[$key]),
             'email' => strtolower(preg_replace('/\s+/u', '', $v[$key]) ?? $v[$key]),
             default => $v[$key],
         };
         if ($value === '' || $value === $old[$key]) {
             continue;
+        }
+        if ($key === 'postcode' && hwfcMemberPostcodeFormat($value) === null) {
+            $warnings[] = 'Postcode ' . $value . ' is not a UK postcode; it will be kept as typed.';
         }
         if ($key === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'Email address is invalid.';
@@ -1011,84 +1026,39 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
         }
     }
 
-    // Membership dates: a changed start date with an unchanged expiry moves the expiry to one year less a day.
+    // Membership dates: expiry is always one year after the start date, less a day; an edited
+    // expiry column is ignored.
     $start = $existing['membership_start_date'];
-    $expiry = $existing['membership_expiry_date'];
-    $datesChanged = false;
     if ($v['membershipStartDate'] !== '' && $v['membershipStartDate'] !== $old['membershipStartDate']) {
         $parsed = hwfcMemberImportDate($v['membershipStartDate'], true);
         if ($parsed === null) {
             $errors[] = 'Membership start date is invalid.';
         } elseif ($parsed !== $start) {
             $start = $parsed;
-            $datesChanged = true;
-            $expiry = hwfcMemberAnnualExpiry($start);
-        }
-    }
-    if ($v['membershipExpiryDate'] !== '' && $v['membershipExpiryDate'] !== $old['membershipExpiryDate']) {
-        $parsed = hwfcMemberImportDate($v['membershipExpiryDate'], true);
-        if ($parsed === null) {
-            $errors[] = 'Membership expiry date is invalid.';
-        } else {
-            $expiry = $parsed;
-            $datesChanged = $datesChanged || $parsed !== $existing['membership_expiry_date'];
-        }
-    }
-    if ($datesChanged) {
-        if ($start === null || $expiry < $start) {
-            $errors[] = 'Membership expiry date cannot be before the start date.';
-        } else {
-            if ($start !== $existing['membership_start_date']) {
-                $record('Membership start date', $old['membershipStartDate'], hwfcMemberExportDate($start), ['membership_start_date' => $start]);
-            }
+            $expiry = hwfcMemberExpiryCalculate($start);
+            $record('Membership start date', $old['membershipStartDate'], hwfcMemberExportDate($start), ['membership_start_date' => $start]);
             if ($expiry !== $existing['membership_expiry_date']) {
                 $record('Membership expiry date', $old['membershipExpiryDate'], hwfcMemberExportDate($expiry), ['membership_expiry_date' => $expiry]);
             }
         }
     }
+    if ($v['membershipExpiryDate'] !== '' && $v['membershipExpiryDate'] !== $old['membershipExpiryDate']) {
+        $warnings[] = 'Membership expiry date is worked out from the start date; change the start date instead.';
+    }
 
-    // Payment details follow the Date Details rules, which apply only to active members.
-    $payment = [];
-    foreach (['paymentPlan' => HWFC_MEMBER_PAYMENT_PLANS, 'paymentStatus' => HWFC_MEMBER_PAYMENT_STATUSES] as $key => $allowed) {
-        if ($v[$key] === '' || $v[$key] === $old[$key]) {
-            continue;
-        }
-        $match = array_values(array_filter($allowed, static fn(string $option): bool => strcasecmp($option, $v[$key]) === 0));
-        if (!$match) {
-            $errors[] = HWFC_MEMBER_RESPONSES_HEADINGS[$key] . ' must be one of: ' . implode(', ', $allowed) . '.';
-        } elseif ($match[0] !== $old[$key]) {
-            $payment[$key] = $match[0];
-        }
-    }
-    foreach (['lastPaymentDate', 'paidThroughDate'] as $key) {
-        if ($v[$key] === '' || $v[$key] === $old[$key]) {
-            continue;
-        }
-        $parsed = hwfcMemberImportDate($v[$key], true);
+    if ($v['memberSinceDate'] !== '' && $v['memberSinceDate'] !== $old['memberSinceDate']) {
+        $parsed = hwfcMemberImportDate($v['memberSinceDate'], true);
         if ($parsed === null) {
-            $errors[] = HWFC_MEMBER_RESPONSES_HEADINGS[$key] . ' is invalid.';
-        } elseif (hwfcMemberExportDate($parsed) !== $old[$key]) {
-            $payment[$key] = $parsed;
-        }
-    }
-    if ($payment && $existing['status'] !== 'Active') {
-        $errors[] = 'Payment details can only be changed for an active member.';
-    } elseif (isset($payment['paidThroughDate']) && $start !== null && $payment['paidThroughDate'] < $start) {
-        $errors[] = 'Paid through date cannot be before the membership start date.';
-    } else {
-        $columns = ['paymentPlan' => 'payment_frequency', 'paymentStatus' => 'payment_status', 'lastPaymentDate' => 'last_payment_date', 'paidThroughDate' => 'paid_through_date'];
-        foreach ($payment as $key => $value) {
-            $isDate = str_ends_with($key, 'Date');
-            $update = [$columns[$key] => $value];
-            if ($key === 'paidThroughDate') {
-                $update['next_payment_due_date'] = (new DateTimeImmutable($value))->modify('+1 day')->format('Y-m-d');
-            }
-            $record(HWFC_MEMBER_RESPONSES_HEADINGS[$key], $old[$key], $isDate ? hwfcMemberExportDate($value) : $value, $update);
+            $errors[] = 'Member since is invalid.';
+        } elseif ($start !== null && $parsed > $start) {
+            $errors[] = 'Member since cannot be after the membership start date.';
+        } elseif ($parsed !== ($existing['member_since_date'] ?? null)) {
+            $record('Member since', $old['memberSinceDate'], hwfcMemberExportDate($parsed), ['member_since_date' => $parsed]);
         }
     }
 
     if ($v['status'] !== '' && strcasecmp($v['status'], (string) $existing['status']) !== 0) {
-        $warnings[] = 'Status is not changed by import; use the member record to accept, reject or undo.';
+        $warnings[] = 'Status is not changed by import; use the member record to accept, reject, undo, or set Active or Lapsed on Date Details.';
     }
 
     return [$set, $changes, $errors, $warnings];

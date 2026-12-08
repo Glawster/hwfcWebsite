@@ -29,7 +29,6 @@ The dashboard links to each part of the admin area:
 
 - **Members** — applications and member records.
 - **Kit Orders** — kit order tracking and the emails sent.
-- **Session Takings** — session attendance totals and income.
 - **Member Import/Export** — the member responses Google Form import and register export.
 - **Audit** — who signed in and who changed what.
 - **Admin Guides** — these guides.

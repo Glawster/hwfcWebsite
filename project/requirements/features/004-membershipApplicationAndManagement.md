@@ -195,6 +195,8 @@ The solution must support the club's data-protection obligations, including tran
 
 ## Change history
 
+- 2026-12-08: updated — the application form asks for the address as Address line 1, Address line 2 (optional), Town or city and County (optional), stored as one comma-separated address; UK postcodes are stored in standard form (`BT27 5EU`), other postcodes as typed. Import accepts the same four columns in place of Home address, joins multi-line addresses with commas and warns about non-UK postcodes; `scripts/tidyMemberAddresses.php` tidies existing records once with a backup and History entries.
+- 2026-12-08: updated by [REQ-010](010-removeFinancialTracking.md) — membership fee payment tracking (payment plans, payment status, recorded payments) is withdrawn; fee and bank-transfer details stay in the acceptance email. Membership periods, expiry, Lapsed and renewal reminders remain; Lapsed is now also set automatically when expiry passes and can be set by hand.
 - 2026-10-29: clarified — explicitly reversed acceptance releases the allocated Membership ID for reuse; IDs remain reserved when membership lapses or ends.
 - 2026-10-15: created — add online membership applications, member database administration, GDPR-supporting controls, permanent Membership IDs and a club-branded virtual membership card with optional photograph support.
 - 2026-10-15: updated — add membership fee payment tracking, membership periods and expiry/renewal history, and require bank-transfer details to reuse the protected club-shop bank configuration.

@@ -1,6 +1,6 @@
 # Membership secretary guide
 
-How the membership secretary looks after member records in the website administration area: new applications, member details, notes, consent and privacy requests. Written for the membership secretary; it can be sent to them as it is. Membership payments, subscriptions and renewals are handled separately and are not covered here. Technical setup is in [membership operations](membershipOperations.md).
+How the membership secretary looks after member records in the website administration area: new applications, membership dates, member details, notes, consent and privacy requests. Written for the membership secretary; it can be sent to them as it is. Membership payments and subscriptions are handled outside the website and are not covered here. Technical setup is in [membership operations](membershipOperations.md).
 
 ## Signing in
 
@@ -22,11 +22,10 @@ Type in the search box to find someone by name, email, telephone number or Membe
 Click a name to open the member's record. It has tabs; the ones for member maintenance are:
 
 - **Member Details** — name, preferred name, Membership ID, date of birth, address, email, telephone, preferred contact method and their original form answers. Application actions appear here too.
+- **Date Details** — membership status, Member Since, start date and expiry date.
 - **Notes** — internal notes for club administrators.
 - **History** — every recorded change to the record, when, and who made it.
 - **Data Protection** — photography consent and privacy requests.
-
-The **Date Details** and **Payment Details** tabs are for membership dates and payments, and **Session Details** is for session takings; they are not covered by this guide.
 
 ## New applications
 
@@ -36,7 +35,35 @@ People apply on the website's Members page, and their application arrives in the
 2. Choose **Accept Application** to make them **Active**. They get the next free Membership ID (for example `HWFC-000042`), shown at the top of their record.
 3. Or choose **Reject Application** if they should not become a member. Add a note on the **Notes** tab saying why.
 
+### Returning members
+
+If someone who used to be a member applies again, their new application shows a **Possible Returning Member** panel on Member Details. It appears when the application has the same name and date of birth, or the same email address, as an existing Active or Lapsed member.
+
+1. Open the existing member from the link in the panel and check it is the same person.
+2. Back on the new application, set **New Membership Start Date** to the start of their new membership year (normally the date they paid).
+3. Choose **Rejoin As HWFC-…**.
+
+They keep their existing record and Membership ID. The details from the new application (address, contacts, health information, consent) replace the old ones, the new membership year starts, they become **Active**, and Member Since stays as it was. The new application is merged into their record, so there is one record per person; its history moves across and a note is added. The welcome email page then opens, as for a new member. Rejoining cannot be undone, so check carefully first.
+
+If it is not the same person, accept or reject the application as usual and ignore the panel.
+
 If you accept or reject someone by mistake, open their record and choose **Undo Acceptance** or **Undo Rejection** on Member Details. They go back to Pending. Undoing an acceptance releases the Membership ID so it can be reused, as long as you haven't told the member their ID yet.
+
+## Membership dates and Lapsed members
+
+Each accepted member has three dates, shown on **Date Details**:
+
+- **Member Since** — when they first joined the club. It stays the same when they renew.
+- **Membership Start Date** — the start of their current membership year.
+- **Expiry Date** — the last day of their current membership. It is always one year after the start date, less a day, so you never enter it.
+
+To change Member Since or the start date, edit them and choose **Save Membership Dates**; the expiry date is worked out again. If you leave Member Since blank, it is set to the start date.
+
+- **Lapsing happens automatically.** When an Active member's expiry date has passed, they become **Lapsed** the next time the admin pages are opened. History shows this as an automatic change.
+- **Renewing:** when a member renews, set their **Membership Start Date** to the start of their new membership year and save; the expiry date follows. Leave Member Since as it is. A Lapsed member becomes **Active** again. (If a lapsed member sends in a new application instead, see Returning members above.)
+- **Changing the status yourself:** the **Membership Status** choice on the same form lets you mark someone Lapsed, for example if they tell you they are leaving, or Active again. A member can only be made Active if their expiry date is today or later; otherwise set a new start date first.
+
+Every change is recorded in History with your username.
 
 ## Notes
 
@@ -70,10 +97,12 @@ New responses to the club's member responses Google Form can be brought in witho
 
 If a date of birth is missing, the member is given 01/01/1970 with a note on their record so it can be corrected.
 
+Addresses are saved on one line with commas between the parts, and postcodes in the usual form, such as BT27 5EU. If the Google Form asks for the address in separate questions (**Address line 1**, **Address line 2**, **Town or city** and **County**, with those exact headings), the parts are joined for you. An address typed on several lines is joined with commas too, but one typed on a single line, such as "7, The Close Lisburn", is kept as typed; correct it as described under **Correcting member details**. The preview warns about any postcode that isn't a UK postcode.
+
 ## Looking after member data
 
 - **The export file contains health and emergency-contact details.** Keep it on a club device only, don't email it, and delete it when you have finished.
-- **Requests from members** to see, correct or delete the information the club holds about them are handled by the website administrator. Note the request on the member's **Notes** tab with the date, and pass it on straight away; the club normally has one month to respond. The member's **Data Protection** tab explains each type of request, and the [club privacy notice](/privacy/) is what members have been told.
+- **Requests from members** to see, correct or delete the information the club holds about them are handled by the website administrator. Note the request on the member's **Notes** tab with the date, and pass it on straight away; the club normally has one month to respond. The member's **Data Protection** tab explains each type of request, and the [club privacy notice](https://hillsboroughwalkingfootball.com/privacy/) is what members have been told.
 - **Contacting members** — use the details in their record for club business only, and their preferred contact method where you can.
 - **Sign out** when you have finished, especially on a shared computer.
 

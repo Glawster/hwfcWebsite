@@ -11,6 +11,7 @@ $pending = null;
 $memberTotal = null;
 try {
     $db = hwfcMemberDb();
+    hwfcMembershipLapsesApply($db);
     $memberTotal = (int) $db->query('SELECT COUNT(*) FROM membership_applications')->fetchColumn();
     $pending = (int) $db->query("SELECT COUNT(*) FROM membership_applications WHERE status = 'Pending'")->fetchColumn();
 } catch (Throwable $e) {
@@ -57,16 +58,15 @@ $plural = fn(int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
         <p class="eyebrow">Administration Dashboard</p>
         <h1>Club Administration</h1>
         <?php if (($_GET['password'] ?? '') === 'changed'): ?><div class="adminSuccess" role="status">Your password has been changed. Welcome to the administration area.</div><?php endif; ?>
-        <p class="lead">Manage members, membership payments, kit orders and session income, and review administrator activity.</p>
+        <p class="lead">Manage members and kit orders, and review administrator activity.</p>
 
         <section aria-labelledby="clubToolsHeading">
             <div class="sectionHeading"><div><p class="eyebrow">Club</p><h2 id="clubToolsHeading">Club Administration</h2></div></div>
             <div class="adminPlaceholderGrid">
-                <?= adminTile('Members', 'Review applications, member details, membership payments, notes and history.', '/admin/members.php', 'Open Members',
+                <?= adminTile('Members', 'Review applications, member details, membership dates, notes and history.', '/admin/members.php', 'Open Members',
                     $memberTotal !== null ? $plural($memberTotal, 'member record') . ' · ' . $pending . ' pending' : null) ?>
                 <?= adminTile('Kit Orders', 'Track kit orders through payment, supplier ordering and hand-over, and view the emails sent.', '/admin/kitOrders.php', 'Open Kit Orders',
                     $openKitOrders !== null ? $plural($openKitOrders, 'open order') : null) ?>
-                <?= adminTile('Session Takings', 'Import attendance totals from organiseMyFooty and reconcile session income.', '/admin/sessionTakings.php', 'Open Session Takings') ?>
                 <?= adminTile('Member Import/Export', 'Import from the member responses Google Form, update from an edited export, or export the register as CSV.', '/admin/memberImport.php', 'Open Member Import/Export') ?>
             </div>
         </section>
