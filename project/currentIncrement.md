@@ -1,12 +1,12 @@
 # Current increment
 
-## 0.7a1: Command-line confirm flag — branch `feature/cli-confirm-default`
+## 0.7a1: Command-line confirm flag — branch `release/0.7`
 
 - `scripts/createAdmin.php` (all but `--list`), `scripts/seedTestData.php`, `scripts/removeFinancialData.php`, `scripts/tidyMemberAddresses.php`, `scripts/anonymiseKitOrders.php` and `kit/retryNotifications.php` (retry and `--resend-manager`) are a dry run by default and change data only with `--confirm` (`-y`), per the shared Dry-Run Pattern. `--dry-run` and `--yes` are refused.
 - **Deploying 0.7:** any cron job running `kit/retryNotifications.php` must add `--confirm`, or it will only list unsent emails.
 - Tests updated: `tests/test_kitAdminHttp.py`, `tests/test_removeFinancialDataHttp.py`, `tests/test_memberImportHttp.py`, `tests/test_adminAuthHttp.py` (61 tests pass).
 
-## 0.7a1: Copy of every website email — branch `feature/cli-confirm-default`
+## 0.7a1: Copy of every website email — branch `release/0.7`
 
 - New optional `bccEmail` in `config/kitConfig.json`. When set, every email the website sends (kit orders, membership, administrator passwords, contact form) gets a Bcc to it, so an administrator can confirm emails leave the server. The address is not stored in order records. Documented in `documentation/kitOrderOperations.md`.
 - Test `testBccCopiesEveryEmailWhenConfigured` in `tests/test_kitAdminHttp.py`; 62 tests pass.

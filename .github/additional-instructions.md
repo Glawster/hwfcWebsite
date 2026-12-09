@@ -22,13 +22,14 @@ do not accept `--dry-run` or `--yes`. This covers `scripts/createAdmin.php` (exc
 `scripts/tidyMemberAddresses.php`, `scripts/anonymiseKitOrders.php` and
 `kit/retryNotifications.php`.
 
-## Release model exception
+## Release history note
 
-This project has no release branches. Each feature branch takes the next alpha
-version (`0.6a5`, `0.6a6`) as its first change, is retested on the staging site,
-then merged into `main` with a merge commit and tagged with that alpha version.
-A final release (`0.6`) is a commit on `main` that removes the alpha suffix and
-adds `documentation/vX.Y.md`, tagged `vX.Y`. `main` is what the live site runs.
+From 0.7 this project follows the shared release-branch model in
+`documentation/howToRelease.md`: development for 0.7 happens on `release/0.7`,
+which starts at `0.7a1`. Releases up to 0.6 had no release branches: each feature
+branch was merged straight into `main` and tagged with its alpha version
+(`v0.6a5`, `v0.6a6`), and `v0.6` was a final commit on `main`. `main` is what the
+live site runs.
 
 ## Naming exceptions
 
