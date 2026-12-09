@@ -34,7 +34,9 @@ img { max-width: 100%; }
 .skipLink:focus { left: .75rem; top: .75rem; }
 
 .shell { width: min(var(--shell), calc(100% - 2rem)); margin-inline: auto; }
-.narrow { max-width: 850px; }
+.narrow { max-width: none; }
+/* Sections run the full content width; keep running text to a comfortable line length. */
+.narrow p { max-width: 75ch; }
 
 .siteHeader {
     position: sticky;
