@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+Completed
 
 ## Outcome
 
@@ -79,6 +79,7 @@ Club decisions on 2026-12-08:
 
 ## Change history
 
+- 2026-12-08: status InProgress -> Completed — released in 0.6; removal and address tidy commands run on the live site and the footer shows 0.6. From 0.7 the command is a dry run by default and takes `--confirm` (`-y`) in place of `--dry-run` / `--yes`.
 - 2026-12-08: updated — new functions and tests renamed to the OMP Naming Standard (`hwfcMembershipLapsesApply`, `hwfcMemberExpiryCalculate`, `hwfcMemberReturningMatchesFind`, camelCase test methods) and the backup renamed `membersBackupBeforeFinancialRemoval-…sqlite`; the rest of the code base is left to REQ-011.
 - 2026-12-08: updated — expiry is always derived from the start date (no expiry field; imported expiry ignored), and a Pending application from a returning member can be rejoined to their existing record.
 - 2026-12-08: updated — add a separate Member Since date (first joined), keep the start date as the latest yearly subscription driving expiry, and remove the Renewal Date display.

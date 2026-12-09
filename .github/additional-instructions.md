@@ -13,13 +13,23 @@ are set with `SetEnv` in each site's untracked `.htaccess`. Command-line scripts
 do not read `.htaccess`, so they are run with the settings in front, for example
 `HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php --list`.
 
-## Release model exception
+## Command-line scripts
 
-This project has no release branches. Each feature branch takes the next alpha
-version (`0.6a5`, `0.6a6`) as its first change, is retested on the staging site,
-then merged into `main` with a merge commit and tagged with that alpha version.
-A final release (`0.6`) is a commit on `main` that removes the alpha suffix and
-adds `documentation/vX.Y.md`, tagged `vX.Y`. `main` is what the live site runs.
+PHP command-line scripts that change data follow the shared Dry-Run Pattern: they
+are a dry run by default and make changes only with `--confirm` (short `-y`). They
+do not accept `--dry-run` or `--yes`. This covers `scripts/createAdmin.php` (except
+`--list`), `scripts/seedTestData.php`, `scripts/removeFinancialData.php`,
+`scripts/tidyMemberAddresses.php`, `scripts/anonymiseKitOrders.php` and
+`kit/retryNotifications.php`.
+
+## Release history note
+
+From 0.7 this project follows the shared release-branch model in
+`documentation/howToRelease.md`: development for 0.7 happens on `release/0.7`,
+which starts at `0.7a1`. Releases up to 0.6 had no release branches: each feature
+branch was merged straight into `main` and tagged with its alpha version
+(`v0.6a5`, `v0.6a6`), and `v0.6` was a final commit on `main`. `main` is what the
+live site runs.
 
 ## Naming exceptions
 

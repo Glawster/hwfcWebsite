@@ -572,16 +572,16 @@ class MemberImportHttpTest(unittest.TestCase):
                 '2026-11-01T10:00:00+00:00')""", ('7 The Close\nLisburn\nBT27 5EU',))
         command = [os.environ.get('HWFC_TEST_PHP', 'php'), str(ROOT / 'scripts' / 'tidyMemberAddresses.php')]
         env = dict(os.environ, HWFC_MEMBER_DB=str(self.db_path))
-        dryRun = subprocess.run(command + ['--dry-run'], env=env, capture_output=True, text=True, check=True).stdout
+        dryRun = subprocess.run(command, env=env, capture_output=True, text=True, check=True).stdout
         self.assertIn('Postcode: bt275eu  ->  BT27 5EU', dryRun)
         self.assertEqual('bt275eu', self.members()['old@example.test']['postcode'])
-        subprocess.run(command + ['--yes'], env=env, capture_output=True, text=True, check=True)
+        subprocess.run(command + ['--confirm'], env=env, capture_output=True, text=True, check=True)
         old = self.members()['old@example.test']
         self.assertEqual(('7 The Close, Lisburn', 'BT27 5EU'), (old['address'], old['postcode']))
         self.assertEqual(1, len(self.audit('member_address_tidied')))
         self.assertIn('"Postcode"', self.audit('member_address_tidied')[0])
         self.assertNotIn('Lisburn', self.audit('member_address_tidied')[0])
-        again = subprocess.run(command + ['--yes'], env=env, capture_output=True, text=True, check=True).stdout
+        again = subprocess.run(command + ['-y'], env=env, capture_output=True, text=True, check=True).stdout
         self.assertIn('Nothing to tidy.', again)
         for backup in self.db_path.parent.glob('membersBackupBeforeAddressTidy-*.sqlite'):
             backup.unlink()

@@ -100,8 +100,8 @@ class AdminAuthHttpTest(unittest.TestCase):
         cls.temp.cleanup()
 
     @classmethod
-    def admin_cli(cls, *args, password=None):
-        return subprocess.run([PHP, str(ROOT / 'scripts/createAdmin.php'), *args], env=cls.env, input=(password + '\n') if password is not None else '',
+    def admin_cli(cls, *args, password=None, confirm=True):
+        return subprocess.run([PHP, str(ROOT / 'scripts/createAdmin.php'), *(['--confirm'] if confirm else []), *args], env=cls.env, input=(password + '\n') if password is not None else '',
                               capture_output=True, text=True)
 
     def setUp(self):
@@ -254,7 +254,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         browser.open('/admin/memberNotes.php', {'csrf': csrf, 'id': UUID, 'adminNotes': 'Audit check ' + str(time.time())})
         _, accounts, _ = browser.open('/admin/adminAudit.php')
         self.assertIn('club.admin', accounts)
-        self.assertIn('php scripts/createAdmin.php --disable firstname.lastname', accounts)
+        self.assertIn('php scripts/createAdmin.php --confirm --disable firstname.lastname', accounts)
         self.assertNotIn('<form method="post"', accounts.split('<main')[1])
         _, signins, _ = browser.open('/admin/adminAudit.php?tab=signins&who=club.admin')
         self.assertIn('Signed in', signins)
@@ -461,6 +461,31 @@ class AdminAuthHttpTest(unittest.TestCase):
         self.assertIn('&lt;?php echo getenv', access)
         self.assertEqual(404, browser.open('/admin/guides.php?guide=../../config/kitConfig')[0])
         self.assertEqual(404, browser.open('/admin/guides.php?guide=nothing')[0])
+
+    def testAccountCommandsAreDryRunsWithoutConfirm(self):
+        dry = self.admin_cli('--email', 'dry.run@example.test', 'dry.run', confirm=False)
+        self.assertEqual(0, dry.returncode, dry.stderr)
+        self.assertIn('Dry run: would create administrator dry.run with email dry.run@example.test', dry.stdout)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM admins WHERE username = 'dry.run'").fetchone()[0])
+        disable = self.admin_cli('--disable', 'club.admin', confirm=False)
+        self.assertIn('Dry run: would disable administrator club.admin', disable.stdout)
+        self.assertEqual(1, self.account('club.admin')['active'])
+        self.assertEqual(1, self.admin_cli('--disable', 'nobody.here', confirm=False).returncode)
+        self.assertEqual(1, self.admin_cli('--yes', '--disable', 'club.admin', confirm=False).returncode)
+        self.assertIn('club.admin', self.admin_cli('--list', confirm=False).stdout)
+
+    def testSeedCommandIsDryRunWithoutConfirm(self):
+        env = dict(self.env, HWFC_ALLOW_TEST_DATA='1')
+        seed = [PHP, str(ROOT / 'scripts/seedTestData.php')]
+        dry = subprocess.run(seed, env=env, capture_output=True, text=True)
+        self.assertEqual(0, dry.returncode, dry.stderr)
+        self.assertIn('would remove 0 existing test member(s) and seed 6 test members', dry.stdout)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM membership_applications WHERE admin_notes = 'TEST DATA - safe to delete'").fetchone()[0])
+        self.assertEqual(0, subprocess.run(seed + ['-y'], env=env, capture_output=True).returncode)
+        self.assertEqual(0, subprocess.run(seed + ['--reset', '--confirm'], env=env, capture_output=True).returncode)
+        self.assertEqual(1, subprocess.run(seed + ['--dry-run'], env=env, capture_output=True).returncode)
 
     def test_account_script_manages_accounts_without_exposing_passwords(self):
         short = self.admin_cli('short.pass', password='too short')

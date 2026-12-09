@@ -188,7 +188,7 @@ function hwfcMembershipSendAcceptance(array $member): string
         'Content-Type: text/plain; charset=UTF-8',
     ];
 
-    if (!mail($message['to'], $message['subject'], $message['body'], implode("\r\n", $headers))) {
+    if (!mail($message['to'], $message['subject'], $message['body'], implode("\r\n", kitMailHeadersWithBcc($headers, $message['to'])))) {
         throw new RuntimeException('The membership acceptance email could not be sent.');
     }
 

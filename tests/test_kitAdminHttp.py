@@ -246,7 +246,13 @@ class KitAdminHttpTest(unittest.TestCase):
         ref = self.place_order()['reference']
         self.assertEqual(['failed'], [e['result'] for e in self.stored(ref)['emails']])
         (self.private / 'fail').unlink()
-        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        retry = [PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')]
+        dry = subprocess.run(retry, env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertIn(f'{ref}: would retry (manager=failed', dry.stdout)
+        self.assertIn('Dry run: nothing was sent.', dry.stdout)
+        self.assertEqual(1, len(self.stored(ref)['emails']))
+        self.assertEqual(1, subprocess.run(retry + ['--dry-run'], env=self.env, cwd=self.webroot, capture_output=True).returncode)
+        proc = subprocess.run(retry + ['--confirm'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
         self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
         saved = self.stored(ref)
         self.assertEqual([('manager', 'failed'), ('manager', 'sent'), ('member', 'sent')], [(e['recipient'], e['result']) for e in saved['emails']])
@@ -283,6 +289,30 @@ class KitAdminHttpTest(unittest.TestCase):
         _, page, _ = self.request(f'/admin/kitOrder.php?ref={order["reference"]}')
         self.assertIn('Continuous Order', page)
 
+    def testBccCopiesEveryEmailWhenConfigured(self):
+        """The optional bccEmail setting copies every website email, without storing the address in orders."""
+        order = self.place_order(name='No Bcc Order')
+        self.assertEqual([None, None], [m['bcc'] for m in self.messages()])
+        original = self.config_path.read_text()
+        self.addCleanup(self.config_path.write_text, original)
+        config = json.loads(original)
+        config['bccEmail'] = 'copies@example.invalid'
+        self.config_path.write_text(json.dumps(config))
+        (self.private / 'messages.jsonl').unlink()
+        order = self.place_order(name='Bcc Order')
+        sent = self.messages()
+        self.assertEqual(2, len(sent))
+        self.assertEqual(['copies@example.invalid'] * 2, [m['bcc'] for m in sent])
+        self.assertNotIn('copies@example.invalid', json.dumps(order))
+        self.request('/contact/send.php', {'name': 'Bcc Contact', 'email': 'enquirer@example.invalid', 'topic': 'general', 'message': 'Hello', 'human': 'yes'}, follow=False)
+        contact = [m for m in self.messages() if 'enquiry' in (m['subject'] or '')]
+        self.assertEqual(1, len(contact))
+        self.assertEqual('copies@example.invalid', contact[0]['bcc'])
+        config['bccEmail'] = 'not an address'
+        self.config_path.write_text(json.dumps(config))
+        status, _, _ = self.request('/kit/')
+        self.assertNotEqual(200, status)
+
     def test_resend_manager_email_to_corrected_address(self):
         first = self.place_order(name='Ann Resend')
         second = self.place_order(name='Bob Resend')
@@ -290,13 +320,13 @@ class KitAdminHttpTest(unittest.TestCase):
         self.use_manager_email('corrected-manager@example.invalid')
         before = len(self.messages())
 
-        dry = self.resend('--dry-run', first['reference'])
+        dry = self.resend(first['reference'])
         self.assertEqual(0, dry.returncode, dry.stderr)
         self.assertIn('Kit manager address: corrected-manager@example.invalid', dry.stdout)
         self.assertIn(f'{first["reference"]} (Paid): would resend', dry.stdout)
         self.assertEqual(before, len(self.messages()))
 
-        run = self.resend(first['reference'])
+        run = self.resend('--confirm', first['reference'])
         self.assertEqual(0, run.returncode, run.stderr + run.stdout)
         self.assertIn(f'{first["reference"]} (Paid): resent', run.stdout)
         sent = self.messages()[before:]
@@ -324,7 +354,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.record(done_ref, 'Complete')
         self.record(cancelled_ref, 'Cancelled')
         before = len(self.messages())
-        run = self.resend('--open')
+        run = self.resend('-y', '--open')
         self.assertEqual(0, run.returncode, run.stderr + run.stdout)
         self.assertIn(open_ref, run.stdout)
         self.assertNotIn(done_ref, run.stdout)
@@ -337,7 +367,7 @@ class KitAdminHttpTest(unittest.TestCase):
         for key in ['emails', 'statusHistory']:
             del order[key]
         (self.orders / f'{ref}.json').write_text(json.dumps(order))
-        self.assertEqual(0, self.resend(ref).returncode)
+        self.assertEqual(0, self.resend('--confirm', ref).returncode)
         _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
         self.assertEqual(3, page.count('class="adminDetailPanel adminKitEmail"'))
         self.assertEqual(2, page.count('>Rebuilt</span>'))
@@ -347,7 +377,7 @@ class KitAdminHttpTest(unittest.TestCase):
     def test_resend_reports_failures_and_bad_usage(self):
         ref = self.place_order()['reference']
         (self.private / 'fail').touch()
-        failed = self.resend(ref, '260101-NOBODY-01')
+        failed = self.resend('--confirm', ref, '260101-NOBODY-01')
         (self.private / 'fail').unlink()
         self.assertEqual(1, failed.returncode)
         self.assertIn('FAILED', failed.stdout)
@@ -355,7 +385,7 @@ class KitAdminHttpTest(unittest.TestCase):
         last = self.stored(ref)['emails'][-1]
         self.assertEqual(('failed', True), (last['result'], last['resent']))
         self.assertEqual('sent', self.stored(ref)['managerMail'])
-        for args in [(), ('--open', ref), ('--bogus', ref)]:
+        for args in [(), ('--open', ref), ('--bogus', ref), ('--dry-run', ref)]:
             with self.subTest(args=args):
                 self.assertEqual(1, self.resend(*args).returncode)
 
@@ -394,12 +424,12 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertIn('must contain staging, test or dev', refused.stderr)
         self.assertEqual(1, self.anonymise(self.orders, self.orders, env=dict(self.env, HWFC_ALLOW_TEST_DATA='1')).returncode)
 
-        dry = self.anonymise('--dry-run', self.orders, target)
+        dry = self.anonymise(self.orders, target)
         self.assertEqual(0, dry.returncode, dry.stderr)
         self.assertIn('3 would be written', dry.stdout)
         self.assertEqual([], list(target.iterdir()))
 
-        run = self.anonymise(self.orders, target)
+        run = self.anonymise('--confirm', self.orders, target)
         self.assertEqual(0, run.returncode, run.stderr)
         self.assertIn('3 written, 0 skipped', run.stdout)
         copies = sorted(target.glob('*.json'))
@@ -425,7 +455,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertEqual('1 Test Street', copied_second['address']['address1'])
         self.assertEqual('', copied_second['lines'][0]['initials'])
 
-        again = self.anonymise(self.orders, target)
+        again = self.anonymise('-y', self.orders, target)
         self.assertIn('0 written, 3 skipped', again.stdout)
 
         for path in list(self.orders.glob('*.json')):
@@ -438,7 +468,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertNotIn('jane.private', page)
         _, listing, _ = self.request('/admin/kitOrders.php?status=all')
         self.assertEqual(3, listing.count('Test Member '))
-        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--confirm'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual(5, len(self.messages()))
 

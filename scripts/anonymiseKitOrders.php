@@ -5,7 +5,9 @@ declare(strict_types=1);
 /*
  * Copy kit orders into a staging or test order directory with personal data replaced.
  *
- *   php scripts/anonymiseKitOrders.php [--dry-run] <sourceOrderDir> <destinationOrderDir>
+ *   php scripts/anonymiseKitOrders.php [-y|--confirm] <sourceOrderDir> <destinationOrderDir>
+ *
+ * Without --confirm it is a dry run: it lists the copies it would write and writes nothing.
  *
  * Each copy is rebuilt from an allowlist of non-personal fields (items, sizes, prices,
  * batch, dates, status), so fields added to orders later are dropped rather than copied.
@@ -29,10 +31,11 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../kit/lib/kitOrder.php';
 
 $args = array_slice($argv, 1);
-$dryRun = in_array('--dry-run', $args, true);
-$paths = array_values(array_filter($args, fn($arg) => $arg !== '--dry-run'));
-if (count($paths) !== 2) {
-    fwrite(STDERR, "Usage: php scripts/anonymiseKitOrders.php [--dry-run] <sourceOrderDir> <destinationOrderDir>\n");
+$dryRun = !array_intersect(['--confirm', '-y'], $args);
+$paths = array_values(array_filter($args, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
+if (count($paths) !== 2 || array_filter($paths, fn($arg) => str_starts_with($arg, '-'))) {
+    fwrite(STDERR, "Usage: php scripts/anonymiseKitOrders.php [-y|--confirm] <sourceOrderDir> <destinationOrderDir>\n");
+    fwrite(STDERR, "Without --confirm it only lists the copies it would write.\n");
     exit(1);
 }
 
@@ -151,3 +154,6 @@ foreach ($orders as $index => $order) {
 }
 
 echo ($dryRun ? 'Dry run: ' . (count($orders) - $skipped) . ' would be written' : $written . ' written') . ', ' . $skipped . " skipped.\n";
+if ($dryRun) {
+    echo "Nothing was written. Run again with --confirm (-y) to write the copies.\n";
+}

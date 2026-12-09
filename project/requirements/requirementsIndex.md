@@ -13,7 +13,7 @@ Next available number: 012
 | 007 | [Admin kit configuration management](features/007-adminKitConfigurationManagement.md) | Allow authenticated administrators to manage routine Club Shop settings, kit-manager email recipients and catalogue products from `/admin/`. | ToDo | — | — |
 | 008 | [Admin kit window management](features/008-adminKitWindowManagement.md) | Allow an authenticated administrator to add, review and clear the optional kit-order window from `/admin/`. | ToDo | — | — |
 | 009 | [Admin second factor](features/009-adminSecondFactor.md) | Add a second sign-in step after the password for administrators. | ToDo | — | Pending |
-| 010 | [Remove membership and session financial tracking](features/010-removeFinancialTracking.md) | Stop recording membership payments and session income, delete the stored financial data with a backed-up command, and keep fee and bank details in member emails. | InProgress | [Prompt](prompt/010-removeFinancialTracking.md) | — |
+| 010 | [Remove membership and session financial tracking](features/010-removeFinancialTracking.md) | Stop recording membership payments and session income, delete the stored financial data with a backed-up command, and keep fee and bank details in member emails. | Completed | [Prompt](prompt/010-removeFinancialTracking.md) | — |
 | 011 | [camelCase naming conversion](features/011-camelCaseNamingConversion.md) | Convert existing code, the member database schema and stored event names to the OMP Naming Standard, with a backed-up migration. | ToDo | — | — |
 
 ## Prompt index

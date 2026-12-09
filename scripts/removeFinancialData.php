@@ -5,11 +5,11 @@ declare(strict_types=1);
 /*
  * REQ-010: delete membership payment and session income data from the member database.
  *
- *   php scripts/removeFinancialData.php --dry-run   show what would be removed; change nothing
- *   php scripts/removeFinancialData.php --yes       back up the database, then remove it
+ *   php scripts/removeFinancialData.php             dry run: show what would be removed; change nothing
+ *   php scripts/removeFinancialData.php --confirm   back up the database, then remove it (-y for short)
  *
  * Run once on each site (staging, then production) with that site's HWFC_MEMBER_DB, e.g.
- *   HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --dry-run
+ *   HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php
  *
  * Removes: the membership_payments and session_takings tables; the payment plan, payment
  * status, last payment, paid-through and next-payment-due columns of member records;
@@ -111,10 +111,10 @@ function financialInventoryDescribe(array $inv): array
 }
 
 $args = array_slice($argv, 1);
-if (count($args) !== 1 || !in_array($args[0], ['--dry-run', '--yes'], true)) {
-    financialFail("Usage: php scripts/removeFinancialData.php --dry-run\n       php scripts/removeFinancialData.php --yes");
+if (count($args) > 1 || ($args && !in_array($args[0], ['--confirm', '-y'], true))) {
+    financialFail("Usage: php scripts/removeFinancialData.php [-y|--confirm]\nWithout --confirm it only lists what would be removed.");
 }
-$dryRun = $args[0] === '--dry-run';
+$dryRun = !$args;
 
 try {
     $path = hwfcMemberDatabasePath();
@@ -138,7 +138,7 @@ foreach ($found as $line) {
     echo "  - {$line}\n";
 }
 if ($dryRun) {
-    echo "Dry run: nothing was changed. Run again with --yes to back up the database and remove it.\n";
+    echo "Dry run: nothing was changed. Run again with --confirm (-y) to back up the database and remove it.\n";
     exit(0);
 }
 

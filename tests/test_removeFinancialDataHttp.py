@@ -352,10 +352,10 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
 
     # criterion 6 (and 7 after the command)
     def testRemovalCommandBacksUpThenRemovesFinancialData(self):
-        self.assertEqual(1, self.remove().returncode)
-        self.assertEqual(1, self.remove('--yes', '--dry-run').returncode)
+        for oldFlag in ['--yes', '--dry-run']:
+            self.assertEqual(1, self.remove(oldFlag).returncode)
 
-        dry = self.remove('--dry-run')
+        dry = self.remove()
         self.assertEqual(0, dry.returncode, dry.stderr)
         for text in ['membership_payments (1 row)', 'session_takings (1 row)', 'payment_frequency', '(4 members with values)',
                      '1 "membership payment recorded"', 'payment fields in 2 other history entries', 'Dry run: nothing was changed']:
@@ -363,7 +363,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertEqual(1, len(self.events('membership_payment_recorded')))
         self.assertFalse(list(self.private.glob('membersBackupBeforeFinancialRemoval-*')))
 
-        run = self.remove('--yes')
+        run = self.remove('--confirm')
         self.assertEqual(0, run.returncode, run.stderr + run.stdout)
         [backup] = self.private.glob('membersBackupBeforeFinancialRemoval-*.sqlite')
         self.assertIn(f'Backup written: {backup}', run.stdout)
@@ -389,7 +389,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertTrue(removed['actor'].startswith('command line ('))
         self.assertEqual((FUTURE, 'Active'), (self.row('current')['membership_expiry_date'], self.row('current')['status']))
 
-        again = self.remove('--yes')
+        again = self.remove('-y')
         self.assertEqual(0, again.returncode)
         self.assertIn('Nothing to remove', again.stdout)
         self.assertEqual(1, len(list(self.private.glob('membersBackupBeforeFinancialRemoval-*'))))

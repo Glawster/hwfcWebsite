@@ -195,7 +195,7 @@ if ($selectedStatus === '') {
                     <div><dt>Last Attempt</dt><dd><?= adminEsc(adminDate($order['lastAttemptAt'] ?? null)) ?></dd></div>
                 </dl>
                 <?php if ($order['managerMail'] !== 'sent' || $order['memberMail'] !== 'sent'): ?>
-                    <p class="adminHelp adminSectionAction">Unsent notifications are retried by the scheduled <code>kit/retryNotifications.php</code> command. The member email is only sent after the kit manager email succeeds. “Sent” means the mail service accepted the message, not that it reached the inbox.</p>
+                    <p class="adminHelp adminSectionAction">Unsent notifications are retried by the scheduled <code>kit/retryNotifications.php --confirm</code> command. The member email is only sent after the kit manager email succeeds. “Sent” means the mail service accepted the message, not that it reached the inbox.</p>
                 <?php endif; ?>
             </section>
 

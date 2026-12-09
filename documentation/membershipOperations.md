@@ -261,12 +261,12 @@ Records saved before 0.6a6 may have postcodes without the space and addresses ty
 ```sh
 cd <site folder>
 DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess)
-HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --dry-run
-HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --yes
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php
+HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --confirm
 ```
 
-- `--dry-run` lists each member whose address or postcode would change, with the old and new values, and changes nothing.
-- `--yes` writes a backup beside the database, `membersBackupBeforeAddressTidy-YYYYMMDD-HHMMSS.sqlite`, then makes the changes and adds a `member_address_tidied` History entry to each changed record naming the fields changed (not the values). Delete the backup once you have checked the members.
+- Without `--confirm` (or `-y`) it is a dry run: it lists each member whose address or postcode would change, with the old and new values, and changes nothing.
+- `--confirm` writes a backup beside the database, `membersBackupBeforeAddressTidy-YYYYMMDD-HHMMSS.sqlite`, then makes the changes and adds a `member_address_tidied` History entry to each changed record naming the fields changed (not the values). Delete the backup once you have checked the members.
 - It applies the same rules as the import: UK postcodes in standard form, address lines joined with commas, spacing tidied, a repeated postcode removed. One-line addresses keep their wording.
 - Postcodes that are not UK postcodes are listed for checking and left alone.
 - Running it again reports "Nothing to tidy".
@@ -278,12 +278,12 @@ Databases created before 0.6a6 still hold membership payments, session takings a
 ```sh
 cd <site folder>
 DB=$(awk '$2=="HWFC_MEMBER_DB"{print $3}' .htaccess)
-HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --dry-run
-HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --yes
+HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php
+HWFC_MEMBER_DB="$DB" php scripts/removeFinancialData.php --confirm
 ```
 
-- `--dry-run` lists what would be removed and changes nothing. Nothing is removed without `--yes`.
-- `--yes` first writes a complete backup beside the database, `membersBackupBeforeFinancialRemoval-YYYYMMDD-HHMMSS.sqlite` (readable only by the hosting account), and stops if it cannot.
+- Without `--confirm` (or `-y`) it is a dry run: it lists what would be removed and changes nothing.
+- `--confirm` first writes a complete backup beside the database, `membersBackupBeforeFinancialRemoval-YYYYMMDD-HHMMSS.sqlite` (readable only by the hosting account), and stops if it cannot.
 - It then removes the `membership_payments` and `session_takings` tables, the five payment columns on member records, "membership payment recorded" History entries, and payment fields inside other History entries, all in one step. It records a `financial_data_removed` event (shown on Audit → Member Changes) and compacts the database.
 - Membership dates, statuses (including Lapsed), notes, consent and kit orders are not touched.
 - Running it again reports "Nothing to remove". The website works the same before and after it runs.

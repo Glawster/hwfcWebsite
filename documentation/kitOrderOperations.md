@@ -8,9 +8,15 @@ For how the kit manager processes orders day to day, see the [kit manager guide]
 
 1. Copy `kit/config.example.json` to `config/kitConfig.json` in the site folder. The website only accepts a configuration in that folder, and only while `config/.htaccess` contains `Require all denied`, so the file can never be downloaded. `config/kitConfig.json` is not in git; set its permissions to `0600`. The example catalogue, charges and bank values are illustrative and need club approval before use.
 2. Orders are stored in the folder named by `storageDir` (default `orders`, in the site folder), which `orders/.htaccess` blocks from the web. An absolute path outside the public folder also works. Restrict the folder to `0700`.
-3. Set `managerEmail`, `fromEmail` (an address on the club domain), the club bank details, the approved products and prices, and the delivery charge. A `window` with `id`, `name`, `opens` and `closes` (ISO 8601 with an explicit UTC offset) limits ordering to a batch; leave `window` out for continuous ordering, which the live site uses. Display dates use Europe/London; the opening instant is inclusive and the closing instant exclusive.
+3. Set `managerEmail`, `fromEmail` (an address on the club domain), optionally `bccEmail` (see below), the club bank details, the approved products and prices, and the delivery charge. A `window` with `id`, `name`, `opens` and `closes` (ISO 8601 with an explicit UTC offset) limits ordering to a batch; leave `window` out for continuous ordering, which the live site uses. Display dates use Europe/London; the opening instant is inclusive and the closing instant exclusive.
 4. Command-line tools (`kit/retryNotifications.php`, `scripts/anonymiseKitOrders.php`) find the configuration from the current folder, so run them from the site folder. `HWFC_KIT_CONFIG` can name the file instead, but it must still be the one in `config/`.
 5. Confirm PHP sessions and `mail()` work on the host, and that the site is HTTPS only. Configuration errors hide the form and return HTTP 503; they never activate the example catalogue automatically.
+
+**Copy of every website email (`bccEmail`).** When `bccEmail` holds an email address, every email the website sends gets a blind copy to it: kit order emails to the kit manager and the member, membership acceptance and renewal emails, administrator temporary-password emails and contact-form enquiries. It lets one administrator confirm that emails are actually leaving the server. Leave it empty (`""`) or out to send no copies. Things to know:
+- The copies contain members' personal details and, for new or reset administrators, their temporary passwords, so use a private mailbox that only a site administrator reads, and turn it off when it is no longer needed.
+- The address is not stored in order records, so it does not appear on an order's Emails tab.
+- An invalid address is treated like any other configuration error: the kit page stops taking orders until it is fixed.
+- Command-line tools read the same file, so emails sent by `kit/retryNotifications.php` and `scripts/createAdmin.php` are copied too.
 
 Product amounts are whole pence. Each product controls allowed sizes, aggregate maximum quantity across its order lines, initials support/charge and free-shirt eligibility. Initials are optional, one to four ASCII letters, preserved exactly as entered. A claim discounts the base cost of one eligible unit, choosing the first eligible line in catalogue/form order. Initials charges apply to every personalised unit and delivery is added separately. The kit manager must check eligibility and previous entitlement use manually.
 
@@ -32,22 +38,23 @@ Run from the hosting account:
 
 ```sh
 cd ~/public_html/hillsboroughwalkingfootball.com   # the site folder
-php kit/retryNotifications.php
+php kit/retryNotifications.php             # dry run: list unsent notifications
+php kit/retryNotifications.php --confirm   # retry them (-y for short)
 ```
 
-The command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
+Like every command that changes data, it is a dry run unless `--confirm` (or `-y`) is given. A cron job must include `--confirm`; one set up before 0.7 without it now only lists and sends nothing, so add `--confirm` when deploying 0.7. With `--confirm` the command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
 
 ### Resending to the kit manager
 
 If kit manager emails went to the wrong address, or the kit manager has lost them, correct `managerEmail` in the configuration and send them again:
 
 ```sh
-php kit/retryNotifications.php --resend-manager --dry-run --open        # list what would be sent, and to which address
-php kit/retryNotifications.php --resend-manager --open                  # every order not Complete or Cancelled
-php kit/retryNotifications.php --resend-manager 261126-REA-01 [more refs] # named orders only
+php kit/retryNotifications.php --resend-manager --open                            # dry run: list what would be sent, and to which address
+php kit/retryNotifications.php --resend-manager --confirm --open                  # every order not Complete or Cancelled
+php kit/retryNotifications.php --resend-manager --confirm 261126-SMITH-01 [more refs] # named orders only
 ```
 
-The command prints the kit manager address first; check it before running without `--dry-run`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
+The command prints the kit manager address first; check it in the dry run before adding `--confirm`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
 
 If the process dies after mail-service acceptance but before saving notification state, retry may send a duplicate email. The order reference is unchanged: kit managers must deduplicate supplier orders by reference. Before retrying a suspected crash, check the inbox/log and reconcile the saved status. Do not promise exactly-once external email delivery.
 
@@ -71,8 +78,8 @@ Each order record holds `status`, an append-only `statusHistory` and an append-o
 Never copy live order files to staging as they are: staging should not hold real members' details, and a retry cron there could email real members. Use the anonymiser instead, run on the hosting account so live data never leaves the server:
 
 ```sh
-php scripts/anonymiseKitOrders.php --dry-run /path/to/live/orders /path/to/staging/orders
-php scripts/anonymiseKitOrders.php /path/to/live/orders /path/to/staging/orders
+php scripts/anonymiseKitOrders.php /path/to/live/orders /path/to/staging/orders             # dry run: list the copies
+php scripts/anonymiseKitOrders.php --confirm /path/to/live/orders /path/to/staging/orders   # write them (-y for short)
 ```
 
 It reads the live files without changing them and writes new copies built only from non-personal fields: items, sizes, prices, batch, dates and status history. Names, emails, telephones, account holders, member notes, delivery addresses, initials, status notes and stored email copies are replaced or removed. The surname in the reference becomes `TESTn`, keeping the date and sequence. Both emails are marked sent so retries ignore the copies. The destination must exist and its path must contain `staging`, `test` or `dev` (or set `HWFC_ALLOW_TEST_DATA=1`). Existing files are skipped, never overwritten. Copied orders show rebuilt emails on the Emails tab because live orders predate stored copies.

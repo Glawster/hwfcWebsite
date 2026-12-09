@@ -54,5 +54,5 @@ function kitBankInstructions(array $o, array $c): string
 
 function kitNativeMail(string $to, string $subject, string $body, array $headers): bool
 {
-    return mail($to, $subject, $body, implode("\r\n", $headers));
+    return mail($to, $subject, $body, implode("\r\n", kitMailHeadersWithBcc($headers, $to)));
 }

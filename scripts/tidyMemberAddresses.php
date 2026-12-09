@@ -5,11 +5,11 @@ declare(strict_types=1);
 /*
  * Tidy the address and postcode of every member record already in the member database.
  *
- *   php scripts/tidyMemberAddresses.php --dry-run   list the changes; change nothing
- *   php scripts/tidyMemberAddresses.php --yes       back up the database, then make them
+ *   php scripts/tidyMemberAddresses.php             dry run: list the changes; change nothing
+ *   php scripts/tidyMemberAddresses.php --confirm   back up the database, then make them (-y for short)
  *
  * Run once on each site with that site's HWFC_MEMBER_DB, e.g.
- *   HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php --dry-run
+ *   HWFC_MEMBER_DB="$DB" php scripts/tidyMemberAddresses.php
  *
  * UK postcodes are put in standard form (BT275EU becomes BT27 5EU). Addresses typed on
  * several lines have their lines joined with commas, spacing is tidied and a postcode
@@ -66,10 +66,10 @@ function addressFail(string $message): never
 }
 
 $args = array_slice($argv, 1);
-if (count($args) !== 1 || !in_array($args[0], ['--dry-run', '--yes'], true)) {
-    addressFail("Usage: php scripts/tidyMemberAddresses.php --dry-run\n       php scripts/tidyMemberAddresses.php --yes");
+if (count($args) > 1 || ($args && !in_array($args[0], ['--confirm', '-y'], true))) {
+    addressFail("Usage: php scripts/tidyMemberAddresses.php [-y|--confirm]\nWithout --confirm it only lists the changes.");
 }
-$dryRun = $args[0] === '--dry-run';
+$dryRun = !$args;
 
 try {
     $path = hwfcMemberDatabasePath();
@@ -100,7 +100,7 @@ if (!$toUpdate) {
     exit(0);
 }
 if ($dryRun) {
-    echo 'Dry run: ' . count($toUpdate) . " record(s) would change. Run again with --yes to back up the database and make the changes.\n";
+    echo 'Dry run: ' . count($toUpdate) . " record(s) would change. Run again with --confirm (-y) to back up the database and make the changes.\n";
     exit(0);
 }
 
