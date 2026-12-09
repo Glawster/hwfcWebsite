@@ -5,16 +5,20 @@ declare(strict_types=1);
 /*
  * Manage REQ-003 administrator accounts in the member database (HWFC_MEMBER_DB).
  *
- *   php scripts/createAdmin.php --email ADDRESS firstname.lastname
+ * Every command except --list is a dry run unless --confirm (or -y) is given: it checks the
+ * username and email and says what it would do, without asking for or changing a password.
+ * The commands below are shown with --confirm.
+ *
+ *   php scripts/createAdmin.php --confirm --email ADDRESS firstname.lastname
  *       Create an account and email them a temporary password.
- *   php scripts/createAdmin.php --reset firstname.lastname
+ *   php scripts/createAdmin.php --confirm --reset firstname.lastname
  *       Email a new temporary password to the address on record (add --email ADDRESS to change it first).
- *   php scripts/createAdmin.php --generate firstname.lastname | --reset --generate firstname.lastname
+ *   php scripts/createAdmin.php --confirm --generate firstname.lastname | --reset --generate firstname.lastname
  *       As above, but show the temporary password here instead of emailing it.
- *   php scripts/createAdmin.php firstname.lastname | --reset firstname.lastname (no email on record)
+ *   php scripts/createAdmin.php --confirm firstname.lastname | --reset firstname.lastname (no email on record)
  *       Type a password yourself (for your own account); it is not temporary.
- *   php scripts/createAdmin.php --disable firstname.lastname  stop the account signing in (ends its sessions)
- *   php scripts/createAdmin.php --enable firstname.lastname   allow a disabled account to sign in again
+ *   php scripts/createAdmin.php --confirm --disable firstname.lastname  stop the account signing in (ends its sessions)
+ *   php scripts/createAdmin.php --confirm --enable firstname.lastname   allow a disabled account to sign in again
  *   php scripts/createAdmin.php --list              list accounts
  *
  * Temporary passwords must be changed at first sign-in and stop working after
@@ -66,6 +70,8 @@ function adminCliPassword(): string
 }
 
 $argList = array_slice($argv, 1);
+$confirm = (bool) array_intersect(['--confirm', '-y'], $argList);
+$argList = array_values(array_filter($argList, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
 $email = null;
 if (($i = array_search('--email', $argList, true)) !== false) {
     $email = $argList[$i + 1] ?? '';
@@ -76,15 +82,24 @@ $args = array_values(array_filter($argList, fn($arg) => !str_starts_with($arg, '
 $generate = in_array('--generate', $options, true);
 $actions = array_values(array_diff($options, ['--generate']));
 $action = $actions ? substr($actions[0], 2) : 'create';
-$usage = "Usage: php scripts/createAdmin.php --email ADDRESS firstname.lastname\n"
-    . "       php scripts/createAdmin.php --reset [--email ADDRESS] firstname.lastname\n"
-    . "       php scripts/createAdmin.php [--reset] --generate firstname.lastname\n"
-    . "       php scripts/createAdmin.php [--reset] firstname.lastname          (type a password yourself)\n"
-    . "       php scripts/createAdmin.php --disable|--enable firstname.lastname\n"
-    . "       php scripts/createAdmin.php --list";
+$usage = "Usage: php scripts/createAdmin.php [-y|--confirm] --email ADDRESS firstname.lastname\n"
+    . "       php scripts/createAdmin.php [-y|--confirm] --reset [--email ADDRESS] firstname.lastname\n"
+    . "       php scripts/createAdmin.php [-y|--confirm] [--reset] --generate firstname.lastname\n"
+    . "       php scripts/createAdmin.php [-y|--confirm] [--reset] firstname.lastname   (type a password yourself)\n"
+    . "       php scripts/createAdmin.php [-y|--confirm] --disable|--enable firstname.lastname\n"
+    . "       php scripts/createAdmin.php --list\n"
+    . "Without --confirm nothing is changed; the command says what it would do.";
 if (count($actions) > 1 || !in_array($action, ['create', 'reset', 'disable', 'enable', 'list'], true)
     || (($generate || $email !== null) && !in_array($action, ['create', 'reset'], true))) {
     adminCliFail($usage);
+}
+
+/** Reports what a command would do without --confirm, then stops. */
+function adminCliDryRun(string $description): never
+{
+    echo "Dry run: would {$description}.\n";
+    echo "Nothing was changed. Run again with --confirm (-y) to do it.\n";
+    exit(0);
 }
 
 /**
@@ -145,6 +160,10 @@ try {
             fwrite(STDERR, "Note: club usernames are firstname.lastname in lower case, for example jane.smith. Creating '{$username}' anyway.\n");
         }
         $temporary = $generate || $email !== null;
+        if (!$confirm) {
+            adminCliDryRun("create administrator {$username}" . ($email !== null ? " with email {$email}" : '') . ', '
+                . ($temporary ? ($generate || $email === null ? 'showing a temporary password here' : 'emailing a temporary password') : 'asking you to type their password'));
+        }
         $password = $temporary ? hwfcAdminGeneratePassword() : adminCliPassword();
         hwfcAdminCreateAccount($db, $username, $password, $actor, $email, $temporary);
         echo "Administrator created.\n";
@@ -154,6 +173,12 @@ try {
     } elseif (($account = hwfcAdminFindAccount($db, $username)) === null) {
         adminCliFail('No administrator has that username.');
     } elseif ($action === 'reset') {
+        if (!$confirm) {
+            $address = $email ?? (string) ($account['email'] ?? '');
+            adminCliDryRun("reset the password of {$username}"
+                . ($email !== null && strcasecmp($email, (string) ($account['email'] ?? '')) !== 0 ? " after changing their email to {$email}" : '') . ', '
+                . ($generate ? 'showing a temporary password here' : ($address !== '' ? "emailing a temporary password to {$address}" : 'asking you to type a new password')));
+        }
         if ($email !== null && strcasecmp($email, (string) ($account['email'] ?? '')) !== 0) {
             hwfcAdminSetEmail($db, $username, $email, $actor);
             echo "Email address changed to {$email}.\n";
@@ -168,6 +193,9 @@ try {
             echo "Password changed. Sessions already signed in stay signed in until they sign out or time out; use --disable then --enable to end them now.\n";
         }
     } else {
+        if (!$confirm) {
+            adminCliDryRun("{$action} administrator {$username}");
+        }
         hwfcAdminSetActive($db, $username, $action === 'enable', $actor);
         echo $action === 'enable' ? "Administrator enabled.\n" : "Administrator disabled; any signed-in session ends on its next request.\n";
     }

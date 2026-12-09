@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../kit/lib/kitConfig.php';
+
 const RECIPIENT = 'info@hillsboroughwalkingfootball.com';
 const FROM_ADDRESS = 'info@hillsboroughwalkingfootball.com';
 const MAX_MESSAGE_LENGTH = 4000;
@@ -68,7 +70,7 @@ $headers = [
     'Content-Type: text/plain; charset=UTF-8',
 ];
 
-$sent = mail(RECIPIENT, $subject, $body, implode("\r\n", $headers));
+$sent = mail(RECIPIENT, $subject, $body, implode("\r\n", kitMailHeadersWithBcc($headers, RECIPIENT)));
 
 if (!$sent) {
     redirectWithStatus('error');

@@ -337,7 +337,7 @@ function hwfcAdminSendPasswordEmail(array $account, string $password, bool $rese
         return 'logged';
     }
     $headers = ['From: Hillsborough Walking Football Club <' . $message['from'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
-    if (!mail($message['to'], $message['subject'], $message['body'], implode("\r\n", $headers))) {
+    if (!mail($message['to'], $message['subject'], $message['body'], implode("\r\n", kitMailHeadersWithBcc($headers, $message['to'])))) {
         throw new RuntimeException('The mail service did not accept the email.');
     }
     return 'sent';

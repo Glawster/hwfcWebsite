@@ -2,6 +2,16 @@
 
 declare(strict_types=1);
 
+/*
+ * Seed six synthetic members into a staging, test or development member database.
+ *
+ *   HWFC_MEMBER_DB=... php scripts/seedTestData.php [-y|--confirm]           replace the test members
+ *   HWFC_MEMBER_DB=... php scripts/seedTestData.php --reset [-y|--confirm]   remove them only
+ *
+ * Without --confirm it is a dry run: it says what it would do and changes nothing. The
+ * database path must contain staging, test or dev (or set HWFC_ALLOW_TEST_DATA=1).
+ */
+
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script may only be run from the command line.\n");
     exit(1);
@@ -19,7 +29,13 @@ if (!$isClearlyNonProduction && !$allowExplicitly) {
     exit(1);
 }
 
-$resetOnly = in_array('--reset', $argv, true);
+$options = array_slice($argv, 1);
+$confirm = (bool) array_intersect(['--confirm', '-y'], $options);
+$resetOnly = in_array('--reset', $options, true);
+if (array_diff($options, ['--confirm', '-y', '--reset'])) {
+    fwrite(STDERR, "Usage: php scripts/seedTestData.php [--reset] [-y|--confirm]\nWithout --confirm nothing is changed.\n");
+    exit(1);
+}
 $testUuids = [
     '10000000000000000000000000000001',
     '10000000000000000000000000000002',
@@ -30,6 +46,12 @@ $testUuids = [
 ];
 
 $db = hwfcMemberDb();
+if (!$confirm) {
+    $existing = (int) $db->query('SELECT COUNT(*) FROM membership_applications WHERE application_uuid IN (' . implode(',', array_map([$db, 'quote'], $testUuids)) . ')')->fetchColumn();
+    echo "Dry run for {$dbPath}: would remove {$existing} existing test member(s)" . ($resetOnly ? '' : ' and seed 6 test members') . ".\n";
+    echo "Nothing was changed. Run again with --confirm (-y) to do it.\n";
+    exit(0);
+}
 $db->beginTransaction();
 
 try {

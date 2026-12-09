@@ -17,7 +17,10 @@ do not read `.htaccess`, so they are run with the settings in front, for example
 
 PHP command-line scripts that change data follow the shared Dry-Run Pattern: they
 are a dry run by default and make changes only with `--confirm` (short `-y`). They
-do not accept `--dry-run` or `--yes`.
+do not accept `--dry-run` or `--yes`. This covers `scripts/createAdmin.php` (except
+`--list`), `scripts/seedTestData.php`, `scripts/removeFinancialData.php`,
+`scripts/tidyMemberAddresses.php`, `scripts/anonymiseKitOrders.php` and
+`kit/retryNotifications.php`.
 
 ## Release model exception
 

@@ -17,6 +17,23 @@ function kitLoadConfig(): array
     return $config;
 }
 
+/**
+ * Adds a Bcc header for the optional site-wide "bccEmail" in the kit configuration, so an
+ * administrator receives a copy of every email the website sends. Missing or unreadable
+ * configuration, or a message already addressed to that address, adds nothing.
+ */
+function kitMailHeadersWithBcc(array $headers, string $to): array
+{
+    try {
+        $bcc = trim((string) (kitLoadConfig()['bccEmail'] ?? ''));
+    } catch (Throwable $e) {
+        return $headers;
+    }
+    if ($bcc === '' || strcasecmp($bcc, trim($to)) === 0) return $headers;
+    $headers[] = 'Bcc: ' . $bcc;
+    return $headers;
+}
+
 /** The live JSON config may live only in /config beneath the webroot. */
 function kitValidateConfigPath(string $path, string $root): void
 {
@@ -73,6 +90,11 @@ function kitValidateConfig(array $c): void
 {
     foreach (['managerEmail', 'fromEmail'] as $key) {
         if (!is_string($c[$key] ?? null) || !filter_var($c[$key], FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $c[$key])) {
+            throw new RuntimeException('Invalid mail configuration.');
+        }
+    }
+    if (array_key_exists('bccEmail', $c) && $c['bccEmail'] !== '' && $c['bccEmail'] !== null) {
+        if (!is_string($c['bccEmail']) || !filter_var($c['bccEmail'], FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $c['bccEmail'])) {
             throw new RuntimeException('Invalid mail configuration.');
         }
     }

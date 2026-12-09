@@ -7,6 +7,7 @@
   },
   "managerEmail": "kit-manager@example.invalid",
   "fromEmail": "website@example.invalid",
+  "bccEmail": "",
   "storageDir": "orders",
   "bank": {
     "accountName": "REPLACE IN PRIVATE CONFIG",

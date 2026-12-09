@@ -289,6 +289,30 @@ class KitAdminHttpTest(unittest.TestCase):
         _, page, _ = self.request(f'/admin/kitOrder.php?ref={order["reference"]}')
         self.assertIn('Continuous Order', page)
 
+    def testBccCopiesEveryEmailWhenConfigured(self):
+        """The optional bccEmail setting copies every website email, without storing the address in orders."""
+        order = self.place_order(name='No Bcc Order')
+        self.assertEqual([None, None], [m['bcc'] for m in self.messages()])
+        original = self.config_path.read_text()
+        self.addCleanup(self.config_path.write_text, original)
+        config = json.loads(original)
+        config['bccEmail'] = 'copies@example.invalid'
+        self.config_path.write_text(json.dumps(config))
+        (self.private / 'messages.jsonl').unlink()
+        order = self.place_order(name='Bcc Order')
+        sent = self.messages()
+        self.assertEqual(2, len(sent))
+        self.assertEqual(['copies@example.invalid'] * 2, [m['bcc'] for m in sent])
+        self.assertNotIn('copies@example.invalid', json.dumps(order))
+        self.request('/contact/send.php', {'name': 'Bcc Contact', 'email': 'enquirer@example.invalid', 'topic': 'general', 'message': 'Hello', 'human': 'yes'}, follow=False)
+        contact = [m for m in self.messages() if 'enquiry' in (m['subject'] or '')]
+        self.assertEqual(1, len(contact))
+        self.assertEqual('copies@example.invalid', contact[0]['bcc'])
+        config['bccEmail'] = 'not an address'
+        self.config_path.write_text(json.dumps(config))
+        status, _, _ = self.request('/kit/')
+        self.assertNotEqual(200, status)
+
     def test_resend_manager_email_to_corrected_address(self):
         first = self.place_order(name='Ann Resend')
         second = self.place_order(name='Bob Resend')
