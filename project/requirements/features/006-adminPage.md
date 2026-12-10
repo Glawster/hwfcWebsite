@@ -106,6 +106,8 @@ For the first 0.6a2 slice:
 
 ## Change history
 
+- 2026-12-10: Code of Conduct acceptance column/filter and authenticated ambiguous-declaration review implemented on 0.6.1 development branch; direct editing, paper acceptance, summary counts and verification outstanding.
+
 - 2026-12-08: updated by REQ-010 — remove the Session Takings page and tile, and the member Payment Details and Session Details tabs; Date Details edits membership dates and Active/Lapsed status.
 - 2026-12-08: updated — add an Admin Guides section showing the role guides (using the admin area, membership secretary, kit manager) and the website administrator's operations guides from `documentation/` to signed-in administrators.
 - 2026-12-07: updated — move the member list from the dashboard to a Members page and add dashboard tiles for Members, Kit Orders, Session Takings, Member Import/Export and Audit.
