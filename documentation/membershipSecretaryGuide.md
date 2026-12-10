@@ -27,6 +27,18 @@ Click a name to open the member's record. It has tabs; the ones for member maint
 - **History** — every recorded change to the record, when, and who made it.
 - **Data Protection** — photography consent and privacy requests.
 
+## Code of Conduct (0.6.1a1 — development)
+
+Once the update has been tested and deployed, direct existing members to Members → Code of Conduct → Confirm your agreement. They provide their name, email address, optional Membership ID and agreement, then confirm using the emailed link within 30 minutes.
+
+On the Members list, use the Code of Conduct filter to find Accepted or Outstanding records. Open Data Protection on an individual member record to see the accepted version and date.
+
+- A verified declaration matching an existing record does not change that person's membership status.
+- A declaration from someone not found in the register can create a Pending record containing their name and email. Check that the person is genuinely a member before approval and arrange to collect the missing details. Do not treat blank details or default health/photography flags as answers.
+- Open Review Code of Conduct declarations for uncertain matches. Verify the person's identity before selecting the correct record and recording agreement, or dismiss a declaration that should not be attached. This does not approve membership.
+
+Direct editing of member details, explicit unknown consent/health states and paper declaration recording are still being developed. Until these are available, follow the existing protected correction process below. Member self-service is planned for 0.7.
+
 ## New applications
 
 People apply on the website's Members page, and their application arrives in the list as **Pending**. Members imported from the Google Form also start as Pending (see below).
