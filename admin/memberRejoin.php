@@ -64,6 +64,11 @@ try {
     $changed = [];
     $set = [];
     foreach (array_keys(HWFC_MEMBER_REJOIN_FIELDS) as $column) {
+        // An older/imported application without a declaration must not erase recorded acceptance.
+        if (in_array($column, ['code_of_conduct_version', 'code_of_conduct_accepted_at'], true)
+            && !$application['code_of_conduct_accepted_at']) {
+            continue;
+        }
         if ((string) $application[$column] !== (string) $member[$column]) {
             $set[$column] = $application[$column];
             $changed[HWFC_MEMBER_REJOIN_FIELDS[$column]] = true;
