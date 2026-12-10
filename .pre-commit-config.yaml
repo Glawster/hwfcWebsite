@@ -9,6 +9,15 @@ repos:
 
   - repo: local
     hooks:
+      - id: html-beautify
+        name: html-beautify (HTML in PHP)
+        entry: html-beautify --config .jsbeautifyrc --replace
+        language: node
+        additional_dependencies: ["js-beautify@2.0.3"]
+        types: [php]
+
+  - repo: local
+    hooks:
       - id: php-cs-fixer
         name: PHP CS Fixer
         entry: sh -c 'fixer="$(command -v php-cs-fixer || echo "$HOME/.config/composer/vendor/bin/php-cs-fixer")"; exec "$fixer" fix --config=.php-cs-fixer.dist.php --path-mode=intersection "$@"' --

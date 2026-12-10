@@ -62,6 +62,21 @@ php-cs-fixer fix            # apply
 The `php-cs-fixer` pre-commit hook fixes staged PHP files automatically; it finds
 the tool on `PATH` or in `~/.config/composer/vendor/bin`.
 
+HTML embedded in PHP files is formatted with `html-beautify` from
+[js-beautify](https://github.com/beautifier/js-beautify) using `.jsbeautifyrc`
+(4-space indent, no line wrapping, PHP tags left untouched). Run it before
+PHP CS Fixer, because PHP CS Fixer re-indents some PHP blocks inside templates:
+
+```sh
+html-beautify --config .jsbeautifyrc --replace $(git ls-files '*.php')
+php-cs-fixer fix
+```
+
+The `html-beautify` pre-commit hook installs its own pinned js-beautify and runs
+before the `php-cs-fixer` hook. Because formatting moves whitespace between tags,
+HTTP tests that check rendered markup should match with `assertRegex` and `\s*`
+between tags rather than exact strings.
+
 Run the HTTP test suites from the repository root. Each starts its own `php -S`
 server with a temporary database and needs PHP 8.1+ with `pdo_sqlite`:
 
