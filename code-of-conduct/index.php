@@ -83,7 +83,7 @@ $activeNav = '';
             <section class="conductCard conductAgreement" aria-labelledby="agreement">
                 <h2 id="agreement">Membership agreement</h2>
                 <p>Members must confirm that they have read, understood and accepted the Code of Conduct. If you are applying online, confirm your agreement using the checkbox on the membership application form.</p>
-                <div class="buttonRow"><a class="button buttonPrimary" href="/members/#application">Go to membership application</a></div>
+                <div class="buttonRow"><a class="button buttonPrimary" href="/members/conduct.php">Existing members: confirm agreement</a><a class="button buttonSecondary" href="/members/#application">New membership application</a></div>
             </section>
             <p class="conductVersion">Document version 1</p>
         </div>
