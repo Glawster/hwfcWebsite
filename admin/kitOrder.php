@@ -197,6 +197,21 @@ if ($selectedStatus === '') {
                 <?php if ($order['managerMail'] !== 'sent' || $order['memberMail'] !== 'sent'): ?>
                     <p class="adminHelp adminSectionAction">Unsent notifications are retried by the scheduled <code>kit/retryNotifications.php --confirm</code> command. The member email is only sent after the kit manager email succeeds. “Sent” means the mail service accepted the message, not that it reached the inbox.</p>
                 <?php endif; ?>
+                <div class="adminActionRow adminSectionAction">
+                    <form method="post" action="/admin/kitOrderResend.php">
+                        <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="ref" value="<?= adminEsc($order['reference']) ?>">
+                        <input type="hidden" name="recipient" value="manager">
+                        <button class="button buttonSecondary" type="submit">Resend To Kit Manager</button>
+                    </form>
+                    <form method="post" action="/admin/kitOrderResend.php">
+                        <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="ref" value="<?= adminEsc($order['reference']) ?>">
+                        <input type="hidden" name="recipient" value="member">
+                        <button class="button buttonSecondary" type="submit">Resend To Member</button>
+                    </form>
+                </div>
+                <p class="adminHelp">Resending sends the email again straight away: the kit manager's copy goes to <?= adminEsc($config['managerEmail']) ?>, the member's (with the bank details) to <?= adminEsc($member['email']) ?>. Each resend is marked “(resent)” in its subject and recorded below with your name.</p>
             </section>
 
             <?php if ($emailCopies['reconstructed']): ?>

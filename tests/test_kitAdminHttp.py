@@ -361,6 +361,61 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertNotIn(cancelled_ref, run.stdout)
         self.assertEqual(1, len(self.messages()) - before)
 
+    def testResendMemberConfirmation(self):
+        """--resend-member sends the member confirmation again for named orders only."""
+        order = self.place_order(name='Resend Member', email='resend.member@example.invalid')
+        ref = order['reference']
+        self.record(ref, 'Paid')
+        before = len(self.messages())
+        command = [PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--resend-member']
+        run = subprocess.run(command + [ref], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(0, run.returncode, run.stderr + run.stdout)
+        self.assertIn(f'{ref} (Paid) to resend.member@example.invalid: would resend', run.stdout)
+        self.assertEqual(before, len(self.messages()))
+        run = subprocess.run(command + ['--open'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(1, run.returncode)
+        run = subprocess.run(command + ['--confirm', ref], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(0, run.returncode, run.stderr + run.stdout)
+        self.assertIn('resent', run.stdout)
+        sent = self.messages()[before:]
+        self.assertEqual(1, len(sent))
+        self.assertEqual('resend.member@example.invalid', sent[0]['to'])
+        self.assertEqual(f'Your HWFC Kit Order {ref} (resent)', sent[0]['subject'])
+        self.assertIn('current status is Paid', sent[0]['body'])
+        self.assertIn('you do not need to pay again', sent[0]['body'])
+        self.assertNotIn('Your order is Payment Pending', sent[0]['body'])
+        for bank in ['Please pay by bank transfer', 'Account Name:', 'Sort Code:', 'Account No.:', f'Please use {ref} as the payment reference']:
+            self.assertIn(bank, sent[0]['body'])
+        copy = self.stored(ref)['emails'][-1]
+        self.assertEqual(('member', True), (copy['recipient'], copy['resent']))
+        self.assertTrue(copy['actor'].startswith('command line'))
+
+    def testResendButtonsOnEmailsTab(self):
+        """Signed-in administrators can resend either email from the order's Emails tab."""
+        order = self.place_order(name='Button Resend', email='button.member@example.invalid')
+        ref = order['reference']
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
+        self.assertIn('Resend To Kit Manager', page)
+        self.assertIn('Resend To Member', page)
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        before = len(self.messages())
+        status, _, _ = self.request('/admin/kitOrderResend.php', {'csrf': csrf, 'ref': ref, 'recipient': 'member'}, follow=False)
+        self.assertEqual(302, status)
+        status, _, _ = self.request('/admin/kitOrderResend.php', {'csrf': csrf, 'ref': ref, 'recipient': 'manager'}, follow=False)
+        self.assertEqual(302, status)
+        sent = self.messages()[before:]
+        self.assertEqual(['button.member@example.invalid', 'kit-manager@example.invalid'], [m['to'] for m in sent])
+        self.assertTrue(all(m['subject'].endswith('(resent)') for m in sent))
+        self.assertIn('Please pay by bank transfer', sent[0]['body'])
+        self.assertIn('Sort Code:', sent[0]['body'])
+        _, page, _ = self.request(f'/admin/kitOrder.php?ref={ref}&tab=emails')
+        self.assertIn('Kit manager email resent to kit-manager@example.invalid.', page)
+        self.assertEqual(2, page.count('Resent By'))
+        for bad in [{'csrf': 'wrong', 'ref': ref, 'recipient': 'member'}, {'csrf': csrf, 'ref': ref, 'recipient': 'everyone'}]:
+            status, _, _ = self.request('/admin/kitOrderResend.php', bad, follow=False)
+            self.assertEqual(400, status)
+        self.assertEqual(before + 2, len(self.messages()))
+
     def test_resend_keeps_rebuilt_originals_for_older_orders(self):
         order = self.place_order()
         ref = order['reference']

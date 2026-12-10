@@ -56,6 +56,19 @@ php kit/retryNotifications.php --resend-manager --confirm 261126-SMITH-01 [more 
 
 The command prints the kit manager address first; check it in the dry run before adding `--confirm`. Each email is marked "(resent)" in its subject and starts with the order's submitted date and current status. Member emails are never resent. Every resend, including failures, is recorded on the order's Emails tab with who resent it. The command exits nonzero if any order was not found or not accepted by the mail service.
 
+### Resending the member's confirmation
+
+The quickest way is the **Resend To Member** (or **Resend To Kit Manager**) button on the order's Emails tab in admin, which sends one email straight away and records who resent it. The command below does the same from the server.
+
+If a member did not receive their order confirmation, or has lost it, send it again to the email address on the order:
+
+```sh
+php kit/retryNotifications.php --resend-member 261126-SMITH-01            # dry run: shows the order, its status and the member's address
+php kit/retryNotifications.php --resend-member --confirm 261126-SMITH-01  # send it
+```
+
+Orders must be named; there is no `--open` form, so members are never emailed in bulk. The email is marked "(resent)" in its subject and repeats the order summary and bank details. It starts by giving the order date and current status, and if the order is no longer Payment Pending it tells the member they do not need to pay again. Each resend is recorded on the order's Emails tab as **Resent**, with who resent it. If the member's email address on the order is wrong, the command cannot change it; forward the text from the Emails tab instead.
+
 If the process dies after mail-service acceptance but before saving notification state, retry may send a duplicate email. The order reference is unchanged: kit managers must deduplicate supplier orders by reference. Before retrying a suspected crash, check the inbox/log and reconcile the saved status. Do not promise exactly-once external email delivery.
 
 Protect and back up the private directory with access restricted to authorised club administrators. Agree an operational retention/deletion period with the club; the application does not introduce automatic deletion. Personal data and bank configuration must not enter Git, public backup files or public URLs. Monitor pending/failed records, including records created immediately before a process failure.

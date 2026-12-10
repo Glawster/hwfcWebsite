@@ -23,7 +23,7 @@ Click an order reference to open it. It has three tabs:
 
 - **Order Details** — the member, their items, sizes and initials, and collection or delivery details.
 - **Status** — where you record progress.
-- **Emails** — exact copies of the emails sent to you and to the member.
+- **Emails** — exact copies of the emails sent to you and to the member. If you or the member didn't receive one, use **Resend To Kit Manager** or **Resend To Member** there; the email is sent again straight away with "(resent)" in the subject, and the resend is recorded on the tab with your name.
 
 Each time an order moves on, open the **Status** tab, choose the new status, set the date it actually happened (it can be an earlier day), add a note if useful, and save.
 

@@ -15,7 +15,11 @@ declare(strict_types=1);
  *   php kit/retryNotifications.php --resend-manager [-y|--confirm] --open
  *       Send the kit manager email again to the configured address, for named orders or every
  *       order that is not Complete or Cancelled (for example after the address was wrong).
- *       Member emails are never resent. Each resend is recorded on the order's Emails tab.
+ *       Member emails are never resent by this form. Each resend is recorded on the order's Emails tab.
+ *
+ *   php kit/retryNotifications.php --resend-member [-y|--confirm] REFERENCE [REFERENCE ...]
+ *       Send the member's order confirmation (with the bank details) again to the email address
+ *       on each named order. Orders must be named; there is no --open form for members.
  */
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -25,6 +29,7 @@ $args = array_slice($argv, 1);
 $usage = "Usage: php kit/retryNotifications.php [-y|--confirm]\n"
     . "       php kit/retryNotifications.php --resend-manager [-y|--confirm] REFERENCE [REFERENCE ...]\n"
     . "       php kit/retryNotifications.php --resend-manager [-y|--confirm] --open\n"
+    . "       php kit/retryNotifications.php --resend-member [-y|--confirm] REFERENCE [REFERENCE ...]\n"
     . "Without --confirm nothing is sent; the command lists what it would send.\n";
 $dryRun = !array_intersect(['--confirm', '-y'], $args);
 $args = array_values(array_filter($args, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
@@ -65,15 +70,16 @@ if (!$args) {
     }
 }
 
-if ($args[0] !== '--resend-manager') {
+if (!in_array($args[0], ['--resend-manager', '--resend-member'], true)) {
     fwrite(STDERR, $usage);
     exit(1);
 }
+$toMember = $args[0] === '--resend-member';
 $args = array_slice($args, 1);
 $open = in_array('--open', $args, true);
 $references = array_values(array_diff($args, ['--open']));
-$unknownOptions = array_filter($references, fn($arg) => str_starts_with($arg, '--'));
-if ($unknownOptions || ($open === (bool) $references)) {
+$unknownOptions = array_filter($references, fn($arg) => str_starts_with($arg, '-'));
+if ($unknownOptions || ($open === (bool) $references) || ($toMember && $open)) {
     fwrite(STDERR, $usage);
     exit(1);
 }
@@ -84,7 +90,7 @@ if ($open) {
     sort($references);
 }
 
-echo 'Kit manager address: ' . $c['managerEmail'] . PHP_EOL;
+if (!$toMember) echo 'Kit manager address: ' . $c['managerEmail'] . PHP_EOL;
 if (!$references) {
     echo "No open orders to resend.\n";
     exit(0);
@@ -100,13 +106,13 @@ foreach ($references as $reference) {
         $failed = true;
         continue;
     }
-    $label = $reference . ' (' . ($order['status'] ?? '') . ')';
+    $label = $reference . ' (' . ($order['status'] ?? '') . ')' . ($toMember ? ' to ' . ($order['member']['email'] ?? '') : '');
     if ($dryRun) {
         echo $label . ": would resend\n";
         continue;
     }
     try {
-        $result = kitResendManager($reference, $c, $actor);
+        $result = $toMember ? kitResendMember($reference, $c, $actor) : kitResendManager($reference, $c, $actor);
         echo $label . ': ' . ($result['sent'] ? 'resent' : 'FAILED — the mail service did not accept it') . PHP_EOL;
         $failed = $failed || !$result['sent'];
     } catch (Throwable $e) {

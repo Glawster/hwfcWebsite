@@ -47,9 +47,13 @@ function kitMemberSummary(array $o): string
     return $text;
 }
 
-function kitBankInstructions(array $o, array $c): string
+/** $status is the order's current status; anything other than Payment Pending (a resend) drops the "awaiting payment" line. */
+function kitBankInstructions(array $o, array $c, string $status = 'Payment Pending'): string
 {
-    return "\nPlease pay by bank transfer\nAccount Name: {$c['bank']['accountName']}\nSort Code: {$c['bank']['sortCode']}\nAccount No.: {$c['bank']['accountNumber']}\nAmount: " . kitMoney($o['totalPence']) . "\n\nPlease use {$o['reference']} as the payment reference.\n\nYour order is Payment Pending. We will process it once payment has been matched and contact you when ready for collection or dispatched.\n";
+    $closing = $status === 'Payment Pending'
+        ? "Your order is Payment Pending. We will process it once payment has been matched and contact you when ready for collection or dispatched.\n"
+        : "Your order's current status is {$status}. We will contact you when it is ready for collection or dispatched.\n";
+    return "\nPlease pay by bank transfer\nAccount Name: {$c['bank']['accountName']}\nSort Code: {$c['bank']['sortCode']}\nAccount No.: {$c['bank']['accountNumber']}\nAmount: " . kitMoney($o['totalPence']) . "\n\nPlease use {$o['reference']} as the payment reference.\n\n" . $closing;
 }
 
 function kitNativeMail(string $to, string $subject, string $body, array $headers): bool

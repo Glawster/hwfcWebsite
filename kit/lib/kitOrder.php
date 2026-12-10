@@ -175,6 +175,30 @@ function kitResendManager(string $reference, array $c, string $actor, ?callable 
     });
 }
 
+/**
+ * Send the member's order confirmation again to the email address on the order, for example
+ * when the member did not receive it. The copy is recorded as resent with who resent it, and
+ * a successful resend marks an unsent member confirmation as sent.
+ */
+function kitResendMember(string $reference, array $c, string $actor, ?callable $mail = null): array
+{
+    return kitWithOrderLock($reference, $c, function (array $o) use ($c, $actor, $mail): array {
+        $o['emails'] ??= [];
+        $status = (string) ($o['status'] ?? 'Payment Pending');
+        $intro = "This is a copy of your HWFC kit order confirmation, sent again at your request or because the original may not have reached you. "
+            . "Your order was placed on " . kitDate($o['submittedAt']) . " and its current status is {$status}."
+            . ($status === 'Payment Pending' ? '' : ' If you have already paid, you do not need to pay again.')
+            . "\n\n";
+        $sent = kitSendRecorded($o, 'member', $o['member']['email'], 'Your HWFC Kit Order ' . $o['reference'] . ' (resent)', $intro . kitMemberSummary($o) . kitBankInstructions($o, $c, $status), kitMailHeaders($c), $mail ?? 'kitNativeMail', ['resent'=>true, 'actor'=>$actor]);
+        if ($sent && ($o['memberMail'] ?? '') !== 'sent') {
+            $o['memberMail'] = 'sent';
+        }
+        kitUpdateOrder($o, $c);
+        if (!$sent) error_log('HWFC kit member resend failed: ' . $o['reference']);
+        return ['order'=>$o, 'sent'=>$sent];
+    });
+}
+
 function kitAcceptOrder(array $input, array $c, DateTimeImmutable $now): array
 {
     $result = kitValidateOrder($input, $c, $now);

@@ -11,6 +11,11 @@
 - New optional `bccEmail` in `config/kitConfig.json`. When set, every email the website sends (kit orders, membership, administrator passwords, contact form) gets a Bcc to it, so an administrator can confirm emails leave the server. The address is not stored in order records. Documented in `documentation/kitOrderOperations.md`.
 - Test `testBccCopiesEveryEmailWhenConfigured` in `tests/test_kitAdminHttp.py`; 62 tests pass.
 
+## 0.7a1: Resend kit order emails (command and admin buttons) — branch `release/0.7`
+
+- `php kit/retryNotifications.php --resend-member [--confirm] REFERENCE ...` sends the member's confirmation again to the address on the order, recorded as Resent on the Emails tab; named orders only. Documented in `documentation/kitOrderOperations.md`. Test `testResendMemberConfirmation`.
+- The order's Emails tab in admin has **Resend To Kit Manager** and **Resend To Member** buttons (`admin/kitOrderResend.php`), recorded with the signed-in administrator's name. Test `testResendButtonsOnEmailsTab`; 64 tests pass.
+
 ## Release 0.6 — 2026-12-08
 
 Version 0.6 is the final release of the 0.6a1–0.6a6 builds; release notes in `documentation/v0.6.md`. Deployed to the live site on 2026-12-08: financial removal and address tidy commands run, footer shows 0.6. REQ-010 Completed.
