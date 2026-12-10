@@ -1,5 +1,12 @@
 # Current increment
 
+## 0.6.1a1: Code of Conduct — branch `release/0.6.1`
+
+- Publish `/code-of-conduct/` with the supplied club document and link from the shared footer and membership form.
+- Require explicit unchecked-by-default agreement and reject submissions without it on the server. Record version 1 and UTC acceptance timestamp; migrate existing databases with nullable fields. Display acceptance in member Data Protection; retain recorded acceptance when an older application is merged on rejoin.
+- REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
+- This patch is based on released 0.6, independent of `release/0.7`.
+
 ## Release 0.6 — 2026-12-08
 
 Version 0.6 is the final release of the 0.6a1–0.6a6 builds; release notes in `documentation/v0.6.md`. Production deployment of 0.6a6 changes (financial removal and address tidy commands) is still to be done on the live site. Next development starts at 0.7a1.
