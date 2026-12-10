@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS membership_applications (
     health_details TEXT,
     photo_consent INTEGER NOT NULL DEFAULT 0,
     privacy_version TEXT NOT NULL,
+    code_of_conduct_version TEXT,
+    code_of_conduct_accepted_at TEXT,
     admin_notes TEXT,
     member_since_date TEXT,
     membership_start_date TEXT,
@@ -56,6 +58,11 @@ SQL);
 
     $columns = $db->query('PRAGMA table_info(membership_applications)')->fetchAll();
     $columnNames = array_column($columns, 'name');
+    foreach (['code_of_conduct_version', 'code_of_conduct_accepted_at'] as $column) {
+        if (!in_array($column, $columnNames, true)) {
+            $db->exec("ALTER TABLE membership_applications ADD COLUMN {$column} TEXT");
+        }
+    }
     if (!in_array('second_emergency_relationship', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN second_emergency_relationship TEXT');
     }
@@ -363,6 +370,8 @@ const HWFC_MEMBER_REJOIN_FIELDS = [
     'second_emergency_phone' => 'Second emergency contact telephone', 'health_relevant' => 'Health information',
     'health_details' => 'Health information', 'photo_consent' => 'Photography consent',
     'privacy_version' => 'Privacy notice version',
+    'code_of_conduct_version' => 'Code of Conduct version',
+    'code_of_conduct_accepted_at' => 'Code of Conduct accepted at',
 ];
 
 /**
