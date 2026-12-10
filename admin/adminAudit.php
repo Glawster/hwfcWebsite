@@ -112,125 +112,175 @@ if (count($rows) > ADMIN_AUDIT_LIMIT) {
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
-<main class="adminMain">
-    <div class="adminShell adminTabbedMember">
-        <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
-        <p class="eyebrow">Access</p>
-        <h1>Audit</h1>
-        <p class="lead">Who has access, every sign-in and account change, and who changed members and kit orders. Newest first.</p>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?>
+        </div>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell adminTabbedMember">
+            <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
+            <p class="eyebrow">Access</p>
+            <h1>Audit</h1>
+            <p class="lead">Who has access, every sign-in and account change, and who changed members and kit orders. Newest first.</p>
 
-        <nav class="adminMemberTabs" aria-label="Audit sections">
-            <?php foreach ($tabs as $key => $label): ?>
-                <a href="<?= adminEsc(adminAuditUrl($key, $key === 'accounts' ? '' : $who)) ?>" class="adminMemberTab<?= $tab === $key ? ' adminMemberTabActive' : '' ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= adminEsc($label) ?></a>
-            <?php endforeach; ?>
-        </nav>
+            <nav class="adminMemberTabs" aria-label="Audit sections">
+                <?php foreach ($tabs as $key => $label): ?>
+                <a href="<?= adminEsc(adminAuditUrl($key, $key === 'accounts' ? '' : $who)) ?>" class="adminMemberTab<?= $tab === $key ? ' adminMemberTabActive' : '' ?>" <?= $tab === $key ? ' aria-current="page"' : '' ?>><?= adminEsc($label) ?></a>
+                <?php endforeach; ?>
+            </nav>
 
-        <div class="adminMemberTabContent">
-        <?php if ($error !== null): ?>
-            <div class="adminError" role="alert"><?= adminEsc($error) ?></div>
-        <?php elseif ($tab === 'accounts'): ?>
-            <section class="adminPanel" aria-labelledby="accountsHeading">
-                <div class="adminPanelHeader">
-                    <h2 id="accountsHeading">Administrator Accounts</h2>
-                    <p>Everyone with an active account can use every part of the administration area. Select a username to see their activity.</p>
-                </div>
-                <?php if (!$accounts): ?>
+            <div class="adminMemberTabContent">
+                <?php if ($error !== null): ?>
+                <div class="adminError" role="alert"><?= adminEsc($error) ?></div>
+                <?php elseif ($tab === 'accounts'): ?>
+                <section class="adminPanel" aria-labelledby="accountsHeading">
+                    <div class="adminPanelHeader">
+                        <h2 id="accountsHeading">Administrator Accounts</h2>
+                        <p>Everyone with an active account can use every part of the administration area. Select a username to see their activity.</p>
+                    </div>
+                    <?php if (!$accounts): ?>
                     <div class="adminEmpty">No administrator accounts exist yet.</div>
-                <?php else: ?>
+                    <?php else: ?>
                     <div class="adminTableWrap">
                         <table class="adminTable">
-                            <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Created</th><th>Password Changed</th><th>Last Sign-In</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Password Changed</th>
+                                    <th>Last Sign-In</th>
+                                </tr>
+                            </thead>
                             <tbody>
-                            <?php foreach ($accounts as $account): ?>
+                                <?php foreach ($accounts as $account): ?>
                                 <tr>
                                     <td><a class="adminTableLink" href="<?= adminEsc(adminAuditUrl('signins', (string) $account['username'])) ?>"><?= adminEsc($account['username']) ?></a></td>
                                     <td><?= adminEsc((string) ($account['email'] ?? '') ?: '—') ?></td>
                                     <td><span class="adminStatus"><?= $account['active'] ? 'Active' : 'Disabled' ?></span><?php if ($account['active'] && $account['mustChangePassword']): ?>
-                                        <span class="adminStatus"><?= $account['temporaryExpiresAt'] && strtotime((string) $account['temporaryExpiresAt']) < time() ? 'Temporary password expired' : 'Temporary password' ?></span><?php endif; ?></td>
+                                        <span class="adminStatus"><?= $account['temporaryExpiresAt'] && strtotime((string) $account['temporaryExpiresAt']) < time() ? 'Temporary password expired' : 'Temporary password' ?></span><?php endif; ?>
+                                    </td>
                                     <td><?= adminEsc(adminDate($account['createdAt'])) ?></td>
                                     <td><?= adminEsc(adminDate($account['passwordChangedAt'])) ?></td>
                                     <td><?= adminEsc($account['lastLoginAt'] ? adminDate($account['lastLoginAt']) : 'Never') ?></td>
                                 </tr>
-                            <?php endforeach; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
-                <?php endif; ?>
-            </section>
-            <section class="adminDetailPanel">
-                <h2>Managing Accounts</h2>
-                <p>Accounts are managed on the server, from the site folder in cPanel Terminal or over SSH. Full instructions are in <code>documentation/adminAccessOperations.md</code>. There is no delete: disable accounts that are no longer needed so their audit history still identifies them.</p>
-                <pre class="adminKitEmailBody">php scripts/createAdmin.php --email ADDRESS firstname.lastname  # add, and email a temporary password
+                    <?php endif; ?>
+                </section>
+                <section class="adminDetailPanel">
+                    <h2>Managing Accounts</h2>
+                    <p>Accounts are managed on the server, from the site folder in cPanel Terminal or over SSH. Full instructions are in <code>documentation/adminAccessOperations.md</code>. There is no delete: disable accounts that are no longer needed so their audit history still identifies them.</p>
+                    <pre class="adminKitEmailBody">php scripts/createAdmin.php --email ADDRESS firstname.lastname  # add, and email a temporary password
 php scripts/createAdmin.php --reset firstname.lastname          # email a new temporary password
 php scripts/createAdmin.php --email ADDRESS --reset firstname.lastname  # change their email, then reset
 php scripts/createAdmin.php --disable firstname.lastname  # remove access
 php scripts/createAdmin.php --enable firstname.lastname   # restore access
 php scripts/createAdmin.php --list              # list accounts</pre>
-            </section>
-        <?php else: ?>
-            <form method="get" action="/admin/adminAudit.php" class="adminInlinePreferenceForm adminKitFilter">
-                <input type="hidden" name="tab" value="<?= adminEsc($tab) ?>">
-                <div><label for="auditWho">Who</label><input id="auditWho" name="who" maxlength="100" value="<?= adminEsc($who) ?>" placeholder="Any administrator"></div>
-                <button class="button buttonSecondary" type="submit">Filter</button>
-            </form>
-            <?php if ($who !== ''): ?><p class="adminHelp">Showing records for <strong><?= adminEsc($who) ?></strong>. <a class="textLink" href="<?= adminEsc(adminAuditUrl($tab)) ?>">Show everyone</a></p><?php endif; ?>
-            <?php if ($truncated): ?><p class="adminHelp">Showing the newest <?= ADMIN_AUDIT_LIMIT ?> records. Filter by administrator to see further back.</p><?php endif; ?>
+                </section>
+                <?php else: ?>
+                <form method="get" action="/admin/adminAudit.php" class="adminInlinePreferenceForm adminKitFilter">
+                    <input type="hidden" name="tab" value="<?= adminEsc($tab) ?>">
+                    <div><label for="auditWho">Who</label><input id="auditWho" name="who" maxlength="100" value="<?= adminEsc($who) ?>" placeholder="Any administrator"></div>
+                    <button class="button buttonSecondary" type="submit">Filter</button>
+                </form>
+                <?php if ($who !== ''): ?><p class="adminHelp">Showing records for <strong><?= adminEsc($who) ?></strong>. <a class="textLink" href="<?= adminEsc(adminAuditUrl($tab)) ?>">Show everyone</a></p><?php endif; ?>
+                <?php if ($truncated): ?><p class="adminHelp">Showing the newest <?= ADMIN_AUDIT_LIMIT ?> records. Filter by administrator to see further back.</p><?php endif; ?>
 
-            <?php if (!$rows): ?>
+                <?php if (!$rows): ?>
                 <div class="adminEmpty adminPanel">No records<?= $who !== '' ? ' for this administrator' : '' ?> yet.</div>
-            <?php elseif ($tab === 'signins'): ?>
-                <section class="adminPanel"><div class="adminTableWrap"><table class="adminTable">
-                    <thead><tr><th>When</th><th>Event</th><th>Username</th><th>Changed By</th><th>From</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($rows as $row): ?>
-                        <tr>
-                            <td><?= adminEsc(adminDate($row['at'])) ?></td>
-                            <td><span class="adminStatus"><?= adminEsc($signInEvents[$row['event']] ?? adminAuditLabel((string) $row['event'])) ?></span></td>
-                            <td><?= adminEsc($row['username']) ?></td>
-                            <td><?= adminEsc($row['actor'] ?? '') ?: '—' ?></td>
-                            <td><?= adminEsc($row['ip'] === 'cli' ? 'Server command line' : $row['ip']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table></div></section>
+                <?php elseif ($tab === 'signins'): ?>
+                <section class="adminPanel">
+                    <div class="adminTableWrap">
+                        <table class="adminTable">
+                            <thead>
+                                <tr>
+                                    <th>When</th>
+                                    <th>Event</th>
+                                    <th>Username</th>
+                                    <th>Changed By</th>
+                                    <th>From</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($rows as $row): ?>
+                                <tr>
+                                    <td><?= adminEsc(adminDate($row['at'])) ?></td>
+                                    <td><span class="adminStatus"><?= adminEsc($signInEvents[$row['event']] ?? adminAuditLabel((string) $row['event'])) ?></span></td>
+                                    <td><?= adminEsc($row['username']) ?></td>
+                                    <td><?= adminEsc($row['actor'] ?? '') ?: '—' ?></td>
+                                    <td><?= adminEsc($row['ip'] === 'cli' ? 'Server command line' : $row['ip']) ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
                 <p class="adminHelp">Usernames typed at a failed sign-in are recorded as entered, so they may not be real accounts.</p>
-            <?php elseif ($tab === 'members'): ?>
-                <section class="adminPanel"><div class="adminTableWrap"><table class="adminTable">
-                    <thead><tr><th>When</th><th>Change</th><th>Member</th><th>By</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($rows as $row): ?>
-                        <?php $name = trim((string) $row['firstName'] . ' ' . (string) $row['lastName']); ?>
-                        <tr>
-                            <td><?= adminEsc(adminDate($row['at'])) ?></td>
-                            <td><?= adminEsc(adminAuditLabel((string) $row['event'])) ?></td>
-                            <td><?php if ($name !== ''): ?><a class="adminTableLink" href="/admin/member.php?id=<?= adminEsc(rawurlencode((string) $row['uuid'])) ?>&amp;tab=history"><?= adminEsc($name) ?></a><?= $row['membershipId'] ? ' · ' . adminEsc($row['membershipId']) : '' ?><?php else: ?>Deleted record<?php endif; ?></td>
-                            <td><?= adminEsc($row['actor'] !== '' ? $row['actor'] : 'Member or website') ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table></div></section>
+                <?php elseif ($tab === 'members'): ?>
+                <section class="adminPanel">
+                    <div class="adminTableWrap">
+                        <table class="adminTable">
+                            <thead>
+                                <tr>
+                                    <th>When</th>
+                                    <th>Change</th>
+                                    <th>Member</th>
+                                    <th>By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($rows as $row): ?>
+                                <?php $name = trim((string) $row['firstName'] . ' ' . (string) $row['lastName']); ?>
+                                <tr>
+                                    <td><?= adminEsc(adminDate($row['at'])) ?></td>
+                                    <td><?= adminEsc(adminAuditLabel((string) $row['event'])) ?></td>
+                                    <td><?php if ($name !== ''): ?><a class="adminTableLink" href="/admin/member.php?id=<?= adminEsc(rawurlencode((string) $row['uuid'])) ?>&amp;tab=history"><?= adminEsc($name) ?></a><?= $row['membershipId'] ? ' · ' . adminEsc($row['membershipId']) : '' ?><?php else: ?>Deleted record<?php endif; ?></td>
+                                    <td><?= adminEsc($row['actor'] !== '' ? $row['actor'] : 'Member or website') ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
                 <p class="adminHelp">Open a member to see the full details of each change on their History tab.</p>
-            <?php else: ?>
-                <section class="adminPanel"><div class="adminTableWrap"><table class="adminTable">
-                    <thead><tr><th>Recorded</th><th>Order</th><th>Status</th><th>Date</th><th>Note</th><th>By</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($rows as $row): ?>
-                        <tr>
-                            <td><?= adminEsc(adminDate($row['at'])) ?></td>
-                            <td><a class="adminTableLink" href="<?= adminEsc(adminKitOrderUrl($row['reference'], 'status')) ?>"><?= adminEsc($row['reference']) ?></a><br><small><?= adminEsc($row['name']) ?></small></td>
-                            <td><span class="adminStatus"><?= adminEsc($row['status']) ?></span><?php if ($row['from'] !== '' && $row['from'] !== $row['status']): ?><br><small>from <?= adminEsc($row['from']) ?></small><?php endif; ?></td>
-                            <td><?= adminEsc(adminDay($row['date'])) ?></td>
-                            <td class="adminKitNote"><?= nl2br(adminEsc($row['note'] !== '' ? $row['note'] : '—')) ?></td>
-                            <td><?= adminEsc($row['actor']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table></div></section>
-            <?php endif; ?>
-        <?php endif; ?>
+                <?php else: ?>
+                <section class="adminPanel">
+                    <div class="adminTableWrap">
+                        <table class="adminTable">
+                            <thead>
+                                <tr>
+                                    <th>Recorded</th>
+                                    <th>Order</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Note</th>
+                                    <th>By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($rows as $row): ?>
+                                <tr>
+                                    <td><?= adminEsc(adminDate($row['at'])) ?></td>
+                                    <td><a class="adminTableLink" href="<?= adminEsc(adminKitOrderUrl($row['reference'], 'status')) ?>"><?= adminEsc($row['reference']) ?></a><br><small><?= adminEsc($row['name']) ?></small></td>
+                                    <td><span class="adminStatus"><?= adminEsc($row['status']) ?></span><?php if ($row['from'] !== '' && $row['from'] !== $row['status']): ?><br><small>from <?= adminEsc($row['from']) ?></small><?php endif; ?></td>
+                                    <td><?= adminEsc(adminDay($row['date'])) ?></td>
+                                    <td class="adminKitNote"><?= nl2br(adminEsc($row['note'] !== '' ? $row['note'] : '—')) ?></td>
+                                    <td><?= adminEsc($row['actor']) ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <?php endif; ?>
+                <?php endif; ?>
+            </div>
         </div>
-    </div>
-</main>
+    </main>
 </body>
 </html>

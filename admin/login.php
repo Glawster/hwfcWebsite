@@ -77,23 +77,27 @@ $esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
-<main class="adminMain">
-    <div class="adminShell adminLogin">
-        <h1>Sign In</h1>
-        <?php if ($notice): ?><div class="adminSuccess" role="status"><?= $esc($notice) ?></div><?php endif; ?>
-        <?php if ($error): ?><div class="adminError" role="alert"><?= $esc($error) ?></div><?php endif; ?>
-        <form method="post" action="/admin/login.php" class="adminDetailPanel adminLoginForm">
-            <input type="hidden" name="csrf" value="<?= $esc((string) $_SESSION['admin_csrf']) ?>">
-            <input type="hidden" name="next" value="<?= $esc($next) ?>">
-            <label for="username">Username</label>
-            <input id="username" name="username" autocomplete="username" maxlength="100" value="<?= $esc($username) ?>" required autofocus>
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1000" required>
-            <button class="button buttonPrimary" type="submit">Sign In</button>
-        </form>
-        <p class="adminHelp">Administrator accounts are set up by the website administrator. If you have forgotten your password, ask them to reset it.</p>
-    </div>
-</main>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?>
+        </div>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell adminLogin">
+            <h1>Sign In</h1>
+            <?php if ($notice): ?><div class="adminSuccess" role="status"><?= $esc($notice) ?></div><?php endif; ?>
+            <?php if ($error): ?><div class="adminError" role="alert"><?= $esc($error) ?></div><?php endif; ?>
+            <form method="post" action="/admin/login.php" class="adminDetailPanel adminLoginForm">
+                <input type="hidden" name="csrf" value="<?= $esc((string) $_SESSION['admin_csrf']) ?>">
+                <input type="hidden" name="next" value="<?= $esc($next) ?>">
+                <label for="username">Username</label>
+                <input id="username" name="username" autocomplete="username" maxlength="100" value="<?= $esc($username) ?>" required autofocus>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1000" required>
+                <button class="button buttonPrimary" type="submit">Sign In</button>
+            </form>
+            <p class="adminHelp">Administrator accounts are set up by the website administrator. If you have forgotten your password, ask them to reset it.</p>
+        </div>
+    </main>
 </body>
 </html>

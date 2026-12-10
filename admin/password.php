@@ -53,14 +53,18 @@ if ($admin !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
-<main class="adminMain">
-    <div class="adminShell adminLogin">
-        <?php if (!$required): ?><p><a class="textLink" href="/admin/">← Back To Administration</a></p><?php endif; ?>
-        <h1><?= $required ? 'Choose Your Password' : 'Change Password' ?></h1>
-        <?php if ($admin === null): ?>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?>
+        </div>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell adminLogin">
+            <?php if (!$required): ?><p><a class="textLink" href="/admin/">← Back To Administration</a></p><?php endif; ?>
+            <h1><?= $required ? 'Choose Your Password' : 'Change Password' ?></h1>
+            <?php if ($admin === null): ?>
             <div class="adminNotice">Passwords cannot be changed in local development mode. Sign in with an administrator account instead.</div>
-        <?php else: ?>
+            <?php else: ?>
             <?php if ($done): ?><div class="adminSuccess" role="status">Your password has been changed.</div><?php endif; ?>
             <?php if ($required): ?><div class="adminNotice">You signed in with a temporary password. Choose your own password to continue.</div><?php endif; ?>
             <?php if ($error): ?><div class="adminError" role="alert"><?= $esc($error) ?></div><?php endif; ?>
@@ -76,8 +80,8 @@ if ($admin !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button class="button buttonPrimary" type="submit">Save Password</button>
             </form>
             <p class="adminHelp">Use at least 14 characters. A few unrelated words make a strong password that is easy to remember. Don't reuse a password from another website, and don't include your username.</p>
-        <?php endif; ?>
-    </div>
-</main>
+            <?php endif; ?>
+        </div>
+    </main>
 </body>
 </html>

@@ -24,8 +24,8 @@ $navItems = [
         </a>
         <nav class="mainNav" aria-label="Main navigation">
             <?php foreach ($navItems as $key => [$href, $label]): ?>
-                <a<?= $activeNav === $key ? ' aria-current="page"' : '' ?> href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></a>
-            <?php endforeach; ?>
+            <a<?= $activeNav === $key ? ' aria-current="page"' : '' ?> href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></a>
+                <?php endforeach; ?>
         </nav>
     </div>
 </header>

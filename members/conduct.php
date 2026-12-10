@@ -61,19 +61,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Code of Conduct declaration | HWFC</title><link rel="stylesheet" href="/styles.css"></head><body>
-<?php require __DIR__ . '/../includes/site-header.php'; ?>
-<main id="mainContent"><section class="pageHero"><div class="shell narrow"><p class="eyebrow">Existing members</p><h1>Code of Conduct declaration</h1><p class="heroLead">Confirm your agreement to the club's Code of Conduct.</p></div></section>
-<section class="section"><div class="shell narrow">
-<?php if ($notice): ?><p class="notice" role="status"><?= conductEsc($notice) ?></p><?php endif; ?>
-<?php if ($error): ?><p class="notice noticeError" role="alert"><?= conductEsc($error) ?></p><?php endif; ?>
-<?php if ($result !== null): ?>
-<div class="buttonRow"><a class="button buttonPrimary" href="/members/">Back to Members</a><?php if ($result === 'invalid' || $result === 'error'): ?><a class="button buttonSecondary" href="/members/conduct.php">Request a new link</a><?php endif; ?></div>
-<?php else: ?>
-<p>Use the email address you have previously provided to the club, if possible. If we do not have a record for you, your verified declaration can create a pending record for review. This does not automatically approve or renew membership.</p>
-<p><a class="textLink" href="/code-of-conduct/" target="_blank" rel="noopener">Read the Code of Conduct</a> · <a class="textLink" href="/privacy/">Privacy Policy</a></p>
-<form method="post" action="/members/conduct.php"><input type="hidden" name="csrf" value="<?= conductEsc($_SESSION['conductCsrf']) ?>"><div class="honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-<div class="formGrid"><div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" maxlength="100" required></div><div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" autocomplete="family-name" maxlength="100" required></div><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></div><div class="field"><label for="membershipId">Membership ID (optional)</label><input id="membershipId" name="membershipId" placeholder="HWFC-000123"></div></div>
-<p class="humanCheck"><input type="checkbox" id="agreed" name="agreed" value="yes" required><label for="agreed">I have read and agree to the Code of Conduct.</label></p><button class="button buttonPrimary" type="submit">Send verification email</button></form>
-<?php endif; ?>
-</div></section></main><?php require __DIR__ . '/../includes/site-footer.php'; ?></body></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Code of Conduct declaration | HWFC</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <?php require __DIR__ . '/../includes/site-header.php'; ?>
+    <main id="mainContent">
+        <section class="pageHero">
+            <div class="shell narrow">
+                <p class="eyebrow">Existing members</p>
+                <h1>Code of Conduct declaration</h1>
+                <p class="heroLead">Confirm your agreement to the club's Code of Conduct.</p>
+            </div>
+        </section>
+        <section class="section">
+            <div class="shell narrow">
+                <?php if ($notice): ?><p class="notice" role="status"><?= conductEsc($notice) ?></p><?php endif; ?>
+                <?php if ($error): ?><p class="notice noticeError" role="alert"><?= conductEsc($error) ?></p><?php endif; ?>
+                <?php if ($result !== null): ?>
+                <div class="buttonRow"><a class="button buttonPrimary" href="/members/">Back to Members</a><?php if ($result === 'invalid' || $result === 'error'): ?><a class="button buttonSecondary" href="/members/conduct.php">Request a new link</a><?php endif; ?></div>
+                <?php else: ?>
+                <p>Use the email address you have previously provided to the club, if possible. If we do not have a record for you, your verified declaration can create a pending record for review. This does not automatically approve or renew membership.</p>
+                <p><a class="textLink" href="/code-of-conduct/" target="_blank" rel="noopener">Read the Code of Conduct</a> · <a class="textLink" href="/privacy/">Privacy Policy</a></p>
+                <form method="post" action="/members/conduct.php"><input type="hidden" name="csrf" value="<?= conductEsc($_SESSION['conductCsrf']) ?>">
+                    <div class="honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+                    <div class="formGrid">
+                        <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" maxlength="100" required></div>
+                        <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" autocomplete="family-name" maxlength="100" required></div>
+                        <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+                        <div class="field"><label for="membershipId">Membership ID (optional)</label><input id="membershipId" name="membershipId" placeholder="HWFC-000123"></div>
+                    </div>
+                    <p class="humanCheck"><input type="checkbox" id="agreed" name="agreed" value="yes" required><label for="agreed">I have read and agree to the Code of Conduct.</label></p><button class="button buttonPrimary" type="submit">Send verification email</button>
+                </form>
+                <?php endif; ?>
+            </div>
+        </section>
+    </main><?php require __DIR__ . '/../includes/site-footer.php'; ?>
+</body>
+</html>
