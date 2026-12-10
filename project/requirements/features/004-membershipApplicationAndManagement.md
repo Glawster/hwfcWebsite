@@ -36,6 +36,7 @@ The solution must support the club's data-protection obligations, including tran
 - Capture any membership section or category required by the club without attempting to infer it from the member's name.
 - Validate required fields and reject clearly invalid submissions without creating a membership record.
 - Present the current membership privacy information before submission.
+- Publish the club Code of Conduct, link to it from the application and footer, and require explicit agreement before a public application can be submitted. Validate agreement server-side and store its document version and UTC acceptance timestamp. Display recorded agreement to authorised administrators. Existing and imported records without evidence remain Not recorded; preserve acceptance on rejoin.
 - Record the privacy-notice version and the date/time associated with the submitted application so that the club can demonstrate what information was presented when the application was made.
 - Avoid describing membership processing as a general requirement for the applicant to "consent to GDPR"; any genuinely optional consent must be presented separately from information required to administer membership.
 - Store applications in the website's membership database rather than relying on email as the authoritative record.
