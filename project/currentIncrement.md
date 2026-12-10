@@ -7,11 +7,14 @@
 - REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
 - This patch is based on released 0.6, independent of `release/0.7`.
 
-## Membership workflow extension — requirements updated, implementation pending
+## Membership workflow extension — declaration code committed, verification pending
 
-- 0.6.1: existing-member Code of Conduct declaration, verified matching or Pending incomplete member creation, ambiguity review, administrator direct editing, acceptance reporting and paper declaration recording.
+- Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited.
+- Verified unique name/email match records acceptance without changing membership status. No plausible match and no supplied Membership ID creates an incomplete Pending record; conflicting or ambiguous matches go to `/admin/conductReview.php` for administrator attachment or dismissal.
+- Members page and policy links updated; admin member list has acceptance column and filter. Acceptance version/time and audit method are recorded.
+- Outstanding for 0.6.1: direct admin editing, paper declarations, explicit unknown health/photography states, declaration data retention/deletion integration, automated tests and staging verification. Do not deploy this extension until these checks and privacy/security review are complete.
 - Proposed 0.7 follow-on: secure My Membership email-link access, restricted personal-data self-service, and replacement of routine Google Form updates. Retain import/export for migration and bulk operations.
-- REQ-004 and REQ-006 updated; no new functionality in this extension is claimed implemented or tested. Security/privacy review and regression tests required before rollout.
+- See `documentation/v0.6.1.md`, `documentation/membershipOperations.md` and `documentation/membershipSecretaryGuide.md`.
 
 ## Release 0.6 — 2026-12-08
 
