@@ -32,6 +32,10 @@ The administration area must not be linked from the public website navigation. D
 - Require explicit navigation to a protected record-detail view before sensitive information is shown.
 - Protect every state-changing administration action with authentication, authorisation and CSRF controls.
 - Record material administrator changes through the audit mechanisms required by the underlying feature.
+- Provide direct editing within Member Details for personal, address, contact, emergency-contact, health and participation fields, with explicit Save/Cancel, validation and stale-edit checks. Retain dedicated Date Details, Notes and Data Protection controls; do not permit raw editing of permanent IDs, historical declarations or audit entries.
+- Display incomplete membership information clearly and distinguish unknown health/consent information from an explicit No. Allow authorised administrators to complete Pending declaration-origin records without using Google Forms or import/export.
+- Provide Code of Conduct acceptance status, version, date and method in Data Protection; support evidenced paper acceptance with audit, and summary/filter controls on Members. Provide a review route for ambiguous existing-member declarations without merging or approving records automatically.
+- Keep member self-service separate from the administrator authentication boundary and implement its permissions under REQ-004.
 - Provide a Data Protection tab on each member record housing privacy-notice and consent information and the entry point for REQ-004 subject-access, correction, retention and erasure workflows. Clearly identify workflows that remain available only through protected command-line tooling.
 - House internal member notes in a separate Notes tab and return there after a save or validation error.
 - Provide a History tab on each member record showing all stored audit events for that application, newest first, with timestamps, event names and recorded details, including any recorded lapse and return events. State when no history is recorded; do not infer missing historical events.
@@ -86,6 +90,8 @@ For the first 0.6a2 slice:
 - `0.6a2` is the first administration-interface increment within the wider 0.6 membership/admin development line.
 
 ## Verification
+
+- Verify direct editing of each permitted field, explicit Save/Cancel, validation, stale-edit conflicts, CSRF, authorisation, audit history and completion of incomplete records. Verify Code of Conduct filters, paper acceptance and ambiguous declaration review.
 
 - Local HTTP test with and without `HWFC_ADMIN_DEV_MODE=1`.
 - Local HTTP test proving non-loopback access cannot use the development bypass.
