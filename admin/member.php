@@ -89,33 +89,33 @@ try {
     $db = hwfcMemberDb();
     hwfcMembershipLapsesApply($db);
     $stmt = $db->prepare(<<<'SQL'
-SELECT application_uuid AS applicationUuid,
-       membership_id AS membershipId,
-       first_name AS firstName,
-       last_name AS lastName,
-       preferred_name AS preferredName,
-       date_of_birth AS dateOfBirth,
-       address,
-       postcode,
-       email,
-       phone,
-       preferred_contact AS preferredContact,
-       photo_consent AS photoConsent,
-       privacy_version AS privacyVersion,
-       code_of_conduct_version AS codeOfConductVersion,
-       code_of_conduct_accepted_at AS codeOfConductAcceptedAt,
-       admin_notes AS adminNotes,
-       form_answers AS formAnswers,
-       member_since_date AS memberSinceDate,
-       membership_start_date AS membershipStartDate,
-       membership_expiry_date AS membershipExpiryDate,
-       submitted_at AS submittedAt,
-       updated_at AS updatedAt,
-       status
-FROM membership_applications
-WHERE application_uuid = :uuid
-LIMIT 1
-SQL);
+        SELECT application_uuid AS applicationUuid,
+               membership_id AS membershipId,
+               first_name AS firstName,
+               last_name AS lastName,
+               preferred_name AS preferredName,
+               date_of_birth AS dateOfBirth,
+               address,
+               postcode,
+               email,
+               phone,
+               preferred_contact AS preferredContact,
+               photo_consent AS photoConsent,
+               privacy_version AS privacyVersion,
+               code_of_conduct_version AS codeOfConductVersion,
+               code_of_conduct_accepted_at AS codeOfConductAcceptedAt,
+               admin_notes AS adminNotes,
+               form_answers AS formAnswers,
+               member_since_date AS memberSinceDate,
+               membership_start_date AS membershipStartDate,
+               membership_expiry_date AS membershipExpiryDate,
+               submitted_at AS submittedAt,
+               updated_at AS updatedAt,
+               status
+        FROM membership_applications
+        WHERE application_uuid = :uuid
+        LIMIT 1
+        SQL);
     $stmt->execute([':uuid' => $uuid]);
     $application = $stmt->fetch();
 

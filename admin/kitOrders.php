@@ -33,7 +33,7 @@ $filter = trim((string) ($_GET['status'] ?? 'open'));
 if ($filter !== 'all' && $filter !== 'open' && !array_key_exists($filter, kitOrderStatuses())) {
     $filter = 'open';
 }
-$shown = array_values(array_filter($orders, fn($order) => match ($filter) {
+$shown = array_values(array_filter($orders, fn ($order) => match ($filter) {
     'all' => true,
     'open' => kitStatusIsOpen((string) ($order['status'] ?? '')),
     default => ($order['status'] ?? '') === $filter,

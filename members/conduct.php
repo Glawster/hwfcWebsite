@@ -7,7 +7,10 @@ header('Referrer-Policy: no-referrer');
 header('X-Robots-Tag: noindex, nofollow');
 $activeNav = 'members';
 $_SESSION['conductCsrf'] ??= bin2hex(random_bytes(24));
-function conductEsc(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+function conductEsc(string $s): string
+{
+    return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+}
 $notice = '';
 $error = '';
 $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';

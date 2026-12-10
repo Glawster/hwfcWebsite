@@ -162,7 +162,7 @@ function hwfcMembershipSendAcceptance(array $member): string
     if ($mode === 'log') {
         $path = hwfcMembershipMailLogPath();
         $dir = dirname($path);
-        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+        if (!is_dir($dir) && !mkdir($dir, 0o700, true) && !is_dir($dir)) {
             throw new RuntimeException('Unable to create the membership mail log directory.');
         }
 
@@ -178,7 +178,7 @@ function hwfcMembershipSendAcceptance(array $member): string
         if (file_put_contents($path, $entry, FILE_APPEND | LOCK_EX) === false) {
             throw new RuntimeException('Unable to write the membership mail log.');
         }
-        @chmod($path, 0600);
+        @chmod($path, 0o600);
         return 'logged';
     }
 

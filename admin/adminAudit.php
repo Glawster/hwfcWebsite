@@ -60,12 +60,12 @@ try {
         $rows = $q->fetchAll();
     } elseif ($tab === 'members') {
         $q = hwfcMemberDb()->query(<<<'SQL'
-SELECT a.event_at AS at, a.event_type AS event, a.details, a.application_uuid AS uuid,
-       m.first_name AS firstName, m.last_name AS lastName, m.membership_id AS membershipId
-FROM membership_audit a
-LEFT JOIN membership_applications m ON m.application_uuid = a.application_uuid
-ORDER BY a.event_at DESC, a.id DESC
-SQL);
+            SELECT a.event_at AS at, a.event_type AS event, a.details, a.application_uuid AS uuid,
+                   m.first_name AS firstName, m.last_name AS lastName, m.membership_id AS membershipId
+            FROM membership_audit a
+            LEFT JOIN membership_applications m ON m.application_uuid = a.application_uuid
+            ORDER BY a.event_at DESC, a.id DESC
+            SQL);
         foreach ($q as $row) {
             $details = json_decode((string) $row['details'], true);
             $row['actor'] = is_array($details) ? (string) ($details['actor'] ?? $details['who'] ?? '') : '';
@@ -89,7 +89,7 @@ SQL);
                     'note' => (string) ($entry['note'] ?? ''), 'actor' => $actor];
             }
         }
-        usort($rows, fn($a, $b) => strcmp($b['at'], $a['at']));
+        usort($rows, fn ($a, $b) => strcmp($b['at'], $a['at']));
     }
 } catch (Throwable $e) {
     error_log('Admin audit failed: ' . $e->getMessage());

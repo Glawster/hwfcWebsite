@@ -26,18 +26,18 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 try {
     $db = hwfcMemberDb();
     $stmt = $db->prepare(<<<'SQL'
-SELECT application_uuid AS applicationUuid,
-       membership_id AS membershipId,
-       first_name AS firstName,
-       last_name AS lastName,
-       preferred_name AS preferredName,
-       email,
-       membership_expiry_date AS membershipExpiryDate,
-       status
-FROM membership_applications
-WHERE application_uuid = :uuid
-LIMIT 1
-SQL);
+        SELECT application_uuid AS applicationUuid,
+               membership_id AS membershipId,
+               first_name AS firstName,
+               last_name AS lastName,
+               preferred_name AS preferredName,
+               email,
+               membership_expiry_date AS membershipExpiryDate,
+               status
+        FROM membership_applications
+        WHERE application_uuid = :uuid
+        LIMIT 1
+        SQL);
     $stmt->execute([':uuid' => $uuid]);
     $member = $stmt->fetch();
 

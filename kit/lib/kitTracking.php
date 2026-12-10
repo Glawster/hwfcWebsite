@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 require_once __DIR__ . '/kitOrder.php';
 
@@ -26,7 +27,7 @@ function kitOrderStatuses(): array
 function kitStatusesFor(array $o): array
 {
     $skip = ($o['fulfilment'] ?? '') === 'delivery' ? 'Ready For Collection' : 'Dispatched';
-    return array_values(array_filter(array_keys(kitOrderStatuses()), fn($s) => $s !== $skip));
+    return array_values(array_filter(array_keys(kitOrderStatuses()), fn ($s) => $s !== $skip));
 }
 
 /** Orders still needing club action. */
@@ -41,16 +42,20 @@ function kitStatusHistory(array $o): array
     $history = $o['statusHistory'] ?? [];
     if (!$history) {
         $date = isset($o['submittedAt']) ? (new DateTimeImmutable($o['submittedAt']))->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d') : '';
-        $history[] = ['status'=>'Payment Pending', 'date'=>$date, 'recordedAt'=>$o['submittedAt'] ?? '', 'note'=>'Order received from the website.', 'actor'=>'website'];
+        $history[] = ['status' => 'Payment Pending', 'date' => $date, 'recordedAt' => $o['submittedAt'] ?? '', 'note' => 'Order received from the website.', 'actor' => 'website'];
     }
     return $history;
 }
 
 function kitLoadOrder(string $reference, array $c): array
 {
-    if (!kitValidReference($reference)) throw new RuntimeException('Order not found.');
+    if (!kitValidReference($reference)) {
+        throw new RuntimeException('Order not found.');
+    }
     $path = $c['storageDir'] . '/' . $reference . '.json';
-    if (!is_file($path)) throw new RuntimeException('Order not found.');
+    if (!is_file($path)) {
+        throw new RuntimeException('Order not found.');
+    }
     return json_decode((string) file_get_contents($path), true, 32, JSON_THROW_ON_ERROR);
 }
 
@@ -60,14 +65,16 @@ function kitListOrders(array $c): array
     $orders = [];
     foreach (glob($c['storageDir'] . '/*.json') ?: [] as $path) {
         $reference = basename($path, '.json');
-        if (!kitValidReference($reference)) continue;
+        if (!kitValidReference($reference)) {
+            continue;
+        }
         try {
             $orders[] = kitLoadOrder($reference, $c);
         } catch (Throwable $e) {
             error_log('HWFC kit order could not be read: ' . $reference);
         }
     }
-    usort($orders, fn($a, $b) => [$b['submittedAt'] ?? '', $b['reference']] <=> [$a['submittedAt'] ?? '', $a['reference']]);
+    usort($orders, fn ($a, $b) => [$b['submittedAt'] ?? '', $b['reference']] <=> [$a['submittedAt'] ?? '', $a['reference']]);
     return $orders;
 }
 
@@ -78,19 +85,33 @@ function kitListOrders(array $c): array
 function kitRecordStatus(string $reference, array $c, string $status, string $date, string $note, string $actor, DateTimeImmutable $now): array
 {
     $note = trim($note);
-    if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $note)) throw new InvalidArgumentException('The note contains unsupported characters.');
-    if ((function_exists('mb_strlen') ? mb_strlen($note) : strlen($note)) > 1000) throw new InvalidArgumentException('Notes must be 1,000 characters or fewer.');
+    if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $note)) {
+        throw new InvalidArgumentException('The note contains unsupported characters.');
+    }
+    if ((function_exists('mb_strlen') ? mb_strlen($note) : strlen($note)) > 1000) {
+        throw new InvalidArgumentException('Notes must be 1,000 characters or fewer.');
+    }
     $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Europe/London'));
-    if (!$day || $day->format('Y-m-d') !== $date) throw new InvalidArgumentException('Enter a valid date.');
-    if ($day > $now->setTimezone(new DateTimeZone('Europe/London'))) throw new InvalidArgumentException('The date cannot be in the future.');
+    if (!$day || $day->format('Y-m-d') !== $date) {
+        throw new InvalidArgumentException('Enter a valid date.');
+    }
+    if ($day > $now->setTimezone(new DateTimeZone('Europe/London'))) {
+        throw new InvalidArgumentException('The date cannot be in the future.');
+    }
 
     return kitWithOrderLock($reference, $c, function (array $o) use ($c, $status, $date, $note, $actor, $now): array {
-        if (!in_array($status, kitStatusesFor($o), true)) throw new InvalidArgumentException('Choose a valid status for this order.');
+        if (!in_array($status, kitStatusesFor($o), true)) {
+            throw new InvalidArgumentException('Choose a valid status for this order.');
+        }
         $received = (new DateTimeImmutable($o['submittedAt']))->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d');
-        if ($date < $received) throw new InvalidArgumentException('The date cannot be before the order was received.');
-        if ($status === ($o['status'] ?? '') && $note === '') throw new InvalidArgumentException('The order is already ' . $status . '. Add a note to record an update without changing status.');
+        if ($date < $received) {
+            throw new InvalidArgumentException('The date cannot be before the order was received.');
+        }
+        if ($status === ($o['status'] ?? '') && $note === '') {
+            throw new InvalidArgumentException('The order is already ' . $status . '. Add a note to record an update without changing status.');
+        }
         $o['statusHistory'] = kitStatusHistory($o);
-        $o['statusHistory'][] = ['status'=>$status, 'from'=>$o['status'] ?? '', 'date'=>$date, 'recordedAt'=>$now->format(DateTimeInterface::ATOM), 'note'=>$note, 'actor'=>$actor];
+        $o['statusHistory'][] = ['status' => $status, 'from' => $o['status'] ?? '', 'date' => $date, 'recordedAt' => $now->format(DateTimeInterface::ATOM), 'note' => $note, 'actor' => $actor];
         $o['status'] = $status;
         kitUpdateOrder($o, $c);
         return $o;
@@ -105,16 +126,16 @@ function kitRecordStatus(string $reference, array $c, string $status, string $da
 function kitEmailCopies(array $o, array $c): array
 {
     $stored = $o['emails'] ?? [];
-    $hasOriginals = (bool) array_filter($stored, fn($e) => empty($e['resent']));
+    $hasOriginals = (bool) array_filter($stored, fn ($e) => empty($e['resent']));
     $emails = [];
     if (!$hasOriginals) {
         if (($o['managerMail'] ?? 'pending') !== 'pending') {
-            $emails[] = ['recipient'=>'manager', 'to'=>$c['managerEmail'], 'subject'=>kitManagerSubject($o), 'headers'=>[], 'body'=>kitManagerSummary($o), 'attemptedAt'=>$o['lastAttemptAt'] ?? null, 'result'=>$o['managerMail'], 'reconstructed'=>true];
+            $emails[] = ['recipient' => 'manager', 'to' => $c['managerEmail'], 'subject' => kitManagerSubject($o), 'headers' => [], 'body' => kitManagerSummary($o), 'attemptedAt' => $o['lastAttemptAt'] ?? null, 'result' => $o['managerMail'], 'reconstructed' => true];
         }
         if (($o['memberMail'] ?? 'pending') !== 'pending') {
-            $emails[] = ['recipient'=>'member', 'to'=>$o['member']['email'], 'subject'=>'Your HWFC Kit Order ' . $o['reference'], 'headers'=>[], 'body'=>kitMemberSummary($o) . kitBankInstructions($o, $c), 'attemptedAt'=>null, 'result'=>$o['memberMail'], 'reconstructed'=>true];
+            $emails[] = ['recipient' => 'member', 'to' => $o['member']['email'], 'subject' => 'Your HWFC Kit Order ' . $o['reference'], 'headers' => [], 'body' => kitMemberSummary($o) . kitBankInstructions($o, $c), 'attemptedAt' => null, 'result' => $o['memberMail'], 'reconstructed' => true];
         }
     }
     $emails = array_merge($emails, $stored);
-    return ['reconstructed'=>!$hasOriginals && $emails !== $stored, 'emails'=>$emails];
+    return ['reconstructed' => !$hasOriginals && $emails !== $stored, 'emails' => $emails];
 }

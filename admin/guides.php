@@ -7,7 +7,7 @@ require_once __DIR__ . '/lib/adminGuides.php';
 
 hwfcRequireAdmin();
 
-$esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+$esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 $guides = hwfcAdminGuides();
 $key = (string) ($_GET['guide'] ?? '');
 $guide = $guides[$key] ?? null;

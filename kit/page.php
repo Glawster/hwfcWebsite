@@ -4,29 +4,54 @@ require_once __DIR__ . '/lib/kitOrder.php';
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-session_set_cookie_params(['httponly'=>true, 'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite'=>'Lax', 'path'=>'/kit/']);
+session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax', 'path' => '/kit/']);
 session_start();
 $_SESSION['kit_csrf'] ??= bin2hex(random_bytes(24));
-$errors = []; $input = []; $review = null; $receipt = null; $c = null;
-function e($value): string { return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function value(string $key): string { global $input; return e(kitText($input, $key)); }
-function kitReceiptRedirect(): void { header('Location: /kit/?confirmation=1', true, 303); exit; }
-try { $c = kitLoadConfig(); } catch (Throwable $exception) { http_response_code(503); error_log('HWFC kit configuration unavailable: ' . $exception->getMessage()); }
+$errors = [];
+$input = [];
+$review = null;
+$receipt = null;
+$c = null;
+function e($value): string
+{
+    return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+function value(string $key): string
+{
+    global $input;
+    return e(kitText($input, $key));
+}
+function kitReceiptRedirect(): void
+{
+    header('Location: /kit/?confirmation=1', true, 303);
+    exit;
+}
+try {
+    $c = kitLoadConfig();
+} catch (Throwable $exception) {
+    http_response_code(503);
+    error_log('HWFC kit configuration unavailable: ' . $exception->getMessage());
+}
 $now = new DateTimeImmutable();
 $state = $c ? kitWindowState($c, $now) : 'unavailable';
 if ($c && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['kit_csrf'], $_POST['csrf'])) {
-        $errors[] = 'Your form session expired. Please reload the page and try again.'; http_response_code(422);
+        $errors[] = 'Your form session expired. Please reload the page and try again.';
+        http_response_code(422);
     } elseif (($_POST['action'] ?? '') === 'confirm') {
         $saved = $_SESSION['kit_review'] ?? null;
-        if (is_string($_POST['review_token'] ?? null) && isset($_SESSION['kit_receipt_token']) && hash_equals($_SESSION['kit_receipt_token'], $_POST['review_token'])) kitReceiptRedirect();
+        if (is_string($_POST['review_token'] ?? null) && isset($_SESSION['kit_receipt_token']) && hash_equals($_SESSION['kit_receipt_token'], $_POST['review_token'])) {
+            kitReceiptRedirect();
+        }
         if (!$saved || !is_string($_POST['review_token'] ?? null) || !hash_equals($saved['token'], $_POST['review_token'])) {
             $errors[] = 'Please review your order before submitting it.';
         } else {
             $input = $saved['input'];
             $result = kitValidateOrder($input, $c, $now);
             $errors = $result['errors'];
-            if ($saved['configHash'] !== hash('sha256', json_encode($c))) $errors[] = 'Kit settings changed. Please check and review your order again.';
+            if ($saved['configHash'] !== hash('sha256', json_encode($c))) {
+                $errors[] = 'Kit settings changed. Please check and review your order again.';
+            }
             if (!$errors) {
                 try {
                     $receipt = kitAcceptOrder($input, $c, $now);
@@ -34,10 +59,16 @@ if ($c && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['kit_receipt_bank'] = $c['bank'];
                     $_SESSION['kit_receipt_token'] = $saved['token'];
                     unset($_SESSION['kit_review']);
-                    try { $_SESSION['kit_receipt'] = kitNotify($receipt['reference'], $c); }
-                    catch (Throwable $exception) { error_log('HWFC kit notification requires recovery: ' . $receipt['reference']); }
+                    try {
+                        $_SESSION['kit_receipt'] = kitNotify($receipt['reference'], $c);
+                    } catch (Throwable $exception) {
+                        error_log('HWFC kit notification requires recovery: ' . $receipt['reference']);
+                    }
                     kitReceiptRedirect();
-                } catch (Throwable $exception) { $errors[] = 'We could not save your order. No order has been accepted. Please try again or contact the club.'; http_response_code(503); }
+                } catch (Throwable $exception) {
+                    $errors[] = 'We could not save your order. No order has been accepted. Please try again or contact the club.';
+                    http_response_code(503);
+                }
             }
         }
     } else {
@@ -47,18 +78,25 @@ if ($c && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors = $result['errors'];
             if (!$errors) {
                 $review = $result['order'];
-                $_SESSION['kit_review'] = ['input'=>kitCanonicalInput($review), 'token'=>bin2hex(random_bytes(24)), 'configHash'=>hash('sha256', json_encode($c))];
+                $_SESSION['kit_review'] = ['input' => kitCanonicalInput($review), 'token' => bin2hex(random_bytes(24)), 'configHash' => hash('sha256', json_encode($c))];
             }
-        } elseif (isset($_SESSION['kit_review'])) $input = $_SESSION['kit_review']['input'];
+        } elseif (isset($_SESSION['kit_review'])) {
+            $input = $_SESSION['kit_review']['input'];
+        }
     }
-    if ($errors && http_response_code() === 200) http_response_code(422);
+    if ($errors && http_response_code() === 200) {
+        http_response_code(422);
+    }
 }
 if (isset($_GET['confirmation']) && isset($_SESSION['kit_receipt'])) {
     $receipt = $_SESSION['kit_receipt'];
-    if ($c) $c['bank'] = $_SESSION['kit_receipt_bank'];
+    if ($c) {
+        $c['bank'] = $_SESSION['kit_receipt_bank'];
+    }
 }
-function renderOrder(array $o): void {
-?>
+function renderOrder(array $o): void
+{
+    ?>
 <p><strong>New-Member Free-Shirt Claim:</strong> <?= $o['claimFree'] ? 'Yes — the kit manager will check eligibility and previous use.' : 'No' ?></p>
 <div class="kitSummary">
 <?php foreach ($o['lines'] as $line): ?>
@@ -68,7 +106,7 @@ function renderOrder(array $o): void {
 <p><strong>Line Total: <?= e(kitMoney($line['totalPence'])) ?></strong></p></article>
 <?php endforeach ?></div>
 <p>Fulfilment: <?= e(ucfirst($o['fulfilment'])) ?> · Delivery Charge: <?= e(kitMoney($o['deliveryPence'])) ?></p>
-<?php if ($o['address']): ?><p><?php foreach ($o['address'] as $key=>$v): if ($v !== ''): ?><?= e(ucfirst($key)) ?>: <?= e($v) ?><br><?php endif; endforeach ?></p><?php endif ?>
+<?php if ($o['address']): ?><p><?php foreach ($o['address'] as $key => $v): if ($v !== ''): ?><?= e(ucfirst($key)) ?>: <?= e($v) ?><br><?php endif; endforeach ?></p><?php endif ?>
 <p><strong>Order Total: <?= e(kitMoney($o['totalPence'])) ?></strong></p>
 <p><?= e($o['member']['name']) ?><br><?= e($o['member']['email']) ?><br><?= e($o['member']['phone']) ?></p>
 <?php if ($o['member']['accountHolder'] !== ''): ?><p>Account Holder: <?= e($o['member']['accountHolder']) ?></p><?php endif ?>
@@ -100,12 +138,16 @@ function renderOrder(array $o): void {
 <?php else: ?>
 <form id="kitForm" action="/kit/" method="post" novalidate><input type="hidden" name="csrf" value="<?= e($_SESSION['kit_csrf']) ?>"><input type="hidden" name="action" value="review">
 <h2>Kit</h2>
-<?php $index=0; foreach ($c['products'] as $id=>$p):
-$raw = [];
-foreach (is_array($input['lines'] ?? null) ? $input['lines'] : [] as $candidate) {
-    if (is_array($candidate) && kitText($candidate, 'product') === $id) { $raw = $candidate; break; }
-}
-?>
+<?php $index = 0;
+    foreach ($c['products'] as $id => $p):
+        $raw = [];
+        foreach (is_array($input['lines'] ?? null) ? $input['lines'] : [] as $candidate) {
+            if (is_array($candidate) && kitText($candidate, 'product') === $id) {
+                $raw = $candidate;
+                break;
+            }
+        }
+        ?>
 <article class="infoCard kitProduct" data-price="<?= e($p['pricePence']) ?>" data-initials-price="<?= e($p['initialsPence']) ?>" data-free="<?= $p['freeShirt'] ? 'yes' : 'no' ?>" data-name="<?= e($p['name']) ?>">
 <div class="kitProductInfo">
 <?php if (!empty($p['image'])): ?><img class="kitImage" src="<?= e($p['image']) ?>" alt="<?= e($p['name']) ?>"><?php endif ?>
@@ -124,13 +166,13 @@ foreach (is_array($input['lines'] ?? null) ? $input['lines'] : [] as $candidate)
 <h2>New Member Free Shirt</h2><div class="humanCheck"><input id="claimFree" type="checkbox" name="claimFree" value="yes" <?= ($input['claimFree'] ?? '') === 'yes' ? 'checked' : '' ?>><label for="claimFree">I am a new member and I am claiming my one free club shirt</label></div><p>New members are entitled to one free club shirt. The kit manager will check eligibility before the supplier order is placed.</p>
 <aside class="infoStrip" id="runningOrder" aria-live="polite" data-delivery="<?= e($c['deliveryPence']) ?>"><h2>Your Order</h2><div id="runningLines">Your order total will appear here.</div></aside>
 <h2>Your Details</h2><div class="formGrid">
-<?php foreach (['name'=>['Full Name','text','name',120], 'email'=>['Email Address','email','email',200], 'phone'=>['Telephone Number','tel','tel',50], 'accountHolder'=>['Account Holder (if different)','text','off',120]] as $key=>$field): ?>
+<?php foreach (['name' => ['Full Name','text','name',120], 'email' => ['Email Address','email','email',200], 'phone' => ['Telephone Number','tel','tel',50], 'accountHolder' => ['Account Holder (if different)','text','off',120]] as $key => $field): ?>
 <div class="field"><label for="<?= $key ?>"><?= e($field[0]) ?></label><input id="<?= $key ?>" name="<?= $key ?>" type="<?= $field[1] ?>" autocomplete="<?= $field[2] ?>" maxlength="<?= $field[3] ?>" value="<?= value($key) ?>" <?= $key !== 'accountHolder' ? 'required' : '' ?>></div><?php endforeach ?>
 </div>
 <p class="formNote">Complete Account Holder only if the bank transfer will come from an account in a different name.</p>
-<fieldset class="kitFulfilment"><legend>Collection or Delivery</legend><label class="humanCheck"><input type="radio" name="fulfilment" value="collection" <?= kitText($input,'fulfilment') !== 'delivery' ? 'checked' : '' ?>>Collect from the club</label><label class="humanCheck"><input type="radio" name="fulfilment" value="delivery" <?= kitText($input,'fulfilment') === 'delivery' ? 'checked' : '' ?>>Post / delivery (+<?= e(kitMoney($c['deliveryPence'])) ?>)</label></fieldset>
-<?php $deliveryFields = ['recipient'=>'Recipient Name','address1'=>'Address Line 1','address2'=>'Address Line 2','city'=>'Town / City','county'=>'County','postcode'=>'Postcode']; ?>
-<div id="deliveryFields" <?= kitText($input,'fulfilment') === 'delivery' ? '' : 'hidden' ?>><div class="formGrid"><?php foreach ($deliveryFields as $key=>$label): ?><div class="field <?= $key === 'address1' ? 'fieldFull' : '' ?>"><label for="<?= e($key) ?>"><?= e($label) ?></label><input id="<?= e($key) ?>" name="<?= e($key) ?>" maxlength="120" data-delivery-required="<?= in_array($key,$c['deliveryRequired'],true)?'yes':'no' ?>" value="<?= value($key) ?>"></div><?php endforeach ?></div></div>
+<fieldset class="kitFulfilment"><legend>Collection or Delivery</legend><label class="humanCheck"><input type="radio" name="fulfilment" value="collection" <?= kitText($input, 'fulfilment') !== 'delivery' ? 'checked' : '' ?>>Collect from the club</label><label class="humanCheck"><input type="radio" name="fulfilment" value="delivery" <?= kitText($input, 'fulfilment') === 'delivery' ? 'checked' : '' ?>>Post / delivery (+<?= e(kitMoney($c['deliveryPence'])) ?>)</label></fieldset>
+<?php $deliveryFields = ['recipient' => 'Recipient Name','address1' => 'Address Line 1','address2' => 'Address Line 2','city' => 'Town / City','county' => 'County','postcode' => 'Postcode']; ?>
+<div id="deliveryFields" <?= kitText($input, 'fulfilment') === 'delivery' ? '' : 'hidden' ?>><div class="formGrid"><?php foreach ($deliveryFields as $key => $label): ?><div class="field <?= $key === 'address1' ? 'fieldFull' : '' ?>"><label for="<?= e($key) ?>"><?= e($label) ?></label><input id="<?= e($key) ?>" name="<?= e($key) ?>" maxlength="120" data-delivery-required="<?= in_array($key, $c['deliveryRequired'], true) ? 'yes' : 'no' ?>" value="<?= value($key) ?>"></div><?php endforeach ?></div></div>
 <div class="field fieldFull"><label for="notes">Order Notes (Optional)</label><textarea id="notes" name="notes" rows="4" maxlength="1000"><?= value('notes') ?></textarea><p class="formNote">Do not enter bank account, card details or passwords here.</p></div>
 <p class="formNote">We use the details you provide to administer and fulfil your kit order and related payment follow-up. See our <a href="/privacy/">Privacy Policy</a> for more information about how HWFC handles personal information.</p>
 <div class="honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div><div class="humanCheck"><input id="human" type="checkbox" name="human" value="yes" required <?= ($input['human'] ?? '') === 'yes' ? 'checked' : '' ?>><label for="human">I am human</label></div>

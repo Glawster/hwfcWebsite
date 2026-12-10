@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$activeNav = $activeNav ?? '';
+$activeNav ??= '';
 $navItems = [
     'home' => ['/', 'Home'],
     'play' => ['/play/', 'Play'],

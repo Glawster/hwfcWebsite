@@ -21,19 +21,19 @@ try {
     $db = hwfcMemberDb();
     hwfcMembershipLapsesApply($db);
     $applications = $db->query(<<<'SQL'
-SELECT application_uuid AS applicationUuid,
-       membership_id AS membershipId,
-       first_name AS firstName,
-       last_name AS lastName,
-       email,
-       phone,
-       code_of_conduct_version AS conductVersion,
-       code_of_conduct_accepted_at AS conductAt,
-       status,
-       submitted_at AS submittedAt
-FROM membership_applications
-ORDER BY submitted_at DESC, id DESC
-SQL)->fetchAll();
+        SELECT application_uuid AS applicationUuid,
+               membership_id AS membershipId,
+               first_name AS firstName,
+               last_name AS lastName,
+               email,
+               phone,
+               code_of_conduct_version AS conductVersion,
+               code_of_conduct_accepted_at AS conductAt,
+               status,
+               submitted_at AS submittedAt
+        FROM membership_applications
+        ORDER BY submitted_at DESC, id DESC
+        SQL)->fetchAll();
 
     foreach ($applications as $application) {
         $counts['total']++;

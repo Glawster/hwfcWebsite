@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+$esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
 <html lang="en-GB">

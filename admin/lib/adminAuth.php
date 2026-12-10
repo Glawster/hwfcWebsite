@@ -333,7 +333,7 @@ function hwfcAdminSendPasswordEmail(array $account, string $password, bool $rese
         if (!is_dir(dirname($path)) || file_put_contents($path, $entry, FILE_APPEND | LOCK_EX) === false) {
             throw new RuntimeException('Unable to write the mail log.');
         }
-        @chmod($path, 0600);
+        @chmod($path, 0o600);
         return 'logged';
     }
     $headers = ['From: Hillsborough Walking Football Club <' . $message['from'] . '>', 'Content-Type: text/plain; charset=UTF-8'];
@@ -403,7 +403,7 @@ function hwfcAdminSiteVersion(): string
 /** Header status: environment, version and the signed-in user with a sign-out button. */
 function hwfcAdminHeaderStatus(): string
 {
-    $esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+    $esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     $parts = [];
     if (hwfcAdminDevelopmentBypass()) {
         $parts[] = 'Local Development';

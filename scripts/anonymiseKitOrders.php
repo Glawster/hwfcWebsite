@@ -30,7 +30,7 @@ require_once __DIR__ . '/../kit/lib/kitOrder.php';
 
 $args = array_slice($argv, 1);
 $dryRun = in_array('--dry-run', $args, true);
-$paths = array_values(array_filter($args, fn($arg) => $arg !== '--dry-run'));
+$paths = array_values(array_filter($args, fn ($arg) => $arg !== '--dry-run'));
 if (count($paths) !== 2) {
     fwrite(STDERR, "Usage: php scripts/anonymiseKitOrders.php [--dry-run] <sourceOrderDir> <destinationOrderDir>\n");
     exit(1);
@@ -68,7 +68,7 @@ foreach (glob($source . '/*.json') ?: [] as $path) {
         fwrite(STDERR, "Skipped an unreadable order file.\n");
     }
 }
-usort($orders, fn($a, $b) => [$a['submittedAt'] ?? '', $a['reference']] <=> [$b['submittedAt'] ?? '', $b['reference']]);
+usort($orders, fn ($a, $b) => [$a['submittedAt'] ?? '', $a['reference']] <=> [$b['submittedAt'] ?? '', $b['reference']]);
 if (count($orders) > 999) {
     fwrite(STDERR, "Too many orders to number uniquely (maximum 999).\n");
     exit(1);

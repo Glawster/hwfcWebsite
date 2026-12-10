@@ -66,7 +66,8 @@ $mailto = 'mailto:' . $message['to'] . '?subject=' . rawurlencode($message['subj
     <p><a class="textLink" href="/admin/member.php?id=<?= acceptanceEsc($uuid) ?>">← Back To Member</a></p>
     <p class="eyebrow">Membership Onboarding</p>
     <h1>Acceptance Email</h1>
-    <?php $acceptanceFlash = $_SESSION['admin_flash'] ?? null; unset($_SESSION['admin_flash']); ?>
+    <?php $acceptanceFlash = $_SESSION['admin_flash'] ?? null;
+unset($_SESSION['admin_flash']); ?>
     <?php if ($acceptanceFlash): ?><div class="adminSuccess" role="status"><?= acceptanceEsc($acceptanceFlash) ?></div><?php endif; ?>
 
     <section class="adminDetailPanel">

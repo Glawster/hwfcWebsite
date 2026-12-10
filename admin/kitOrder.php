@@ -105,7 +105,7 @@ if ($selectedStatus === '') {
                     <div><dt>Delivery Charge</dt><dd><?= adminEsc(kitMoney((int) $order['deliveryPence'])) ?></dd></div>
                     <div><dt>Amount Due</dt><dd><?= adminEsc(kitMoney((int) $order['totalPence'])) ?></dd></div>
                     <?php if (!empty($order['address'])): ?>
-                        <div class="adminDetailWide"><dt>Delivery Address</dt><dd><?= nl2br(adminEsc(implode("\n", array_filter(array_map('strval', $order['address']), fn($line) => $line !== '')))) ?></dd></div>
+                        <div class="adminDetailWide"><dt>Delivery Address</dt><dd><?= nl2br(adminEsc(implode("\n", array_filter(array_map('strval', $order['address']), fn ($line) => $line !== '')))) ?></dd></div>
                     <?php endif; ?>
                 </dl>
             </section>

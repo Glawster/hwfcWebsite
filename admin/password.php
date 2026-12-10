@@ -12,7 +12,7 @@ require_once __DIR__ . '/lib/adminAuth.php';
 
 hwfcRequireAdmin();
 
-$esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+$esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 $admin = hwfcAdmin();
 $required = $admin !== null && !empty($admin['mustChangePassword']);
 $error = null;
@@ -20,7 +20,7 @@ $done = !empty($_SESSION['admin_password_changed']);
 unset($_SESSION['admin_password_changed']);
 
 if ($admin !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $field = fn(string $name) => is_string($_POST[$name] ?? null) ? $_POST[$name] : '';
+    $field = fn (string $name) => is_string($_POST[$name] ?? null) ? $_POST[$name] : '';
     if (!hash_equals((string) $_SESSION['admin_csrf'], $field('csrf'))) {
         $error = 'Your form expired. Please try again.';
     } else {

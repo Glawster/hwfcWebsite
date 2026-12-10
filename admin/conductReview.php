@@ -5,37 +5,49 @@ require_once __DIR__ . '/../members/lib/conductDeclaration.php';
 hwfcRequireAdmin();
 header('Cache-Control: no-store');
 $_SESSION['admin_csrf'] ??= bin2hex(random_bytes(24));
-function conductAdminEsc(?string $value): string { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
+function conductAdminEsc(?string $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
 $db = hwfcMemberDb();
 hwfcConductSchema($db);
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['admin_csrf'], is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '')) {
-        http_response_code(400); exit('Invalid admin form session.');
+        http_response_code(400);
+        exit('Invalid admin form session.');
     }
     $hash = is_string($_POST['declaration'] ?? null) ? $_POST['declaration'] : '';
     $uuid = is_string($_POST['member'] ?? null) ? $_POST['member'] : '';
     $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
     if (!preg_match('/^[a-f0-9]{64}$/D', $hash) || !in_array($action, ['attach', 'dismiss'], true)) {
-        http_response_code(400); exit('Invalid request.');
+        http_response_code(400);
+        exit('Invalid request.');
     }
     $db->exec('BEGIN IMMEDIATE');
     try {
         $stmt = $db->prepare("SELECT * FROM conduct_declarations WHERE token_hash = ? AND state = 'review'");
         $stmt->execute([$hash]);
         $d = $stmt->fetch();
-        if (!$d) throw new RuntimeException('Declaration no longer awaiting review.');
+        if (!$d) {
+            throw new RuntimeException('Declaration no longer awaiting review.');
+        }
         if ($action === 'attach') {
             $member = $db->prepare("SELECT application_uuid, status FROM membership_applications WHERE application_uuid = ? AND status <> 'Rejected'");
             $member->execute([$uuid]);
-            if (!$member->fetch()) throw new RuntimeException('Select a valid member record.');
-            if ($d['policy_version'] !== HWFC_CONDUCT_VERSION) throw new RuntimeException('Declaration is for a superseded policy.');
+            if (!$member->fetch()) {
+                throw new RuntimeException('Select a valid member record.');
+            }
+            if ($d['policy_version'] !== HWFC_CONDUCT_VERSION) {
+                throw new RuntimeException('Declaration is for a superseded policy.');
+            }
             hwfcConductRecord($db, $uuid, $d['policy_version'], $d['verified_at'], 'verified email, administrator matched', hwfcAdminActor());
         }
-        $update = $db->prepare("UPDATE conduct_declarations SET state = ?, member_uuid = ? WHERE token_hash = ?");
+        $update = $db->prepare('UPDATE conduct_declarations SET state = ?, member_uuid = ? WHERE token_hash = ?');
         $update->execute([$action === 'attach' ? 'recorded' : 'dismissed', $action === 'attach' ? $uuid : null, $hash]);
         $db->exec('COMMIT');
-        header('Location: /admin/conductReview.php'); exit;
+        header('Location: /admin/conductReview.php');
+        exit;
     } catch (Throwable $e) {
         $db->exec('ROLLBACK');
         $error = 'The declaration could not be updated. Check the selected record and try again.';

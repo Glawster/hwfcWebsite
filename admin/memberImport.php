@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $selectedRows = array_map('intval', array_filter((array) ($_POST['rows'] ?? []), 'is_string'));
         $selected = array_values(array_filter(
             $preview['candidates'],
-            static fn(array $candidate): bool => in_array($candidate['result'], ['New', 'Update'], true) && in_array($candidate['rowNumber'], $selectedRows, true),
+            static fn (array $candidate): bool => in_array($candidate['result'], ['New', 'Update'], true) && in_array($candidate['rowNumber'], $selectedRows, true),
         ));
         if (!$selected) {
             throw new RuntimeException('Select at least one row to import or update.');

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/memberDb.php';
@@ -32,7 +33,7 @@ function hwfcConductSend(string $email, string $token): void
         if (file_put_contents($path, "To: {$email}\nSubject: {$subject}\n{$body}\n\n", FILE_APPEND | LOCK_EX) === false) {
             throw new RuntimeException('Unable to write mail log.');
         }
-        @chmod($path, 0600);
+        @chmod($path, 0o600);
         return;
     }
     if (!mail($email, $subject, $body, "From: Hillsborough Walking Football Club <{$from}>\r\nContent-Type: text/plain; charset=UTF-8")) {
@@ -75,7 +76,9 @@ function hwfcConductRecord(PDO $db, string $uuid, string $version, string $at, s
 function hwfcConductConfirm(PDO $db, string $token): bool
 {
     hwfcConductSchema($db);
-    if (!preg_match('/^[a-f0-9]{64}$/D', $token)) return false;
+    if (!preg_match('/^[a-f0-9]{64}$/D', $token)) {
+        return false;
+    }
     $hash = hash('sha256', $token);
     $db->exec('BEGIN IMMEDIATE');
     try {
@@ -110,7 +113,9 @@ function hwfcConductConfirm(PDO $db, string $token): bool
             hwfcAudit($db, $uuid, 'conduct_pending_member_created', ['source' => 'verified declaration']);
             $state = 'recorded';
         }
-        if ($uuid !== null) hwfcConductRecord($db, $uuid, $d['policy_version'], $now, 'verified email', 'member');
+        if ($uuid !== null) {
+            hwfcConductRecord($db, $uuid, $d['policy_version'], $now, 'verified email', 'member');
+        }
         $update = $db->prepare('UPDATE conduct_declarations SET state = ?, verified_at = ?, member_uuid = ? WHERE token_hash = ?');
         $update->execute([$state, $now, $uuid, $hash]);
         $db->exec('COMMIT');

@@ -20,7 +20,7 @@ try {
 
 $openKitOrders = null;
 try {
-    $openKitOrders = count(array_filter(kitListOrders(kitLoadConfig()), fn($order) => kitStatusIsOpen((string) ($order['status'] ?? ''))));
+    $openKitOrders = count(array_filter(kitListOrders(kitLoadConfig()), fn ($order) => kitStatusIsOpen((string) ($order['status'] ?? ''))));
 } catch (Throwable $e) {
     error_log('Admin dashboard kit summary failed: ' . $e->getMessage());
 }
@@ -33,7 +33,7 @@ function adminTile(string $title, string $description, string $href, string $lin
         . '<p>' . adminEsc($description) . '</p><p><a class="textLink" href="' . adminEsc($href) . '">' . adminEsc($link) . ' →</a></p></article>';
 }
 
-$plural = fn(int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
+$plural = fn (int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
 ?>
 <!doctype html>
 <html lang="en-GB">
@@ -65,8 +65,13 @@ $plural = fn(int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
             <div class="adminPlaceholderGrid">
                 <?= adminTile('Members', 'Review applications, member details, membership dates, notes and history.', '/admin/members.php', 'Open Members',
                     $memberTotal !== null ? $plural($memberTotal, 'member record') . ' · ' . $pending . ' pending' : null) ?>
-                <?= adminTile('Kit Orders', 'Track kit orders through payment, supplier ordering and hand-over, and view the emails sent.', '/admin/kitOrders.php', 'Open Kit Orders',
-                    $openKitOrders !== null ? $plural($openKitOrders, 'open order') : null) ?>
+                <?= adminTile(
+                    'Kit Orders',
+                    'Track kit orders through payment, supplier ordering and hand-over, and view the emails sent.',
+                    '/admin/kitOrders.php',
+                    'Open Kit Orders',
+                    $openKitOrders !== null ? $plural($openKitOrders, 'open order') : null
+                ) ?>
                 <?= adminTile('Member Import/Export', 'Import from the member responses Google Form, update from an edited export, or export the register as CSV.', '/admin/memberImport.php', 'Open Member Import/Export') ?>
             </div>
         </section>
