@@ -11,6 +11,28 @@ function conductEsc(string $s): string { return htmlspecialchars($s, ENT_QUOTES,
 $notice = '';
 $error = '';
 $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+// Keep the token out of the final URL and prevent a refresh from replaying it.
+$result = $_SESSION['conductResult'] ?? null;
+unset($_SESSION['conductResult']);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && array_key_exists('token', $_GET)) {
+    try {
+        $_SESSION['conductResult'] = hwfcConductConfirm(hwfcMemberDb(), $token) ? 'accepted' : 'invalid';
+    } catch (Throwable $e) {
+        error_log('Conduct confirmation failed: ' . $e->getMessage());
+        $_SESSION['conductResult'] = 'error';
+    }
+    header('Location: /members/conduct.php', true, 303);
+    exit;
+}
+if ($result === 'accepted') {
+    $notice = 'Thank you. Your Code of Conduct declaration has been received. The membership secretary will review it if necessary.';
+} elseif ($result === 'sent') {
+    $notice = 'Please check your email. Follow the verification link within 30 minutes to complete your declaration.';
+} elseif ($result === 'invalid') {
+    $error = 'This link is invalid, expired or already used.';
+} elseif ($result === 'error') {
+    $error = 'We could not process the verification link. Please try again later or contact the club.';
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $input = array_filter($_POST, 'is_string');
     if (!hash_equals($_SESSION['conductCsrf'], $input['csrf'] ?? '')) {
@@ -18,15 +40,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid form session.');
     }
     try {
-        if (($input['action'] ?? '') === 'confirm') {
-            $notice = hwfcConductConfirm(hwfcMemberDb(), $input['token'] ?? '') ? 'Thank you. Your verified declaration has been received. The membership secretary will review it if necessary.' : 'This link is invalid, expired or already used. Request a new link below.';
-        } elseif (($input['website'] ?? '') !== '') {
-            $notice = 'If your request can be processed, a verification email will be sent.';
+        if (($input['website'] ?? '') !== '') {
+            $_SESSION['conductResult'] = 'sent';
+            header('Location: /members/conduct.php', true, 303);
+            exit;
         } elseif (trim($input['firstName'] ?? '') === '' || trim($input['lastName'] ?? '') === '' || strlen($input['firstName'] ?? '') > 100 || strlen($input['lastName'] ?? '') > 100 || !filter_var($input['email'] ?? '', FILTER_VALIDATE_EMAIL) || strlen($input['email'] ?? '') > 254 || ($input['agreed'] ?? '') !== 'yes' || (trim($input['membershipId'] ?? '') !== '' && !preg_match('/^HWFC-[0-9]{6}$/iD', trim($input['membershipId'])))) {
             $error = 'Enter your first name, last name, valid email address, optional Membership ID and confirm agreement.';
         } else {
             hwfcConductRequest(hwfcMemberDb(), $input, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
-            $notice = 'If your request can be processed, a verification email will be sent. Follow the link to complete your declaration.';
+            $_SESSION['conductResult'] = 'sent';
+            header('Location: /members/conduct.php', true, 303);
+            exit;
         }
     } catch (Throwable $e) {
         error_log('Conduct declaration failed: ' . $e->getMessage());
@@ -40,9 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <section class="section"><div class="shell narrow">
 <?php if ($notice): ?><p class="notice" role="status"><?= conductEsc($notice) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="notice noticeError" role="alert"><?= conductEsc($error) ?></p><?php endif; ?>
-<?php if (preg_match('/^[a-f0-9]{64}$/D', $token) && !$notice): ?>
-<p>Confirm your declaration to complete email verification.</p>
-<form method="post" action="/members/conduct.php"><input type="hidden" name="csrf" value="<?= conductEsc($_SESSION['conductCsrf']) ?>"><input type="hidden" name="action" value="confirm"><input type="hidden" name="token" value="<?= conductEsc($token) ?>"><button class="button buttonPrimary" type="submit">Confirm declaration</button></form>
+<?php if ($result !== null): ?>
+<div class="buttonRow"><a class="button buttonPrimary" href="/members/">Back to Members</a><?php if ($result === 'invalid' || $result === 'error'): ?><a class="button buttonSecondary" href="/members/conduct.php">Request a new link</a><?php endif; ?></div>
 <?php else: ?>
 <p>Use the email address you have previously provided to the club, if possible. If we do not have a record for you, your verified declaration can create a pending record for review. This does not automatically approve or renew membership.</p>
 <p><a class="textLink" href="/code-of-conduct/" target="_blank" rel="noopener">Read the Code of Conduct (opens in a new tab)</a> · <a class="textLink" href="/privacy/">Privacy Policy</a></p>
