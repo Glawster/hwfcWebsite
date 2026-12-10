@@ -1,6 +1,11 @@
 @import url("/base.css");
 @import url("/version.css");
 
+/* Shared UI convention: headings and field labels use initial capitals. */
+h1, h2, h3, h4, h5, h6, label, legend, th, .quickRules li strong {
+    text-transform: capitalize;
+}
+
 h3 {
     margin-top: 1.5rem;
 }
