@@ -36,6 +36,7 @@ The solution must support the club's data-protection obligations, including tran
 - Capture any membership section or category required by the club without attempting to infer it from the member's name.
 - Validate required fields and reject clearly invalid submissions without creating a membership record.
 - Present the current membership privacy information before submission.
+- Publish the club Code of Conduct, link to it from the application and footer, and require explicit agreement before a public application can be submitted. Validate agreement server-side and store its document version and UTC acceptance timestamp. Display recorded agreement to authorised administrators. Existing and imported records without evidence remain Not recorded; preserve acceptance on rejoin.
 - Record the privacy-notice version and the date/time associated with the submitted application so that the club can demonstrate what information was presented when the application was made.
 - Avoid describing membership processing as a general requirement for the applicant to "consent to GDPR"; any genuinely optional consent must be presented separately from information required to administer membership.
 - Store applications in the website's membership database rather than relying on email as the authoritative record.
@@ -49,7 +50,13 @@ The solution must support the club's data-protection obligations, including tran
 - Allow an administrator to undo mistaken acceptance, returning the application to `Pending` and releasing its allocated Membership ID for reuse. Record the reversal and released ID in the audit history.
 - Display Membership ID in the administrator member record and relevant exports.
 - Provide a private Members function within the administration area for authorised administrators.
-- Allow authorised administrators to view, add, edit and maintain member records.
+- Allow authorised administrators to view, add, edit and maintain member records directly in the website; Google Forms and spreadsheet round trips must not be required for routine corrections.
+- Provide explicit Save and Cancel, field-level validation, duplicate checks, stale-edit protection and attributable timestamped audit entries for material changes. Ordinary personal, contact, emergency-contact, health, participation and preference fields are editable; permanent identifiers, membership state/dates and recorded declarations use their dedicated controlled workflows. Audit history is not directly editable.
+- Support incomplete membership records originating from existing-member Code of Conduct declarations. After email verification, match by normalised name and verified email; use unique matching records without changing membership status, refer ambiguous or conflicting matches for administrator review, and create a Pending record only where no plausible match exists. Never invent missing details, imply health or photography consent, or overwrite existing data with blanks. Identify missing information and allow progressive completion by authorised administrators or verified members. Normal new-member application validation remains unchanged.
+- Provide an existing-member Code of Conduct declaration and record the accepted policy version, time, method and review outcome; support administrator recording of evidenced paper declarations and acceptance-status filtering. Never treat a declaration as automatic membership approval or renewal.
+- Provide a public My Membership entry point for passwordless access to an individual's own record using an expiring single-use email sign-in link, stored as a token hash, with rate limiting, generic responses, replay prevention, HTTPS, secure sessions and sign-out. Do not reveal whether an email is registered or grant access on name, email or Membership ID alone. Shared-email and ambiguous identities require administrator resolution before access.
+- A verified member can view their own membership information and edit permitted personal, contact, emergency-contact, health and preference fields, subject to validation and audit. Changes to identity or registered email require additional verification or administrator review. A member cannot edit membership ID, status, dates, internal notes, audit records or another person's record. Display current Code of Conduct version and allow explicit acceptance. Do not expose sensitive information in emails, URLs or public pages.
+- Replace the Google Form as the routine existing-member update route once the secure self-service workflow is tested and deployed. Retain protected import/export for migration, bulk maintenance and authorised operational use.
 - Record the current membership period, including at least a membership start date and membership expiry date.
 - Make membership expiry visible in the administrator member list and member record.
 - Allow administrators to identify memberships that are current, approaching expiry and expired.
@@ -157,6 +164,9 @@ The solution must support the club's data-protection obligations, including tran
 
 ## Dependencies and decisions
 
+- Direct administrator editing and existing-member declarations are targeted for 0.6.1; member self-service is targeted for 0.7 pending security and privacy verification. This sequencing is a proposed implementation plan.
+- REQ-010 supersedes historic payment-tracking provisions in this requirement; this extension does not reintroduce financial tracking.
+
 - REQ-003 Admin Authentication is required before private member-management functions are made available in production.
 - REQ-001 Member Kit Ordering and REQ-002 Kit Order Tracking may use the member register in future, but membership remains a separate source of truth from kit orders.
 - Membership application and member records must use the database as the authoritative data store; spreadsheets are an import/export mechanism only.
@@ -171,6 +181,11 @@ The solution must support the club's data-protection obligations, including tran
 - Data-protection notices, retention periods and lawful bases must reflect the club's approved privacy policy and must not be hard-coded in a way that prevents policy updates.
 
 ## Verification
+
+- Direct-edit tests: save/cancel, permitted fields, missing fields, duplicate and concurrent edits, authentication, CSRF, audit attribution and unchanged values on failed validation.
+- Declaration tests: unique verified match, unmatched Pending incomplete record, ambiguous/shared-email review, repeat submission, preservation of existing details and membership status, paper agreement, and version-specific acceptance.
+- My Membership tests: generic access-link response, expiration, single-use/replay prevention, rate limiting, session isolation, sign-out, cross-member access denial, restricted field tampering, verified email change, audit events, and mobile accessibility.
+- Verify that incomplete records can be progressively completed without fabricated values or assumed consent, and that existing-member updates no longer require the Google Form after cutover.
 
 - Form-validation tests covering every required membership application field.
 - Integration test proving a valid submission creates a `Pending` application with privacy-notice version and submission timestamp.
@@ -194,6 +209,8 @@ The solution must support the club's data-protection obligations, including tran
 - Security review covering storage, access control, CSRF protection, input validation and prevention of unintended public exposure of member data.
 
 ## Change history
+
+- 2026-12-10: clarify existing-member declaration mandatory first name, last name, email and agreement; Membership ID optional. Email verification, conservative matching, incomplete Pending creation and administrator review implemented in development on 0.6.1; verification, incomplete-field handling, direct editing and retention integration outstanding.
 
 - 2026-12-08: updated — the application form asks for the address as Address line 1, Address line 2 (optional), Town or city and County (optional), stored as one comma-separated address; UK postcodes are stored in standard form (`BT27 5EU`), other postcodes as typed. Import accepts the same four columns in place of Home address, joins multi-line addresses with commas and warns about non-UK postcodes; `scripts/tidyMemberAddresses.php` tidies existing records once with a backup and History entries.
 - 2026-12-08: updated by [REQ-010](010-removeFinancialTracking.md) — membership fee payment tracking (payment plans, payment status, recorded payments) is withdrawn; fee and bank-transfer details stay in the acceptance email. Membership periods, expiry, Lapsed and renewal reminders remain; Lapsed is now also set automatically when expiry passes and can be set by hand.

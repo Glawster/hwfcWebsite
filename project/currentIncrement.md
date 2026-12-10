@@ -16,6 +16,26 @@
 - `php kit/retryNotifications.php --resend-member [--confirm] REFERENCE ...` sends the member's confirmation again to the address on the order, recorded as Resent on the Emails tab; named orders only. Documented in `documentation/kitOrderOperations.md`. Test `testResendMemberConfirmation`.
 - The order's Emails tab in admin has **Resend To Kit Manager** and **Resend To Member** buttons (`admin/kitOrderResend.php`), recorded with the signed-in administrator's name. Test `testResendButtonsOnEmailsTab`; 64 tests pass.
 
+## 0.7a1: Integration of 0.6.1 Code of Conduct
+
+- Incorporated the 0.6.1a1 declaration code and documentation; retained 0.7a1 version, email and CLI changes. Outstanding verification and membership maintenance work carry forward.
+
+## 0.6.1a1: Code of Conduct — branch `release/0.6.1`
+
+- Publish `/code-of-conduct/` with the supplied club document and link from the shared footer and membership form.
+- Require explicit unchecked-by-default agreement and reject submissions without it on the server. Record version 1 and UTC acceptance timestamp; migrate existing databases with nullable fields. Display acceptance in member Data Protection; retain recorded acceptance when an older application is merged on rejoin.
+- REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
+- This patch is based on released 0.6, independent of `release/0.7`.
+
+## Membership workflow extension — declaration code committed, verification pending
+
+- Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited. Opening the link completes the declaration directly; submission and verification show result screens rather than the empty form.
+- Verified unique name/email match records acceptance without changing membership status. No plausible match and no supplied Membership ID creates an incomplete Pending record; conflicting or ambiguous matches go to `/admin/conductReview.php` for administrator attachment or dismissal.
+- Members page and policy links updated; admin member list has acceptance column and filter. Acceptance version/time and audit method are recorded.
+- Outstanding for 0.6.1: direct admin editing, paper declarations, explicit unknown health/photography states, declaration data retention/deletion integration, automated tests and staging verification. Do not deploy this extension until these checks and privacy/security review are complete.
+- Proposed 0.7 follow-on: secure My Membership email-link access, restricted personal-data self-service, and replacement of routine Google Form updates. Retain import/export for migration and bulk operations.
+- See `documentation/v0.6.1.md`, `documentation/membershipOperations.md` and `documentation/membershipSecretaryGuide.md`.
+
 ## Release 0.6 — 2026-12-08
 
 Version 0.6 is the final release of the 0.6a1–0.6a6 builds; release notes in `documentation/v0.6.md`. Deployed to the live site on 2026-12-08: financial removal and address tidy commands run, footer shows 0.6. REQ-010 Completed.

@@ -27,6 +27,8 @@ SELECT application_uuid AS applicationUuid,
        last_name AS lastName,
        email,
        phone,
+       code_of_conduct_version AS conductVersion,
+       code_of_conduct_accepted_at AS conductAt,
        status,
        submitted_at AS submittedAt
 FROM membership_applications
@@ -98,6 +100,7 @@ function adminDate(string $iso): string
             <div class="adminSummaryCard"><span>Rejected</span><strong><?= $counts['rejected'] ?></strong></div>
         </div>
 
+        <p><a class="textLink" href="/admin/conductReview.php">Review Code of Conduct declarations</a></p>
         <section class="adminPanel" aria-labelledby="memberDetailsHeading">
             <div class="adminPanelHeader">
                 <h2 id="memberDetailsHeading">Member Records</h2>
@@ -106,6 +109,7 @@ function adminDate(string $iso): string
                     <div class="adminKitFilter adminMemberSearch">
                         <label for="memberSearch">Search</label>
                         <input id="memberSearch" type="search" placeholder="Name, email, telephone or Membership ID" autocomplete="off">
+                        <label for="conductFilter">Code of Conduct</label><select id="conductFilter"><option value="">All</option><option value="accepted">Accepted</option><option value="outstanding">Outstanding</option></select>
                     </div>
                 <?php endif; ?>
             </div>
@@ -124,20 +128,20 @@ function adminDate(string $iso): string
                             <th>Telephone</th>
                             <th>Status</th>
                             <th>Submitted</th>
-                            <th>Membership ID</th>
+                            <th>Membership ID</th><th>Code of Conduct</th>
                         </tr>
                         </thead>
                         <tbody>
                         <?php foreach ($applications as $application): ?>
                             <?php $detailUrl = '/admin/member.php?id=' . rawurlencode((string) $application['applicationUuid']); ?>
-                            <tr class="adminClickableRow" data-href="<?= adminEsc($detailUrl) ?>" tabindex="0" role="link" aria-label="Open <?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?>">
+                            <tr class="adminClickableRow" data-conduct="<?= $application['conductAt'] && $application['conductVersion'] === '1' ? 'accepted' : 'outstanding' ?>" data-href="<?= adminEsc($detailUrl) ?>" tabindex="0" role="link" aria-label="Open <?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?>">
                                 <td><?= adminEsc(adminReference((string) $application['applicationUuid'])) ?></td>
                                 <td><a class="adminTableLink" href="<?= adminEsc($detailUrl) ?>"><?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?></a></td>
                                 <td><?= adminEsc($application['email']) ?></td>
                                 <td><?= adminEsc($application['phone']) ?></td>
                                 <td><span class="adminStatus"><?= adminEsc($application['status']) ?></span></td>
                                 <td><?= adminEsc(adminDate((string) $application['submittedAt'])) ?></td>
-                                <td><?= adminEsc($application['membershipId'] ?: '—') ?></td>
+                                <td><?= adminEsc($application['membershipId'] ?: '—') ?></td><td><?= $application['conductAt'] && $application['conductVersion'] === '1' ? 'Accepted' : 'Outstanding' ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -152,16 +156,19 @@ function adminDate(string $iso): string
 <script>
 const search = document.getElementById('memberSearch');
 if (search) {
-    search.addEventListener('input', () => {
+    const conductFilter = document.getElementById('conductFilter');
+    const applyFilters = () => {
         const term = search.value.trim().toLowerCase();
         let shown = 0;
         document.querySelectorAll('.adminClickableRow').forEach((row) => {
-            const match = term === '' || row.textContent.toLowerCase().includes(term);
+            const match = (term === '' || row.textContent.toLowerCase().includes(term)) && (!conductFilter.value || row.dataset.conduct === conductFilter.value);
             row.hidden = !match;
             if (match) shown++;
         });
         document.getElementById('memberSearchEmpty').hidden = shown > 0;
-    });
+    };
+    search.addEventListener('input', applyFilters);
+    conductFilter.addEventListener('change', applyFilters);
 }
 document.querySelectorAll('.adminClickableRow').forEach((row) => {
     const openRow = () => { window.location.href = row.dataset.href; };

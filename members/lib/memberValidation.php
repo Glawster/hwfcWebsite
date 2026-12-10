@@ -80,5 +80,9 @@ function hwfcValidateApplication(array $input): array
         $errors['accuracy_confirmed'] = 'Please confirm that the information is accurate.';
     }
 
+    if (($input['codeOfConductAccepted'] ?? '') !== 'yes') {
+        $errors['codeOfConductAccepted'] = 'You must read and agree to the Code of Conduct.';
+    }
+
     return $errors;
 }
