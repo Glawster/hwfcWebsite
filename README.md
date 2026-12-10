@@ -61,6 +61,28 @@ The `/kit/` workflow uses PHP 8.1+ and private server-side configuration for the
 
 The private `/admin/` area (members, kit orders, member import/export, audit and admin guides) requires an administrator account. See [admin access operations](documentation/adminAccessOperations.md) for accounts and deployment, and the role guides — [using the admin area](documentation/adminUserGuide.md), [membership secretary](documentation/membershipSecretaryGuide.md) and [kit manager](documentation/kitManagerGuide.md). Signed-in administrators can also read these under **Admin Guides** in the admin area.
 
+## Code formatting
+
+PHP is formatted with PHP CS Fixer (`.php-cs-fixer.dist.php`) and the HTML
+inside PHP files with html-beautify (`.jsbeautifyrc`). Both run as pre-commit
+hooks. Set up once per clone:
+
+```bash
+composer global require friendsofphp/php-cs-fixer
+pre-commit install
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+Format the whole repository (html-beautify first, then PHP CS Fixer):
+
+```bash
+pre-commit run html-beautify --all-files
+pre-commit run php-cs-fixer --all-files
+```
+
+See [additional instructions](.github/additional-instructions.md#verification)
+for running each tool directly.
+
 ## Tests
 
 Run the PHP HTTP and browser acceptance suite from the repository root:

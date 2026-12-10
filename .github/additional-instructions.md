@@ -95,3 +95,7 @@ Chrome (`executable_path='/usr/bin/google-chrome'`).
 Before a staging retest, follow the retest checklists in
 `documentation/membershipOperations.md`, `documentation/kitOrderOperations.md` and
 `documentation/adminAccessOperations.md`.
+
+Before a staging retest or release, `pre-commit run html-beautify --all-files`
+and `pre-commit run php-cs-fixer --all-files` must pass with no files changed. This is in addition to the `runLinter` and Black steps in
+`documentation/howToRelease.md`, which cover Python only.
