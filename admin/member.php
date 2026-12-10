@@ -102,6 +102,8 @@ SELECT application_uuid AS applicationUuid,
        preferred_contact AS preferredContact,
        photo_consent AS photoConsent,
        privacy_version AS privacyVersion,
+       code_of_conduct_version AS codeOfConductVersion,
+       code_of_conduct_accepted_at AS codeOfConductAcceptedAt,
        admin_notes AS adminNotes,
        form_answers AS formAnswers,
        member_since_date AS memberSinceDate,
@@ -354,6 +356,7 @@ function memberTabUrl(string $uuid, string $tab): string
                 </form>
                 <dl class="adminDetailGrid">
                     <div><dt>Privacy Notice Version</dt><dd><?= adminEsc($application['privacyVersion']) ?></dd></div>
+                    <div><dt>Code of Conduct</dt><dd><?= $application['codeOfConductAcceptedAt'] ? 'Accepted — version ' . adminEsc($application['codeOfConductVersion']) . ' on ' . adminEsc($application['codeOfConductAcceptedAt']) : 'Not recorded' ?></dd></div>
                     <div><dt>Submitted</dt><dd><?= adminEsc(adminDate((string) $application['submittedAt'])) ?></dd></div>
                     <div><dt>Last Updated</dt><dd><?= adminEsc(adminDate((string) $application['updatedAt'])) ?></dd></div>
                 </dl>
