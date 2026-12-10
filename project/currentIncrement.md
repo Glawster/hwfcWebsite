@@ -6,7 +6,7 @@
 - Require explicit unchecked-by-default agreement and reject submissions without it on the server. Record version 1 and UTC acceptance timestamp; migrate existing databases with nullable fields. Display acceptance in member Data Protection; retain recorded acceptance when an older application is merged on rejoin.
 - REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
 - This patch is based on released 0.6, independent of `release/0.7`.
-- Apply shared title-case presentation to headings and form labels, legends and table headers on public and admin pages. Record the convention in `.github/additional-instructions.md`; visual retest outstanding.
+- Apply shared title-case presentation to headings and form labels, legends and table headers on public and admin pages. Record the convention in `.github/additional-instructions.md`; Full-sentence agreement labels and question legends are exceptions and retain sentence case; visual retest outstanding.
 
 ## Membership workflow extension — declaration code committed, verification pending
 
