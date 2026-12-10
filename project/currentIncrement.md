@@ -7,6 +7,12 @@
 - REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
 - This patch is based on released 0.6, independent of `release/0.7`.
 
+## Membership workflow extension — requirements updated, implementation pending
+
+- 0.6.1: existing-member Code of Conduct declaration, verified matching or Pending incomplete member creation, ambiguity review, administrator direct editing, acceptance reporting and paper declaration recording.
+- Proposed 0.7 follow-on: secure My Membership email-link access, restricted personal-data self-service, and replacement of routine Google Form updates. Retain import/export for migration and bulk operations.
+- REQ-004 and REQ-006 updated; no new functionality in this extension is claimed implemented or tested. Security/privacy review and regression tests required before rollout.
+
 ## Release 0.6 — 2026-12-08
 
 Version 0.6 is the final release of the 0.6a1–0.6a6 builds; release notes in `documentation/v0.6.md`. Production deployment of 0.6a6 changes (financial removal and address tidy commands) is still to be done on the live site. Next development starts at 0.7a1.
