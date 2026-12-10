@@ -102,6 +102,9 @@ function errorFor(string $key): string
 
 <div class="humanCheck"><input type="checkbox" id="accuracy_confirmed" name="accuracy_confirmed" value="yes"<?= checked('accuracy_confirmed','yes') ?> required><label for="accuracy_confirmed">I confirm that the information provided is accurate to the best of my knowledge.</label></div><?= errorFor('accuracy_confirmed') ?>
 <p class="formNote">Submitting this form does not mean you are consenting to all data processing. HWFC processes necessary membership information under the lawful bases described in the <a class="textLink" href="/privacy/">Privacy Policy</a>.</p>
+<h3>Code of Conduct</h3>
+<p>Please read the <a class="textLink" href="/code-of-conduct/" target="_blank" rel="noopener">HWFC Code of Conduct (opens in a new tab)</a> before submitting your application.</p>
+<div class="humanCheck"><input type="checkbox" id="codeOfConductAccepted" name="codeOfConductAccepted" value="yes"<?= checked('codeOfConductAccepted','yes') ?> required><label for="codeOfConductAccepted">I have read and agree to the Code of Conduct.</label></div><?= errorFor('codeOfConductAccepted') ?>
 <div class="buttonRow"><button class="button buttonPrimary" type="submit">Submit membership application</button></div>
 </form></div></section>
 </main>
