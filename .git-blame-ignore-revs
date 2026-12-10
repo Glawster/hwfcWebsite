@@ -3,3 +3,6 @@
 
 # Reformat PHP with PHP CS Fixer
 ccd4f24aae9b00a577a6fd743fc269b3ae84ddf9
+
+# Reformat embedded HTML with html-beautify
+16d07cc43c5143c51d75882ce769a86cd9d07777
