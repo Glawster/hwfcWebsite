@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && array_key_exists('token', $_GET)) {
     exit;
 }
 if ($result === 'accepted') {
-    $notice = 'Thank you. Your Code of Conduct declaration has been received. The membership secretary will review it if necessary.';
+    $notice = 'Thank you. Your Code of Conduct declaration has been received.';
 } elseif ($result === 'sent') {
     $notice = 'Please check your email. Follow the verification link within 30 minutes to complete your declaration.';
 } elseif ($result === 'invalid') {
