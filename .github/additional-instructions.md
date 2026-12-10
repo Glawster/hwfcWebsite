@@ -21,6 +21,10 @@ then merged into `main` with a merge commit and tagged with that alpha version.
 A final release (`0.6`) is a commit on `main` that removes the alpha suffix and
 adds `documentation/vX.Y.md`, tagged `vX.Y`. `main` is what the live site runs.
 
+## Website typography
+
+Use Title Case for all visible headings and form field labels, including fieldset legends and table headings, on the public website and administration pages. Capitalise the initial letter of each word consistently (for example, `First Name`, `Date Of Birth`, `Code Of Conduct`); preserve established acronyms such as HWFC, ID, GDPR and proper names. Write new UI strings accordingly. The shared stylesheet provides a capitalisation fallback. Do not capitalise user-entered values, body copy or validation messages. Keep long agreement/declaration wording unchanged in meaning.
+
 ## Naming exceptions
 
 Follow the shared Naming Standard and `domainAction` function pattern for all new
