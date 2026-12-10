@@ -6,6 +6,11 @@ h1, h2, h3, h4, h5, h6, label, legend, th, .quickRules li strong {
     text-transform: capitalize;
 }
 
+/* Full-sentence declarations and questions retain normal sentence case. */
+.humanCheck label, label:has(input[type="checkbox"]), label:has(input[type="radio"]), input[type="checkbox"] + label, input[type="radio"] + label, .sentenceCase {
+    text-transform: none;
+}
+
 h3 {
     margin-top: 1.5rem;
 }
