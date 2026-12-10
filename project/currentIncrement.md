@@ -9,7 +9,7 @@
 
 ## Membership workflow extension — declaration code committed, verification pending
 
-- Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited.
+- Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited. Opening the link completes the declaration directly; submission and verification show result screens rather than the empty form.
 - Verified unique name/email match records acceptance without changing membership status. No plausible match and no supplied Membership ID creates an incomplete Pending record; conflicting or ambiguous matches go to `/admin/conductReview.php` for administrator attachment or dismissal.
 - Members page and policy links updated; admin member list has acceptance column and filter. Acceptance version/time and audit method are recorded.
 - Outstanding for 0.6.1: direct admin editing, paper declarations, explicit unknown health/photography states, declaration data retention/deletion integration, automated tests and staging verification. Do not deploy this extension until these checks and privacy/security review are complete.
