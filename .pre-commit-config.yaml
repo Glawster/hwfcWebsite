@@ -7,6 +7,14 @@ repos:
     hooks:
       - id: black
 
+  - repo: local
+    hooks:
+      - id: php-cs-fixer
+        name: PHP CS Fixer
+        entry: sh -c 'fixer="$(command -v php-cs-fixer || echo "$HOME/.config/composer/vendor/bin/php-cs-fixer")"; exec "$fixer" fix --config=.php-cs-fixer.dist.php --path-mode=intersection "$@"' --
+        language: system
+        types: [php]
+
   # OMP-MANAGED-BEGIN
   - repo: local
     hooks:

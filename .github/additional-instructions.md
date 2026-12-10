@@ -49,6 +49,19 @@ There is no build step. Check changed PHP files for syntax errors:
 for f in $(git diff --name-only -- '*.php'); do php -l "$f"; done
 ```
 
+PHP is formatted with [PHP CS Fixer](https://cs.symfony.com/) using the rules in
+`.php-cs-fixer.dist.php` (PSR-12 plus PHP 8.1 migration rules, no risky fixers).
+Install it once with `composer global require friendsofphp/php-cs-fixer`, then
+check or fix formatting from the repository root:
+
+```sh
+php-cs-fixer check --diff   # report only
+php-cs-fixer fix            # apply
+```
+
+The `php-cs-fixer` pre-commit hook fixes staged PHP files automatically; it finds
+the tool on `PATH` or in `~/.config/composer/vendor/bin`.
+
 Run the HTTP test suites from the repository root. Each starts its own `php -S`
 server with a temporary database and needs PHP 8.1+ with `pdo_sqlite`:
 
