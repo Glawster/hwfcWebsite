@@ -71,8 +71,8 @@ if (($i = array_search('--email', $argList, true)) !== false) {
     $email = $argList[$i + 1] ?? '';
     array_splice($argList, $i, 2);
 }
-$options = array_values(array_filter($argList, fn($arg) => str_starts_with($arg, '--')));
-$args = array_values(array_filter($argList, fn($arg) => !str_starts_with($arg, '--')));
+$options = array_values(array_filter($argList, fn ($arg) => str_starts_with($arg, '--')));
+$args = array_values(array_filter($argList, fn ($arg) => !str_starts_with($arg, '--')));
 $generate = in_array('--generate', $options, true);
 $actions = array_values(array_diff($options, ['--generate']));
 $action = $actions ? substr($actions[0], 2) : 'create';
@@ -81,7 +81,7 @@ $usage = "Usage: php scripts/createAdmin.php --email ADDRESS firstname.lastname\
     . "       php scripts/createAdmin.php [--reset] --generate firstname.lastname\n"
     . "       php scripts/createAdmin.php [--reset] firstname.lastname          (type a password yourself)\n"
     . "       php scripts/createAdmin.php --disable|--enable firstname.lastname\n"
-    . "       php scripts/createAdmin.php --list";
+    . '       php scripts/createAdmin.php --list';
 if (count($actions) > 1 || !in_array($action, ['create', 'reset', 'disable', 'enable', 'list'], true)
     || (($generate || $email !== null) && !in_array($action, ['create', 'reset'], true))) {
     adminCliFail($usage);

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /*
@@ -14,7 +15,10 @@ declare(strict_types=1);
  *       Member emails are never resent. Each resend is recorded on the order's Emails tab.
  */
 
-if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 require_once __DIR__ . '/lib/kitTracking.php';
 
 $args = array_slice($argv, 1);
@@ -34,10 +38,14 @@ if (!$args) {
         $failed = false;
         foreach (glob($c['storageDir'] . '/*.json') as $path) {
             $reference = basename($path, '.json');
-            if (!kitValidReference($reference)) continue;
+            if (!kitValidReference($reference)) {
+                continue;
+            }
             $o = kitNotify($reference, $c);
             echo $reference . ': manager=' . $o['managerMail'] . ', member=' . $o['memberMail'] . PHP_EOL;
-            if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') $failed = true;
+            if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') {
+                $failed = true;
+            }
         }
         exit($failed ? 1 : 0);
     } catch (Throwable $e) {
@@ -54,15 +62,17 @@ $args = array_slice($args, 1);
 $dryRun = in_array('--dry-run', $args, true);
 $open = in_array('--open', $args, true);
 $references = array_values(array_diff($args, ['--dry-run', '--open']));
-$unknownOptions = array_filter($references, fn($arg) => str_starts_with($arg, '--'));
+$unknownOptions = array_filter($references, fn ($arg) => str_starts_with($arg, '--'));
 if ($unknownOptions || ($open === (bool) $references)) {
     fwrite(STDERR, $usage);
     exit(1);
 }
 
 if ($open) {
-    $references = array_map(fn($o) => (string) $o['reference'],
-        array_filter(kitListOrders($c), fn($o) => kitStatusIsOpen((string) ($o['status'] ?? ''))));
+    $references = array_map(
+        fn ($o) => (string) $o['reference'],
+        array_filter(kitListOrders($c), fn ($o) => kitStatusIsOpen((string) ($o['status'] ?? '')))
+    );
     sort($references);
 }
 

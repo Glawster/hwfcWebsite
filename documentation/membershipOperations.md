@@ -29,6 +29,29 @@ Deferred to 0.7 and later increments:
 
 Browser administration requires [REQ-003](../project/requirements/features/003-adminAuthentication.md) sign-in; see [admin access operations](adminAccessOperations.md).
 
+## Code of Conduct declarations (0.6.1)
+
+New applications require an explicit Code of Conduct checkbox. Existing members can use `/members/conduct.php` without repeating the full application. First name, last name, email and agreement are required; Membership ID is optional.
+
+The system emails a single-use confirmation link valid for 30 minutes, which completes the declaration immediately when opened; the initial form already captures explicit agreement. The page redirects to a token-free result screen, and the form is hidden after submission and confirmation. Email security scanners may automatically follow links, so acceptance evidence must distinguish the initial agreement from token redemption. Tokens are stored as hashes in the SQLite `conduct_declarations` table. Requests are limited to five per hour by email or IP hash. Use the existing `HWFC_MEMBER_DB`, `HWFC_MAIL_MODE`, `HWFC_MAIL_LOG` and `HWFC_SITE_URL` settings. Configure the site URL to the correct HTTPS staging or production origin, use log mode on test systems, and protect the mail log because it contains live verification links.
+
+A unique case-insensitive name/email match records version and UTC acceptance time on the existing record without changing its status. A conflicting name, email or Membership ID or multiple plausible matches requires review. If there are no plausible matches and no supplied Membership ID, the system creates a Pending record with the supplied name/email and blank required text fields; it does not approve or renew membership. The current legacy health and photo flags default to zero, so these must not be interpreted as answered for a declaration-only record. Explicit unknown-state handling is outstanding.
+
+Administrators can open Members, filter by acceptance, and use Review Code of Conduct declarations to attach a verified declaration to the correct record or dismiss it. Verify identity before attaching. The policy version and acceptance time are shown in Data Protection; declaration audit events record method and actor.
+
+### Declaration deployment and retest checklist
+
+- Confirm the SQLite migration on a backup and a test copy; inspect nullable acceptance fields and the declaration table.
+- Check PHP syntax and run existing HTTP suites and new declaration regression tests (new tests still to be written).
+- Test mandatory fields, CSRF, generic response, email delivery, HTTPS origin, expiry, replay, rate limiting and link confirmation.
+- Test a unique match, shared email, conflicting ID, multiple matches, rejected record, unmatched Pending creation and repeated submission; ensure no unwanted duplicates, membership activation or overwriting of existing details.
+- Test admin review authentication, record selection, dismissal, acceptance display/filter and history; check that unauthorised requests cannot read or modify declarations.
+- Verify direct editing and completion of incomplete records and distinguish unanswered health/photography fields from an explicit No.
+- Integrate declaration records and mail logs with retention, subject-access and deletion workflows; review the published privacy notice and data minimisation before production.
+- Paper declaration recording and acceptance summary counts remain outstanding. Member self-service and removal of the Google Form remain planned for 0.7.
+
+**Status:** included in repository release 0.6.1; full verification and production deployment remain outstanding.
+
 ## Database location
 
 Membership data must not be committed to Git or stored in a publicly downloadable location.

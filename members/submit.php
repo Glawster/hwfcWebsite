@@ -48,22 +48,22 @@ try {
     $now = gmdate('c');
 
     $stmt = $db->prepare(<<<'SQL'
-INSERT INTO membership_applications (
-    application_uuid, first_name, last_name, preferred_name, date_of_birth,
-    address, postcode, email, phone, preferred_contact,
-    emergency_name, emergency_relationship, emergency_phone,
-    second_emergency_name, second_emergency_relationship, second_emergency_phone,
-    health_relevant, health_details, photo_consent,
-    privacy_version, submitted_at, updated_at, status
-) VALUES (
-    :uuid, :first_name, :last_name, :preferred_name, :dob,
-    :address, :postcode, :email, :phone, :preferred_contact,
-    :emergency_name, :emergency_relationship, :emergency_phone,
-    :second_emergency_name, :second_emergency_relationship, :second_emergency_phone,
-    :health_relevant, :health_details, :photo_consent,
-    :privacy_version, :submitted_at, :updated_at, 'Pending'
-)
-SQL);
+        INSERT INTO membership_applications (
+            application_uuid, first_name, last_name, preferred_name, date_of_birth,
+            address, postcode, email, phone, preferred_contact,
+            emergency_name, emergency_relationship, emergency_phone,
+            second_emergency_name, second_emergency_relationship, second_emergency_phone,
+            health_relevant, health_details, photo_consent,
+            privacy_version, code_of_conduct_version, code_of_conduct_accepted_at, submitted_at, updated_at, status
+        ) VALUES (
+            :uuid, :first_name, :last_name, :preferred_name, :dob,
+            :address, :postcode, :email, :phone, :preferred_contact,
+            :emergency_name, :emergency_relationship, :emergency_phone,
+            :second_emergency_name, :second_emergency_relationship, :second_emergency_phone,
+            :health_relevant, :health_details, :photo_consent,
+            :privacy_version, :code_of_conduct_version, :code_of_conduct_accepted_at, :submitted_at, :updated_at, 'Pending'
+        )
+        SQL);
 
     $stmt->execute([
         ':uuid' => $uuid,
@@ -86,11 +86,13 @@ SQL);
         ':health_details' => $input['health_relevant'] === 'yes' ? $input['health_details'] : null,
         ':photo_consent' => $input['photo_consent'] === 'yes' ? 1 : 0,
         ':privacy_version' => hwfcPrivacyVersion(),
+        ':code_of_conduct_version' => '1',
+        ':code_of_conduct_accepted_at' => $now,
         ':submitted_at' => $now,
         ':updated_at' => $now,
     ]);
 
-    hwfcAudit($db, $uuid, 'application_submitted', ['privacy_version' => hwfcPrivacyVersion()]);
+    hwfcAudit($db, $uuid, 'application_submitted', ['privacy_version' => hwfcPrivacyVersion(), 'code_of_conduct_version' => '1', 'code_of_conduct_accepted_at' => $now]);
     unset($_SESSION['member_old'], $_SESSION['member_errors']);
     $_SESSION['member_application_reference'] = strtoupper(substr($uuid, 0, 10));
     header('Location: /members/thanks.php');

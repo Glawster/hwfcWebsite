@@ -8,7 +8,7 @@ function hwfcMemberDb(): PDO
 {
     $path = hwfcMemberDatabasePath();
     $dir = dirname($path);
-    if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+    if (!is_dir($dir) && !mkdir($dir, 0o700, true) && !is_dir($dir)) {
         throw new RuntimeException('Unable to create membership data directory.');
     }
 
@@ -21,41 +21,48 @@ function hwfcMemberDb(): PDO
     $db->exec('PRAGMA journal_mode = WAL');
 
     $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS membership_applications (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    application_uuid TEXT NOT NULL UNIQUE,
-    membership_id TEXT UNIQUE,
-    first_name TEXT NOT NULL,
-    last_name TEXT NOT NULL,
-    preferred_name TEXT,
-    date_of_birth TEXT NOT NULL,
-    address TEXT NOT NULL,
-    postcode TEXT NOT NULL,
-    email TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    preferred_contact TEXT NOT NULL,
-    emergency_name TEXT NOT NULL,
-    emergency_relationship TEXT NOT NULL,
-    emergency_phone TEXT NOT NULL,
-    second_emergency_name TEXT,
-    second_emergency_relationship TEXT,
-    second_emergency_phone TEXT,
-    health_relevant INTEGER NOT NULL DEFAULT 0,
-    health_details TEXT,
-    photo_consent INTEGER NOT NULL DEFAULT 0,
-    privacy_version TEXT NOT NULL,
-    admin_notes TEXT,
-    member_since_date TEXT,
-    membership_start_date TEXT,
-    membership_expiry_date TEXT,
-    submitted_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'Pending'
-)
-SQL);
+        CREATE TABLE IF NOT EXISTS membership_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_uuid TEXT NOT NULL UNIQUE,
+            membership_id TEXT UNIQUE,
+            first_name TEXT NOT NULL,
+            last_name TEXT NOT NULL,
+            preferred_name TEXT,
+            date_of_birth TEXT NOT NULL,
+            address TEXT NOT NULL,
+            postcode TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            preferred_contact TEXT NOT NULL,
+            emergency_name TEXT NOT NULL,
+            emergency_relationship TEXT NOT NULL,
+            emergency_phone TEXT NOT NULL,
+            second_emergency_name TEXT,
+            second_emergency_relationship TEXT,
+            second_emergency_phone TEXT,
+            health_relevant INTEGER NOT NULL DEFAULT 0,
+            health_details TEXT,
+            photo_consent INTEGER NOT NULL DEFAULT 0,
+            privacy_version TEXT NOT NULL,
+            code_of_conduct_version TEXT,
+            code_of_conduct_accepted_at TEXT,
+            admin_notes TEXT,
+            member_since_date TEXT,
+            membership_start_date TEXT,
+            membership_expiry_date TEXT,
+            submitted_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Pending'
+        )
+        SQL);
 
     $columns = $db->query('PRAGMA table_info(membership_applications)')->fetchAll();
     $columnNames = array_column($columns, 'name');
+    foreach (['code_of_conduct_version', 'code_of_conduct_accepted_at'] as $column) {
+        if (!in_array($column, $columnNames, true)) {
+            $db->exec("ALTER TABLE membership_applications ADD COLUMN {$column} TEXT");
+        }
+    }
     if (!in_array('second_emergency_relationship', $columnNames, true)) {
         $db->exec('ALTER TABLE membership_applications ADD COLUMN second_emergency_relationship TEXT');
     }
@@ -83,45 +90,45 @@ SQL);
     }
 
     $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS membership_id_sequence (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    last_value INTEGER NOT NULL DEFAULT 0
-)
-SQL);
+        CREATE TABLE IF NOT EXISTS membership_id_sequence (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            last_value INTEGER NOT NULL DEFAULT 0
+        )
+        SQL);
     $db->exec('INSERT OR IGNORE INTO membership_id_sequence (id, last_value) VALUES (1, 0)');
 
     $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS membership_audit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    application_uuid TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    event_at TEXT NOT NULL,
-    details TEXT
-)
-SQL);
+        CREATE TABLE IF NOT EXISTS membership_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_uuid TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            event_at TEXT NOT NULL,
+            details TEXT
+        )
+        SQL);
 
     // REQ-003 administrator accounts, created with scripts/createAdmin.php (ADR-003).
     $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS admins (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT NOT NULL,
-    active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL,
-    password_changed_at TEXT NOT NULL,
-    last_login_at TEXT
-)
-SQL);
+        CREATE TABLE IF NOT EXISTS admins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            password_changed_at TEXT NOT NULL,
+            last_login_at TEXT
+        )
+        SQL);
     $db->exec(<<<'SQL'
-CREATE TABLE IF NOT EXISTS admin_login_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    event_at TEXT NOT NULL,
-    username TEXT NOT NULL,
-    ip TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    actor TEXT
-)
-SQL);
+        CREATE TABLE IF NOT EXISTS admin_login_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_at TEXT NOT NULL,
+            username TEXT NOT NULL,
+            ip TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            actor TEXT
+        )
+        SQL);
     if (!in_array('actor', array_column($db->query('PRAGMA table_info(admin_login_log)')->fetchAll(), 'name'), true)) {
         $db->exec('ALTER TABLE admin_login_log ADD COLUMN actor TEXT');
     }
@@ -133,7 +140,7 @@ SQL);
     }
     $db->exec('CREATE INDEX IF NOT EXISTS admin_login_log_recent_idx ON admin_login_log (event_at)');
 
-    @chmod($path, 0600);
+    @chmod($path, 0o600);
     return $db;
 }
 
@@ -363,6 +370,8 @@ const HWFC_MEMBER_REJOIN_FIELDS = [
     'second_emergency_phone' => 'Second emergency contact telephone', 'health_relevant' => 'Health information',
     'health_details' => 'Health information', 'photo_consent' => 'Photography consent',
     'privacy_version' => 'Privacy notice version',
+    'code_of_conduct_version' => 'Code of Conduct version',
+    'code_of_conduct_accepted_at' => 'Code of Conduct accepted at',
 ];
 
 /**
@@ -373,21 +382,21 @@ const HWFC_MEMBER_REJOIN_FIELDS = [
 function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
 {
     $stmt = $db->prepare(<<<'SQL'
-SELECT m.application_uuid AS applicationUuid, m.membership_id AS membershipId, m.first_name AS firstName,
-       m.last_name AS lastName, m.status, m.member_since_date AS memberSinceDate,
-       m.membership_expiry_date AS membershipExpiryDate,
-       (lower(m.email) = lower(a.email)) AS emailMatch,
-       (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
-            AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01') AS nameMatch
-FROM membership_applications a
-JOIN membership_applications m ON m.application_uuid <> a.application_uuid
-WHERE a.application_uuid = :uuid AND a.status = 'Pending'
-  AND m.status IN ('Active', 'Lapsed') AND m.membership_id IS NOT NULL
-  AND (lower(m.email) = lower(a.email)
-       OR (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
-           AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01'))
-ORDER BY m.membership_id
-SQL);
+        SELECT m.application_uuid AS applicationUuid, m.membership_id AS membershipId, m.first_name AS firstName,
+               m.last_name AS lastName, m.status, m.member_since_date AS memberSinceDate,
+               m.membership_expiry_date AS membershipExpiryDate,
+               (lower(m.email) = lower(a.email)) AS emailMatch,
+               (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
+                    AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01') AS nameMatch
+        FROM membership_applications a
+        JOIN membership_applications m ON m.application_uuid <> a.application_uuid
+        WHERE a.application_uuid = :uuid AND a.status = 'Pending'
+          AND m.status IN ('Active', 'Lapsed') AND m.membership_id IS NOT NULL
+          AND (lower(m.email) = lower(a.email)
+               OR (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
+                   AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01'))
+        ORDER BY m.membership_id
+        SQL);
     $stmt->execute([':uuid' => $applicationUuid]);
     return $stmt->fetchAll();
 }

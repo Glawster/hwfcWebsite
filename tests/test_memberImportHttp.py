@@ -254,9 +254,9 @@ class MemberImportHttpTest(unittest.TestCase):
         page = self.get('/admin/member.php?id=' + alex['application_uuid'])
         self.assertIn('Form Answers', page)
         self.assertIn('Photographs or videos: Please ask me first', page)
-        self.assertIn('<dt>Preferred Contact</dt><dd>Text Message</dd>', page)
+        self.assertRegex(page, r'<dt>Preferred Contact</dt>\s*<dd>Text Message</dd>')
         page = self.get('/admin/member.php?id=' + sam['application_uuid'])
-        self.assertIn('<dt>Preferred Contact</dt><dd>WhatsApp</dd>', page)
+        self.assertRegex(page, r'<dt>Preferred Contact</dt>\s*<dd>WhatsApp</dd>')
         self.assertNotIn('Whatsapp', page)
         self.assertEqual(sam['second_emergency_name'], 'Second Contact')
         self.assertIsNone(alex['membership_id'])
@@ -547,12 +547,20 @@ class MemberImportHttpTest(unittest.TestCase):
             'addressLine1': '7 The Close', 'addressLine2': '', 'town': ' Lisburn ', 'county': 'Co Antrim', 'postcode': 'bt275eu',
             'email': 'web.applicant@example.test', 'phone': '07000 000000', 'preferred_contact': 'email',
             'emergency_name': 'Contact', 'emergency_relationship': 'Friend', 'emergency_phone': '07000 000001',
-            'health_relevant': 'no', 'photo_consent': 'no', 'accuracy_confirmed': 'yes',
+            'health_relevant': 'no', 'photo_consent': 'no', 'accuracy_confirmed': 'yes', 'codeOfConductAccepted': 'yes',
         }
+        missingAgreement = dict(fields)
+        del missingAgreement['codeOfConductAccepted']
+        request = urllib.request.Request(self.url + '/members/submit.php', data=urllib.parse.urlencode(missingAgreement).encode())
+        with self.opener.open(request) as response:
+            self.assertIn('You must read and agree to the Code of Conduct.', html.unescape(response.read().decode()))
+        self.assertNotIn(fields['email'], self.members())
         request = urllib.request.Request(self.url + '/members/submit.php', data=urllib.parse.urlencode(fields).encode())
         with self.opener.open(request) as response:
             self.assertTrue(response.geturl().endswith('/members/thanks.php'))
         applicant = self.members()['web.applicant@example.test']
+        self.assertEqual('1', applicant['code_of_conduct_version'])
+        self.assertEqual(applicant['submitted_at'], applicant['code_of_conduct_accepted_at'])
         self.assertEqual(('7 The Close, Lisburn, Co Antrim', 'BT27 5EU'), (applicant['address'], applicant['postcode']))
 
         missingTown = dict(fields, csrf=re.search(r'name="csrf" value="([^"]+)"', self.get('/members/')).group(1),

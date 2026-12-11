@@ -1,6 +1,16 @@
 @import url("/base.css");
 @import url("/version.css");
 
+/* Shared UI convention: headings and field labels use initial capitals. */
+h1, h2, h3, h4, h5, h6, label, legend, th, .quickRules li strong {
+    text-transform: capitalize;
+}
+
+/* Full-sentence declarations and questions retain normal sentence case. */
+.humanCheck label, label:has(input[type="checkbox"]), label:has(input[type="radio"]), input[type="checkbox"] + label, input[type="radio"] + label, .sentenceCase {
+    text-transform: none;
+}
+
 h3 {
     margin-top: 1.5rem;
 }
@@ -34,3 +44,23 @@ h3 {
 .ruleIcon svg { width: 1.35rem; height: 1.35rem; }
 .rulesReminder { text-align: center; font-weight: bold; background: #f5f5f5; border-radius: .5rem; padding: .9rem; margin: 1rem 0 0; }
 @media (max-width: 480px) { .rulesCard { padding: .75rem; } .quickRules li { gap: .65rem; } }
+
+
+/* Club Code of Conduct */
+.conductVersion { font-size: .9rem; }
+.conductContents { display: flex; flex-wrap: wrap; gap: .6rem 1.15rem; padding: 1rem 1.25rem; margin: 1.5rem 0 2rem; background: #f5f5f5; border-radius: .65rem; color: #171717; }
+.conductContents strong { flex-basis: 100%; }
+.conductContents a { color: #a71820; text-decoration: underline; text-underline-offset: .15em; }
+.conductCard { background: #fff; color: #171717; border: 1px solid #ddd; border-radius: .75rem; padding: clamp(1rem, 3vw, 1.65rem); margin: 1.25rem 0; }
+.conductCard h2, .conductCard h3 { color: #a71820; margin-top: 0; line-height: 1.3; }
+.conductList { padding-inline-start: 1.7rem; margin: .5rem 0 0; }
+.conductList li { padding: .65rem 0 .65rem .35rem; line-height: 1.55; border-bottom: 1px solid #e7e7e7; }
+.conductList li:last-child { border-bottom: 0; }
+.conductList li::marker { color: #a71820; font-weight: 700; }
+.conductReporting { border-inline-start: .35rem solid #a71820; }
+.conductAgreement { background: #f5f5f5; }
+.conductPage [id] { scroll-margin-top: 2rem; }
+@media print {
+    .conductPage .conductContents, .conductPage .buttonRow { display: none; }
+    .conductCard { break-inside: avoid; border-color: #aaa; }
+}
