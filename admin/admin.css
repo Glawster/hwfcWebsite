@@ -638,7 +638,7 @@
 
 /* Admin Guides (admin/guides.php) */
 .adminGuide {
-    max-width: 52rem;
+    max-width: none;
     line-height: 1.6;
 }
 
