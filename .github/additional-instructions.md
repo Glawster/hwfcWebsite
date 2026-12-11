@@ -31,6 +31,10 @@ branch was merged straight into `main` and tagged with its alpha version
 (`v0.6a5`, `v0.6a6`), and `v0.6` was a final commit on `main`. `main` is what the
 live site runs.
 
+## Page layout
+
+All full-page content panels use the standard responsive 1180px shell, aligned with the header and footer. Do not apply narrower maximum widths to section or panel containers. Running text, individual controls, login forms and intentional multi-column cards may retain appropriate widths. Check alignment on desktop and mobile.
+
 ## Naming exceptions
 
 Follow the shared Naming Standard and `domainAction` function pattern for all new
