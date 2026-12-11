@@ -22,7 +22,7 @@ import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
-from httpTestCompat import londonToday
+from httpTestCompat import londonToday, legacyMemberColumnRemove
 
 ROOT = Path(__file__).resolve().parents[1]
 PHP = os.environ.get('HWFC_TEST_PHP', 'php')
@@ -101,7 +101,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         subprocess.run(openDb, env=self.env, check=True)
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             # The pre-REQ-010 layout, as found on the live site: no Member Since column, plus financial data.
-            db.execute('ALTER TABLE membership_applications DROP COLUMN member_since_date')
+            legacyMemberColumnRemove(db, 'member_since_date')
             for column in ["payment_frequency TEXT NOT NULL DEFAULT 'Not Set'", "payment_status TEXT NOT NULL DEFAULT 'Not Recorded'",
                            'last_payment_date TEXT', 'paid_through_date TEXT', 'next_payment_due_date TEXT']:
                 db.execute(f'ALTER TABLE membership_applications ADD COLUMN {column}')
@@ -376,7 +376,23 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
             columns = {r[1] for r in db.execute('PRAGMA table_info(membership_applications)')}
             details = ' '.join(r[0] or '' for r in db.execute('SELECT details FROM membership_audit'))
         self.assertFalse({'membership_payments', 'session_takings'} & tables)
-        self.assertFalse({'payment_frequency', 'payment_status', 'last_payment_date', 'paid_through_date', 'next_payment_due_date'} & columns)
+        financialColumns = {'payment_frequency', 'payment_status', 'last_payment_date',
+                            'paid_through_date', 'next_payment_due_date'}
+        # PHP and Python may link different SQLite versions. Assert the actual
+        # production branch based on the PHP runtime, not Python's SQLite.
+        phpVersion = subprocess.check_output(
+            [PHP, '-r', 'echo (new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn();'],
+            universal_newlines=True).strip()
+        canDrop = tuple(map(int, phpVersion.split('.'))) >= (3, 35, 0)
+        if canDrop:
+            self.assertFalse(financialColumns & columns)
+        else:
+            self.assertTrue(financialColumns <= columns)
+            with closing(sqlite3.connect(str(self.dbPath))) as db:
+                rows = db.execute("SELECT payment_frequency, payment_status, last_payment_date, "
+                                  "paid_through_date, next_payment_due_date FROM membership_applications").fetchall()
+            self.assertTrue(rows)
+            self.assertTrue(all(row == ('Not Set', 'Not Recorded', None, None, None) for row in rows))
         self.assertTrue({'membership_start_date', 'membership_expiry_date', 'status'} <= columns)
         self.assertEqual([], self.events('membership_payment_recorded'))
         for text in ['paymentFrequency', 'Paid In Full', 'amountPence', 'Payment plan', 'Paid through date']:
@@ -384,7 +400,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertEqual(['Home address'], self.events('member_import_updated')[0]['changedFields'])
         self.assertEqual({'actor': 'old.admin'}, self.events('admin_notes_updated')[0])
         [removed] = self.events('financial_data_removed')
-        self.assertEqual(({'membership_payments': 1, 'session_takings': 1}, 1, 2, 'dropped', backup.name),
+        expectedColumns = 'dropped' if canDrop else 'emptied (SQLite ' + phpVersion + ' cannot drop columns)'
+        self.assertEqual(({'membership_payments': 1, 'session_takings': 1}, 1, 2, expectedColumns, backup.name),
                          (removed['tablesRemoved'], removed['paymentEntriesDeleted'], removed['historyEntriesCleaned'], removed['columns'], removed['backup']))
         self.assertTrue(removed['actor'].startswith('command line ('))
         self.assertEqual((FUTURE, 'Active'), (self.row('current')['membership_expiry_date'], self.row('current')['status']))
