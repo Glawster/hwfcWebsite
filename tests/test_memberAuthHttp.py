@@ -53,7 +53,10 @@ class MemberAuthHttpTest(unittest.TestCase):
         cls.temp.cleanup()
 
     def setUp(self):
-        self.mail.unlink(missing_ok=True)
+        try:
+            self.mail.unlink()
+        except FileNotFoundError:
+            pass
         with closing(sqlite3.connect(self.dbPath)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS member_auth_requests (id INTEGER PRIMARY KEY, email_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, requested_at INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS member_auth_tokens (token_hash TEXT PRIMARY KEY, member_uuid TEXT NOT NULL REFERENCES membership_applications(application_uuid) ON DELETE CASCADE, email_hash TEXT NOT NULL, issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)")
