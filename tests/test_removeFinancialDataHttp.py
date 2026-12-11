@@ -74,7 +74,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
             port = sock.getsockname()[1]
         cls.url = f'http://127.0.0.1:{port}'
         cls.log = (cls.private / 'server.log').open('w')
-        cls.proc = subprocess.Popen([PHP, '-d', f'session.save_path={cls.private}', '-S', f'127.0.0.1:{port}', '-t', str(webroot)],
+        cls.proc = subprocess.Popen([PHP, '-d', f'session.save_path={cls.private}', '-S', f'127.0.0.1:{port}', '-t', str(webroot), str(ROOT / 'router.php')],
                                     env=cls.env, stdout=cls.log, stderr=cls.log)
         for _ in range(100):
             try:
@@ -185,6 +185,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
                     self.assertEqual(200, status)
                     for text in ['Payment Details', 'Payment Plan', 'Paid Through', 'Next Payment Due', 'Record Payment', 'Session Details', '£']:
                         self.assertNotIn(text, page)
+        self.assertFalse((ROOT / 'admin/sessionTakings.php').exists())
+        self.assertFalse((ROOT / 'admin/memberPayment.php').exists())
         self.assertEqual(404, self.open('/admin/sessionTakings.php')[0])
         self.assertEqual(404, self.open('/admin/memberPayment.php')[0])
         _, dashboard, _ = self.open('/admin/')
