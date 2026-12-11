@@ -165,7 +165,7 @@ class MemberImportHttpTest(unittest.TestCase):
 
     def setUp(self):
         if self.db_path.exists():
-            with sqlite3.connect(self.db_path) as db:
+            with sqlite3.connect(str(self.db_path)) as db:
                 db.execute('DELETE FROM membership_audit')
                 db.execute('DELETE FROM membership_applications')
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -203,17 +203,17 @@ class MemberImportHttpTest(unittest.TestCase):
         return self.post([('csrf', csrf), ('action', 'commit')] + [('rows[]', str(row)) for row in rows])
 
     def accept(self, email, membership_id):
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute("UPDATE membership_applications SET status = 'Active', membership_id = ? WHERE email = ?", (membership_id, email))
 
     def audit(self, event):
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             return [row[0] for row in db.execute('SELECT details FROM membership_audit WHERE event_type = ?', (event,))]
 
     def members(self):
         if not self.db_path.exists():
             return {}
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.row_factory = sqlite3.Row
             return {r['email']: dict(r) for r in db.execute('SELECT * FROM membership_applications')}
 
@@ -260,10 +260,10 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertNotIn('Whatsapp', page)
         self.assertEqual(sam['second_emergency_name'], 'Second Contact')
         self.assertIsNone(alex['membership_id'])
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM membership_audit WHERE event_type = 'member_imported'").fetchone()[0], 3)
 
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute("UPDATE membership_applications SET phone = 'kept' WHERE email = 'alex@example.test'")
         page = self.upload(build_xlsx(ROWS))
         self.assertNotIn('Selected Row', page)
@@ -317,7 +317,7 @@ class MemberImportHttpTest(unittest.TestCase):
     def test_export_matches_form_layout_and_round_trips(self):
         self.upload(build_xlsx(ROWS), default_start='2026-11-01')
         self.commit()
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute("UPDATE membership_applications SET address = '=HYPERLINK(\"x\")' WHERE email = 'sam@example.test'")
             db.execute("INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode, email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, health_relevant, health_details, privacy_version, submitted_at, updated_at, status) VALUES ('a'||hex(randomblob(15)), 'Web', 'Applicant', '1950-01-02', 'Addr', 'BT1', 'web@example.test', '+44 7000 000003', 'email', 'C', 'R', '1', 1, 'Free text from the website form', 'v', '2026-10-28T10:00:00+00:00', '2026-10-28T10:00:00+00:00', 'Active')")
             db.execute("INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode, email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version, submitted_at, updated_at, status) VALUES ('b'||hex(randomblob(15)), 'Rejected', 'Person', '1950-01-02', 'Addr', 'BT1', 'rejected@example.test', '1', 'email', 'C', 'R', '1', 'v', '2026-10-28T10:00:00+00:00', '2026-10-28T10:00:00+00:00', 'Rejected')")
@@ -348,7 +348,7 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertNotIn('Selected Row', page)
 
         before = self.members()
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute('DELETE FROM membership_applications')
         self.upload(content, 'export.csv')
         self.commit()
@@ -433,12 +433,12 @@ class MemberImportHttpTest(unittest.TestCase):
         php = os.environ.get('HWFC_TEST_PHP', 'php')
         open_db = f"require '{ROOT}/members/lib/memberDb.php'; hwfcMemberDb();"
         subprocess.run([php, '-r', open_db], env=dict(os.environ, HWFC_MEMBER_DB=str(db_path)), check=True)
-        with sqlite3.connect(db_path) as db:
+        with sqlite3.connect(str(db_path)) as db:
             db.execute('ALTER TABLE membership_applications DROP COLUMN form_answers')
             db.execute("INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode, email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version, submitted_at, updated_at, admin_notes) VALUES ('c'||hex(randomblob(15)), 'Old', 'Import', '1950-01-02', 'A', 'B', 'old@example.test', '1', 'email', 'C', 'R', '1', 'v', 't', 't', ?)",
                        ('Imported from the Member Responses Google Form (spreadsheet row 4).\nMembership type: Playing member\nClub WhatsApp group: Yes\nPhotographs or videos answer: Please ask me first\nCommittee to call back',))
         subprocess.run([php, '-r', open_db], env=dict(os.environ, HWFC_MEMBER_DB=str(db_path)), check=True)
-        with sqlite3.connect(db_path) as db:
+        with sqlite3.connect(str(db_path)) as db:
             notes, answers = db.execute('SELECT admin_notes, form_answers FROM membership_applications').fetchone()
             events = db.execute("SELECT count(*) FROM membership_audit WHERE event_type = 'form_answers_moved_from_notes'").fetchone()[0]
         self.assertEqual(notes, 'Imported from the Member Responses Google Form (spreadsheet row 4).\nCommittee to call back')
@@ -457,7 +457,7 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertIn('Membership start date is invalid.', page)
         self.assertIn('Membership ID HWFC-999999 was not found.', page)
 
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute("UPDATE membership_applications SET updated_at = 'later', phone = 'edited on website' WHERE membership_id = 'HWFC-000001'")
         page = self.commit()
         self.assertIn('1 row was skipped because the register changed after the preview', page)
@@ -571,7 +571,7 @@ class MemberImportHttpTest(unittest.TestCase):
         self.assertNotIn('second@example.test', self.members())
 
     def testTidyCommandFixesExistingAddressesOnce(self):
-        with sqlite3.connect(self.db_path) as db:
+        with sqlite3.connect(str(self.db_path)) as db:
             db.execute("""INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode,
                 email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone,
                 privacy_version, status, submitted_at, updated_at)
@@ -580,16 +580,16 @@ class MemberImportHttpTest(unittest.TestCase):
                 '2026-11-01T10:00:00+00:00')""", ('7 The Close\nLisburn\nBT27 5EU',))
         command = [os.environ.get('HWFC_TEST_PHP', 'php'), str(ROOT / 'scripts' / 'tidyMemberAddresses.php')]
         env = dict(os.environ, HWFC_MEMBER_DB=str(self.db_path))
-        dryRun = subprocess.run(command, env=env, capture_output=True, text=True, check=True).stdout
+        dryRun = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, check=True).stdout
         self.assertIn('Postcode: bt275eu  ->  BT27 5EU', dryRun)
         self.assertEqual('bt275eu', self.members()['old@example.test']['postcode'])
-        subprocess.run(command + ['--confirm'], env=env, capture_output=True, text=True, check=True)
+        subprocess.run(command + ['--confirm'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, check=True)
         old = self.members()['old@example.test']
         self.assertEqual(('7 The Close, Lisburn', 'BT27 5EU'), (old['address'], old['postcode']))
         self.assertEqual(1, len(self.audit('member_address_tidied')))
         self.assertIn('"Postcode"', self.audit('member_address_tidied')[0])
         self.assertNotIn('Lisburn', self.audit('member_address_tidied')[0])
-        again = subprocess.run(command + ['-y'], env=env, capture_output=True, text=True, check=True).stdout
+        again = subprocess.run(command + ['-y'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, check=True).stdout
         self.assertIn('Nothing to tidy.', again)
         for backup in self.db_path.parent.glob('membersBackupBeforeAddressTidy-*.sqlite'):
             backup.unlink()
