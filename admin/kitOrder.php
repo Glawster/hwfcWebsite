@@ -275,14 +275,19 @@ if ($selectedStatus === '') {
                             <input type="hidden" name="recipient" value="manager">
                             <button class="button buttonSecondary" type="submit">Resend To Kit Manager</button>
                         </form>
+                        <?php if ($order['managerMail'] === 'sent'): ?>
                         <form method="post" action="/admin/kitOrderResend.php">
                             <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
                             <input type="hidden" name="ref" value="<?= adminEsc($order['reference']) ?>">
                             <input type="hidden" name="recipient" value="member">
                             <button class="button buttonSecondary" type="submit">Resend To Member</button>
                         </form>
+                        <?php endif; ?>
                     </div>
-                    <p class="adminHelp">Resending sends the email again straight away: the kit manager's copy goes to <?= adminEsc($config['managerEmail']) ?>, the member's (with the bank details) to <?= adminEsc($member['email']) ?>. Each resend is marked “(resent)” in its subject and recorded below with your name.</p>
+                    <?php if ($order['managerMail'] !== 'sent'): ?>
+                    <p class="adminHelp">The member email can be resent once the kit manager email has been sent.</p>
+                    <?php endif; ?>
+                    <p class="adminHelp">Resending sends the email again straight away: the kit manager's copy goes to <?= adminEsc($config['managerEmail']) ?>, the member's to <?= adminEsc($member['email']) ?>. The member's copy includes the bank details unless the order is Complete or Cancelled. Each resend is marked “(resent)” in its subject and recorded below with your name.</p>
                 </section>
 
                 <?php if ($emailCopies['reconstructed']): ?>

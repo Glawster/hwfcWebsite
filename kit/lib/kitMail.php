@@ -58,9 +58,19 @@ function kitMemberSummary(array $o): string
     return $text;
 }
 
-/** $status is the order's current status; anything other than Payment Pending (a resend) drops the "awaiting payment" line. */
+/**
+ * Closing part of the member confirmation. $status is the order's current status: Payment Pending
+ * asks for payment; other open statuses repeat the bank details with a neutral closing line; a
+ * Complete or Cancelled order gets no payment request at all.
+ */
 function kitBankInstructions(array $o, array $c, string $status = 'Payment Pending'): string
 {
+    if ($status === 'Cancelled') {
+        return "\nThis order has been cancelled and will not be fulfilled. Please do not make a payment for it. If you have any questions, please contact the club.\n";
+    }
+    if ($status === 'Complete') {
+        return "\nThis order is complete. No payment or further action is needed.\n";
+    }
     $closing = $status === 'Payment Pending'
         ? "Your order is Payment Pending. We will process it once payment has been matched and contact you when ready for collection or dispatched.\n"
         : "Your order's current status is {$status}. We will contact you when it is ready for collection or dispatched.\n";

@@ -10,7 +10,8 @@ declare(strict_types=1);
  *
  *   php kit/retryNotifications.php [-y|--confirm]
  *       Retry kit manager and member emails that have not been sent. A cron job must include
- *       --confirm.
+ *       --confirm. A dry run that finds unsent emails exits with status 2 and a warning on
+ *       stderr, so a cron job that is missing --confirm is reported rather than silently idle.
  *
  *   php kit/retryNotifications.php --resend-manager [-y|--confirm] REFERENCE [REFERENCE ...]
  *   php kit/retryNotifications.php --resend-manager [-y|--confirm] --open
@@ -19,8 +20,9 @@ declare(strict_types=1);
  *       Member emails are never resent by this form. Each resend is recorded on the order's Emails tab.
  *
  *   php kit/retryNotifications.php --resend-member [-y|--confirm] REFERENCE [REFERENCE ...]
- *       Send the member's order confirmation (with the bank details) again to the email address
- *       on each named order. Orders must be named; there is no --open form for members.
+ *       Send the member's order confirmation again to the email address on each named order
+ *       (with the bank details unless the order is Complete or Cancelled). Orders must be named;
+ *       there is no --open form for members. It is refused while the kit manager email is unsent.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -68,8 +70,13 @@ if (!$args) {
                 $failed = true;
             }
         }
+        if ($dryRun && $pending) {
+            echo "Dry run: nothing was sent. Run again with --confirm (-y) to retry them.\n";
+            fwrite(STDERR, "{$pending} order(s) have unsent kit emails and nothing was sent. A cron job must run this command with --confirm.\n");
+            exit(2);
+        }
         if ($dryRun) {
-            echo($pending ? "Dry run: nothing was sent. Run again with --confirm (-y) to retry them.\n" : "Nothing to retry.\n");
+            echo "Nothing to retry.\n";
         }
         exit($failed ? 1 : 0);
     } catch (Throwable $e) {
@@ -119,6 +126,11 @@ foreach ($references as $reference) {
         continue;
     }
     $label = $reference . ' (' . ($order['status'] ?? '') . ')' . ($toMember ? ' to ' . ($order['member']['email'] ?? '') : '');
+    if ($toMember && ($order['managerMail'] ?? '') !== 'sent') {
+        echo $label . ": not resent — the kit manager email has not been sent yet; resend it with --resend-manager first\n";
+        $failed = true;
+        continue;
+    }
     if ($dryRun) {
         echo $label . ": would resend\n";
         continue;
@@ -127,6 +139,9 @@ foreach ($references as $reference) {
         $result = $toMember ? kitResendMember($reference, $c, $actor) : kitResendManager($reference, $c, $actor);
         echo $label . ': ' . ($result['sent'] ? 'resent' : 'FAILED — the mail service did not accept it') . PHP_EOL;
         $failed = $failed || !$result['sent'];
+    } catch (KitResendRefused $e) {
+        echo $label . ': not resent — ' . $e->getMessage() . PHP_EOL;
+        $failed = true;
     } catch (Throwable $e) {
         echo $label . ": FAILED — the order could not be updated\n";
         $failed = true;

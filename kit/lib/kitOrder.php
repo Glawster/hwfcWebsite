@@ -5,6 +5,11 @@ require_once __DIR__ . '/kitConfig.php';
 require_once __DIR__ . '/kitValidation.php';
 require_once __DIR__ . '/kitMail.php';
 
+/** A resend the order's state does not allow; the message is safe to show to an administrator. */
+class KitResendRefused extends RuntimeException
+{
+}
+
 function kitReferenceSurname(string $name): string
 {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];
@@ -172,7 +177,7 @@ function kitNotify(string $reference, array $c, ?callable $mail = null): array
             }
         }
         if ($o['managerMail'] === 'sent' && $o['memberMail'] !== 'sent') {
-            $sent = kitSendRecorded($o, 'member', $o['member']['email'], 'Your HWFC Kit Order ' . $reference, kitMemberSummary($o) . kitBankInstructions($o, $c), $headers, $mail);
+            $sent = kitSendRecorded($o, 'member', $o['member']['email'], 'Your HWFC Kit Order ' . $reference, kitMemberSummary($o) . kitBankInstructions($o, $c, (string) ($o['status'] ?? 'Payment Pending')), $headers, $mail);
             $o['memberMail'] = $sent ? 'sent' : 'failed';
             kitUpdateOrder($o, $c);
         }
@@ -207,16 +212,21 @@ function kitResendManager(string $reference, array $c, string $actor, ?callable 
 /**
  * Send the member's order confirmation again to the email address on the order, for example
  * when the member did not receive it. The copy is recorded as resent with who resent it, and
- * a successful resend marks an unsent member confirmation as sent.
+ * a successful resend marks an unsent member confirmation as sent. Like the first confirmation,
+ * it is only sent once the kit manager email has been accepted, so a member is never asked to
+ * pay for an order the kit manager has no record of.
  */
 function kitResendMember(string $reference, array $c, string $actor, ?callable $mail = null): array
 {
     return kitWithOrderLock($reference, $c, function (array $o) use ($c, $actor, $mail): array {
+        if (($o['managerMail'] ?? '') !== 'sent') {
+            throw new KitResendRefused('The kit manager email has not been sent yet. Resend it to the kit manager first.');
+        }
         $o['emails'] ??= [];
         $status = (string) ($o['status'] ?? 'Payment Pending');
         $intro = 'This is a copy of your HWFC kit order confirmation, sent again at your request or because the original may not have reached you. '
             . 'Your order was placed on ' . kitDate($o['submittedAt']) . " and its current status is {$status}."
-            . ($status === 'Payment Pending' ? '' : ' If you have already paid, you do not need to pay again.')
+            . (!in_array($status, ['Payment Pending', 'Complete', 'Cancelled'], true) ? ' If you have already paid, you do not need to pay again.' : '')
             . "\n\n";
         $sent = kitSendRecorded($o, 'member', $o['member']['email'], 'Your HWFC Kit Order ' . $o['reference'] . ' (resent)', $intro . kitMemberSummary($o) . kitBankInstructions($o, $c, $status), kitMailHeaders($c), $mail ?? 'kitNativeMail', ['resent' => true, 'actor' => $actor]);
         if ($sent && ($o['memberMail'] ?? '') !== 'sent') {

@@ -8,6 +8,15 @@ require_once __DIR__ . '/memberMail.php';
 const HWFC_MEMBER_TOKEN_SECONDS = 1800;
 const HWFC_MEMBER_IDLE_SECONDS = 1800;
 const HWFC_MEMBER_ABSOLUTE_SECONDS = 28800;
+// Hourly request limits. The per-address limit is counted per source IP, so requests from
+// elsewhere cannot use up a member's own allowance; the wider per-address cap only bounds how
+// much mail a distributed sender can cause.
+const HWFC_MEMBER_REQUESTS_PER_EMAIL_AND_IP = 5;
+const HWFC_MEMBER_REQUESTS_PER_EMAIL = 30;
+const HWFC_MEMBER_REQUESTS_PER_IP = 20;
+// A new link revokes only links beyond this many, so a stranger's request cannot cancel the
+// link a member has just received.
+const HWFC_MEMBER_LIVE_TOKENS = 3;
 
 function memberAuthTestMode(): bool
 {
@@ -69,13 +78,13 @@ function memberAuthCsrfCheck(array $input): void
 
 function memberAuthSchema(PDO $db): void
 {
-    $db->exec("CREATE TABLE IF NOT EXISTS member_auth_tokens (
+    $db->exec('CREATE TABLE IF NOT EXISTS member_auth_tokens (
         token_hash TEXT PRIMARY KEY, member_uuid TEXT NOT NULL REFERENCES membership_applications(application_uuid) ON DELETE CASCADE,
         email_hash TEXT NOT NULL, issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS member_auth_requests (
+    )');
+    $db->exec('CREATE TABLE IF NOT EXISTS member_auth_requests (
         id INTEGER PRIMARY KEY, email_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, requested_at INTEGER NOT NULL
-    )");
+    )');
     $db->exec('CREATE INDEX IF NOT EXISTS member_auth_requests_at ON member_auth_requests(requested_at)');
     $db->exec('CREATE INDEX IF NOT EXISTS member_auth_tokens_member ON member_auth_tokens(member_uuid)');
 }
@@ -119,12 +128,12 @@ function memberAuthSend(string $email, string $token): void
         if (!memberAuthTestMode() || !$path || !$root || !$dir || $dir === $root || str_starts_with($dir, $root . DIRECTORY_SEPARATOR) || is_link($path)) {
             throw new RuntimeException('Secret mail capture is not available.');
         }
-        $old = umask(0077);
+        $old = umask(0o077);
         try {
             if (file_put_contents($path, "To: {$email}\nSubject: {$subject}\n{$body}\n\n", FILE_APPEND | LOCK_EX) === false) {
                 throw new RuntimeException('Test mail capture failed.');
             }
-            chmod($path, 0600);
+            chmod($path, 0o600);
         } finally {
             umask($old);
         }
@@ -151,16 +160,18 @@ function memberAuthRequest(PDO $db, string $email, string $ip): void
     try {
         $db->prepare('DELETE FROM member_auth_requests WHERE requested_at <= ?')->execute([$now - 3600]);
         $db->prepare('DELETE FROM member_auth_tokens WHERE expires_at <= ?')->execute([$now]);
-        $limit = $db->prepare('SELECT SUM(CASE WHEN email_hash = ? THEN 1 ELSE 0 END), SUM(CASE WHEN ip_hash = ? THEN 1 ELSE 0 END) FROM member_auth_requests');
-        $limit->execute([$emailHash, $ipHash]);
+        $limit = $db->prepare('SELECT SUM(CASE WHEN email_hash = ? AND ip_hash = ? THEN 1 ELSE 0 END), SUM(CASE WHEN email_hash = ? THEN 1 ELSE 0 END), SUM(CASE WHEN ip_hash = ? THEN 1 ELSE 0 END) FROM member_auth_requests');
+        $limit->execute([$emailHash, $ipHash, $emailHash, $ipHash]);
         $counts = $limit->fetch(PDO::FETCH_NUM);
-        if ((int) $counts[0] < 5 && (int) $counts[1] < 20) {
+        if ((int) $counts[0] < HWFC_MEMBER_REQUESTS_PER_EMAIL_AND_IP && (int) $counts[1] < HWFC_MEMBER_REQUESTS_PER_EMAIL
+            && (int) $counts[2] < HWFC_MEMBER_REQUESTS_PER_IP) {
             $db->prepare('INSERT INTO member_auth_requests(email_hash, ip_hash, requested_at) VALUES (?, ?, ?)')->execute([$emailHash, $ipHash, $now]);
             $identity = strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) ? memberAuthIdentity($db, $email) : null;
             if ($identity !== null) {
                 $token = bin2hex(random_bytes(32));
                 $recipient = trim($identity['email']);
-                $db->prepare('DELETE FROM member_auth_tokens WHERE member_uuid = ?')->execute([$identity['application_uuid']]);
+                $db->prepare('DELETE FROM member_auth_tokens WHERE member_uuid = ? AND token_hash NOT IN (SELECT token_hash FROM member_auth_tokens WHERE member_uuid = ? ORDER BY issued_at DESC, rowid DESC LIMIT ' . (HWFC_MEMBER_LIVE_TOKENS - 1) . ')')
+                    ->execute([$identity['application_uuid'], $identity['application_uuid']]);
                 $db->prepare('INSERT INTO member_auth_tokens(token_hash, member_uuid, email_hash, issued_at, expires_at) VALUES (?, ?, ?, ?, ?)')
                     ->execute([hash('sha256', $token), $identity['application_uuid'], $emailHash, $now, $now + HWFC_MEMBER_TOKEN_SECONDS]);
             }
