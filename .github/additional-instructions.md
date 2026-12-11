@@ -35,6 +35,14 @@ live site runs.
 
 All full-page content panels use the standard responsive 1180px shell, aligned with the header and footer. Do not apply narrower maximum widths to section or panel containers. Running text, individual controls, login forms and intentional multi-column cards may retain appropriate widths. Check alignment on desktop and mobile.
 
+## Page layout
+
+All full-page content panels use the standard responsive 1180px shell, aligned with the header and footer. Do not apply narrower maximum widths to section or panel containers. Running text, individual controls, login forms and intentional multi-column cards may retain appropriate widths. Check alignment on desktop and mobile.
+
+## Website typography
+
+Use Title Case for all visible headings and form field labels, including fieldset legends and table headings, on the public website and administration pages. Capitalise the initial letter of each word consistently (for example, `First Name`, `Date Of Birth`, `Code Of Conduct`); preserve established acronyms such as HWFC, ID, GDPR and proper names. Write new UI strings accordingly. The shared stylesheet provides a capitalisation fallback. Do not capitalise user-entered values, body copy or validation messages. Use normal sentence case for full-sentence checkbox/radio declarations, consent statements and question-style legends; use the `sentenceCase` class for other sentence-style labels or legends. Preserve proper nouns and acronyms.
+
 ## Naming exceptions
 
 Follow the shared Naming Standard and `domainAction` function pattern for all new
@@ -59,6 +67,34 @@ There is no build step. Check changed PHP files for syntax errors:
 for f in $(git diff --name-only -- '*.php'); do php -l "$f"; done
 ```
 
+PHP is formatted with [PHP CS Fixer](https://cs.symfony.com/) using the rules in
+`.php-cs-fixer.dist.php` (PSR-12 plus PHP 8.1 migration rules, no risky fixers).
+Install it once with `composer global require friendsofphp/php-cs-fixer`, then
+check or fix formatting from the repository root:
+
+```sh
+php-cs-fixer check --diff   # report only
+php-cs-fixer fix            # apply
+```
+
+The `php-cs-fixer` pre-commit hook fixes staged PHP files automatically; it finds
+the tool on `PATH` or in `~/.config/composer/vendor/bin`.
+
+HTML embedded in PHP files is formatted with `html-beautify` from
+[js-beautify](https://github.com/beautifier/js-beautify) using `.jsbeautifyrc`
+(4-space indent, no line wrapping, PHP tags left untouched). Run it before
+PHP CS Fixer, because PHP CS Fixer re-indents some PHP blocks inside templates:
+
+```sh
+html-beautify --config .jsbeautifyrc --replace $(git ls-files '*.php')
+php-cs-fixer fix
+```
+
+The `html-beautify` pre-commit hook installs its own pinned js-beautify and runs
+before the `php-cs-fixer` hook. Because formatting moves whitespace between tags,
+HTTP tests that check rendered markup should match with `assertRegex` and `\s*`
+between tags rather than exact strings.
+
 Run the HTTP test suites from the repository root. Each starts its own `php -S`
 server with a temporary database and needs PHP 8.1+ with `pdo_sqlite`:
 
@@ -77,3 +113,7 @@ Chrome (`executable_path='/usr/bin/google-chrome'`).
 Before a staging retest, follow the retest checklists in
 `documentation/membershipOperations.md`, `documentation/kitOrderOperations.md` and
 `documentation/adminAccessOperations.md`.
+
+Before a staging retest or release, `pre-commit run html-beautify --all-files`
+and `pre-commit run php-cs-fixer --all-files` must pass with no files changed. This is in addition to the `runLinter` and Black steps in
+`documentation/howToRelease.md`, which cover Python only.

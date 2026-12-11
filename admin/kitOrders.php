@@ -33,7 +33,7 @@ $filter = trim((string) ($_GET['status'] ?? 'open'));
 if ($filter !== 'all' && $filter !== 'open' && !array_key_exists($filter, kitOrderStatuses())) {
     $filter = 'open';
 }
-$shown = array_values(array_filter($orders, fn($order) => match ($filter) {
+$shown = array_values(array_filter($orders, fn ($order) => match ($filter) {
     'all' => true,
     'open' => kitStatusIsOpen((string) ($order['status'] ?? '')),
     default => ($order['status'] ?? '') === $filter,
@@ -51,67 +51,67 @@ $shown = array_values(array_filter($orders, fn($order) => match ($filter) {
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader">
-    <div class="adminShell adminHeaderInner">
-        <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p>
-        <?= hwfcAdminHeaderStatus() ?>
-    </div>
-</header>
-<main class="adminMain">
-    <div class="adminShell">
-        <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
-        <p class="eyebrow">Kit Orders</p>
-        <h1>Kit Orders</h1>
-        <p class="lead">Track each kit order from receipt through payment, supplier ordering and hand-over, and view the emails sent to the member and the kit manager.</p>
-
-        <?php if ($error !== null): ?>
-            <div class="adminError" role="alert"><?= adminEsc($error) ?></div>
-        <?php else: ?>
-        <div class="adminSummaryGrid" aria-label="Kit order summary">
-            <div class="adminSummaryCard"><span>Orders Received</span><strong><?= count($orders) ?></strong></div>
-            <div class="adminSummaryCard"><span>Open</span><strong><?= $openCount ?></strong></div>
-            <div class="adminSummaryCard"><span>Payment Pending</span><strong><?= $counts['Payment Pending'] ?></strong></div>
-            <div class="adminSummaryCard"><span>Email Problems</span><strong><?= $mailProblems ?></strong></div>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p>
+            <?= hwfcAdminHeaderStatus() ?>
         </div>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell">
+            <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
+            <p class="eyebrow">Kit Orders</p>
+            <h1>Kit Orders</h1>
+            <p class="lead">Track each kit order from receipt through payment, supplier ordering and hand-over, and view the emails sent to the member and the kit manager.</p>
 
-        <section class="adminPanel" aria-labelledby="kitOrdersHeading">
-            <div class="adminPanelHeader">
-                <h2 id="kitOrdersHeading">Orders</h2>
-                <form method="get" action="/admin/kitOrders.php" class="adminInlinePreferenceForm adminKitFilter">
-                    <div>
-                        <label for="statusFilter">Show</label>
-                        <select id="statusFilter" name="status">
-                            <option value="open"<?= $filter === 'open' ? ' selected' : '' ?>>Open Orders (<?= $openCount ?>)</option>
-                            <option value="all"<?= $filter === 'all' ? ' selected' : '' ?>>All Orders (<?= count($orders) ?>)</option>
-                            <?php foreach ($counts as $status => $count): ?>
-                                <option value="<?= adminEsc($status) ?>"<?= $filter === $status ? ' selected' : '' ?>><?= adminEsc($status) ?> (<?= $count ?>)</option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <button class="button buttonSecondary" type="submit">Show</button>
-                </form>
-            </div>
-            <?php if (!$shown): ?>
-                <div class="adminEmpty"><?= $orders ? 'No orders match this filter.' : 'No kit orders have been received yet.' ?></div>
+            <?php if ($error !== null): ?>
+            <div class="adminError" role="alert"><?= adminEsc($error) ?></div>
             <?php else: ?>
+            <div class="adminSummaryGrid" aria-label="Kit order summary">
+                <div class="adminSummaryCard"><span>Orders Received</span><strong><?= count($orders) ?></strong></div>
+                <div class="adminSummaryCard"><span>Open</span><strong><?= $openCount ?></strong></div>
+                <div class="adminSummaryCard"><span>Payment Pending</span><strong><?= $counts['Payment Pending'] ?></strong></div>
+                <div class="adminSummaryCard"><span>Email Problems</span><strong><?= $mailProblems ?></strong></div>
+            </div>
+
+            <section class="adminPanel" aria-labelledby="kitOrdersHeading">
+                <div class="adminPanelHeader">
+                    <h2 id="kitOrdersHeading">Orders</h2>
+                    <form method="get" action="/admin/kitOrders.php" class="adminInlinePreferenceForm adminKitFilter">
+                        <div>
+                            <label for="statusFilter">Show</label>
+                            <select id="statusFilter" name="status">
+                                <option value="open" <?= $filter === 'open' ? ' selected' : '' ?>>Open Orders (<?= $openCount ?>)</option>
+                                <option value="all" <?= $filter === 'all' ? ' selected' : '' ?>>All Orders (<?= count($orders) ?>)</option>
+                                <?php foreach ($counts as $status => $count): ?>
+                                <option value="<?= adminEsc($status) ?>" <?= $filter === $status ? ' selected' : '' ?>><?= adminEsc($status) ?> (<?= $count ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button class="button buttonSecondary" type="submit">Show</button>
+                    </form>
+                </div>
+                <?php if (!$shown): ?>
+                <div class="adminEmpty"><?= $orders ? 'No orders match this filter.' : 'No kit orders have been received yet.' ?></div>
+                <?php else: ?>
                 <div class="adminTableWrap">
                     <table class="adminTable">
                         <thead>
-                        <tr>
-                            <th>Reference</th>
-                            <th>Name</th>
-                            <th>Received</th>
-                            <th>Batch</th>
-                            <th>Items</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th>Since</th>
-                            <th>Kit Manager Email</th>
-                            <th>Member Email</th>
-                        </tr>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Name</th>
+                                <th>Received</th>
+                                <th>Batch</th>
+                                <th>Items</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Since</th>
+                                <th>Kit Manager Email</th>
+                                <th>Member Email</th>
+                            </tr>
                         </thead>
                         <tbody>
-                        <?php foreach ($shown as $order): ?>
+                            <?php foreach ($shown as $order): ?>
                             <?php $url = adminKitOrderUrl((string) $order['reference']); ?>
                             <tr class="adminClickableRow" data-href="<?= adminEsc($url) ?>" tabindex="0" role="link" aria-label="Open kit order <?= adminEsc($order['reference']) ?>">
                                 <td><a class="adminTableLink" href="<?= adminEsc($url) ?>"><?= adminEsc($order['reference']) ?></a></td>
@@ -125,29 +125,32 @@ $shown = array_values(array_filter($orders, fn($order) => match ($filter) {
                                 <td><?= adminEsc(adminKitMailLabel((string) ($order['managerMail'] ?? ''))) ?></td>
                                 <td><?= adminEsc(adminKitMailLabel((string) ($order['memberMail'] ?? ''))) ?></td>
                             </tr>
-                        <?php endforeach; ?>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
+                <?php endif; ?>
+            </section>
             <?php endif; ?>
-        </section>
-        <?php endif; ?>
-    </div>
-</main>
-<script>
-document.querySelectorAll('.adminClickableRow').forEach((row) => {
-    const openRow = () => { window.location.href = row.dataset.href; };
-    row.addEventListener('click', (event) => {
-        if (event.target.closest('a, button, input, select, textarea')) return;
-        openRow();
-    });
-    row.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            openRow();
-        }
-    });
-});
-</script>
+        </div>
+    </main>
+    <script>
+        document.querySelectorAll('.adminClickableRow').forEach((row) => {
+            const openRow = () => {
+                window.location.href = row.dataset.href;
+            };
+            row.addEventListener('click', (event) => {
+                if (event.target.closest('a, button, input, select, textarea')) return;
+                openRow();
+            });
+            row.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openRow();
+                }
+            });
+        });
+
+    </script>
 </body>
 </html>

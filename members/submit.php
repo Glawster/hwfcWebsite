@@ -48,22 +48,22 @@ try {
     $now = gmdate('c');
 
     $stmt = $db->prepare(<<<'SQL'
-INSERT INTO membership_applications (
-    application_uuid, first_name, last_name, preferred_name, date_of_birth,
-    address, postcode, email, phone, preferred_contact,
-    emergency_name, emergency_relationship, emergency_phone,
-    second_emergency_name, second_emergency_relationship, second_emergency_phone,
-    health_relevant, health_details, photo_consent,
-    privacy_version, code_of_conduct_version, code_of_conduct_accepted_at, submitted_at, updated_at, status
-) VALUES (
-    :uuid, :first_name, :last_name, :preferred_name, :dob,
-    :address, :postcode, :email, :phone, :preferred_contact,
-    :emergency_name, :emergency_relationship, :emergency_phone,
-    :second_emergency_name, :second_emergency_relationship, :second_emergency_phone,
-    :health_relevant, :health_details, :photo_consent,
-    :privacy_version, :code_of_conduct_version, :code_of_conduct_accepted_at, :submitted_at, :updated_at, 'Pending'
-)
-SQL);
+        INSERT INTO membership_applications (
+            application_uuid, first_name, last_name, preferred_name, date_of_birth,
+            address, postcode, email, phone, preferred_contact,
+            emergency_name, emergency_relationship, emergency_phone,
+            second_emergency_name, second_emergency_relationship, second_emergency_phone,
+            health_relevant, health_details, photo_consent,
+            privacy_version, code_of_conduct_version, code_of_conduct_accepted_at, submitted_at, updated_at, status
+        ) VALUES (
+            :uuid, :first_name, :last_name, :preferred_name, :dob,
+            :address, :postcode, :email, :phone, :preferred_contact,
+            :emergency_name, :emergency_relationship, :emergency_phone,
+            :second_emergency_name, :second_emergency_relationship, :second_emergency_phone,
+            :health_relevant, :health_details, :photo_consent,
+            :privacy_version, :code_of_conduct_version, :code_of_conduct_accepted_at, :submitted_at, :updated_at, 'Pending'
+        )
+        SQL);
 
     $stmt->execute([
         ':uuid' => $uuid,

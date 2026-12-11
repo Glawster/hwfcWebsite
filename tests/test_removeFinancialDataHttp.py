@@ -252,7 +252,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
     def testMemberSinceIsSeparateAndStartAlwaysSetsExpiry(self):
         self.saveDates('current', CURRENT_START, 'Active', since='2019-05-01')
         self.assertEqual(('2019-05-01', CURRENT_START, FUTURE), tuple(self.row('current')[k] for k in ['member_since_date', 'membership_start_date', 'membership_expiry_date']))
-        self.assertIn('<dt>Member Since</dt><dd>01 May 2019</dd>', self.memberPage('current'))
+        self.assertRegex(self.memberPage('current'), r'<dt>Member Since</dt>\s*<dd>01 May 2019</dd>')
         dates = self.events('membership_details_updated', 'current')[-1]
         self.assertEqual((CURRENT_START, '2019-05-01'), (dates['fromMemberSince'], dates['memberSince']))
 

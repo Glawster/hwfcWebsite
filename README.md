@@ -14,12 +14,14 @@ The site is intended to be the authoritative source of permanent club informatio
 - `/about/` — About HWFC
 - `/contact/` — Club contact form and contact routes
 - `/kit/` — Member kit ordering during configured windows
+- `/members/` — Membership applications and existing-member declarations
+- `/code-of-conduct/` — Club Code of Conduct
 
 Design and content specifications are stored under `documentation/`.
 
 ## Current Status
 
-Phase 1 site implementation is now in place.
+Phase 1 site implementation is now in place. Current repository release: [0.6.2](documentation/v0.6.2.md). Production deployment and final verification are tracked separately.
 
 The implementation is deliberately lightweight:
 
@@ -60,6 +62,28 @@ The `/kit/` workflow uses PHP 8.1+ and private server-side configuration for the
 ## Administration
 
 The private `/admin/` area (members, kit orders, member import/export, audit and admin guides) requires an administrator account. See [admin access operations](documentation/adminAccessOperations.md) for accounts and deployment, and the role guides — [using the admin area](documentation/adminUserGuide.md), [membership secretary](documentation/membershipSecretaryGuide.md) and [kit manager](documentation/kitManagerGuide.md). Signed-in administrators can also read these under **Admin Guides** in the admin area.
+
+## Code formatting
+
+PHP is formatted with PHP CS Fixer (`.php-cs-fixer.dist.php`) and the HTML
+inside PHP files with html-beautify (`.jsbeautifyrc`). Both run as pre-commit
+hooks. Set up once per clone:
+
+```bash
+composer global require friendsofphp/php-cs-fixer
+pre-commit install
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+Format the whole repository (html-beautify first, then PHP CS Fixer):
+
+```bash
+pre-commit run html-beautify --all-files
+pre-commit run php-cs-fixer --all-files
+```
+
+See [additional instructions](.github/additional-instructions.md#verification)
+for running each tool directly.
 
 ## Tests
 

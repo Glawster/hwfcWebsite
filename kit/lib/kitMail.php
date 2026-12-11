@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 function kitOrderLinesSummary(array $o): string
@@ -7,11 +8,17 @@ function kitOrderLinesSummary(array $o): string
     $hasFreeShirt = false;
     foreach ($o['lines'] as $line) {
         $text .= "{$line['name']} | Size: {$line['size']} | Quantity: {$line['quantity']}";
-        if ($line['initials'] !== '') $text .= " | Supplier-Applied Initials: {$line['initials']}";
+        if ($line['initials'] !== '') {
+            $text .= " | Supplier-Applied Initials: {$line['initials']}";
+        }
         $text .= ' | Unit Base Price: ' . kitMoney($line['unitPence']);
-        if ($line['initialsPence'] > 0) $text .= ' | Initials Per Unit: ' . kitMoney($line['initialsPence']);
+        if ($line['initialsPence'] > 0) {
+            $text .= ' | Initials Per Unit: ' . kitMoney($line['initialsPence']);
+        }
         $text .= ' | Line Total: ' . kitMoney($line['totalPence']) . "\n";
-        if ($line['freeUnits']) $hasFreeShirt = true;
+        if ($line['freeUnits']) {
+            $hasFreeShirt = true;
+        }
     }
     if ($hasFreeShirt) {
         $text .= "\nNew Member Free Shirt – £0.00: one base shirt unit on this line. Additional units and initials remain payable.\n";
@@ -27,7 +34,9 @@ function kitManagerSummary(array $o): string
     $text .= 'New-Member Free Shirt Claimed: ' . ($o['claimFree'] ? 'YES — kit manager must check eligibility and previous use manually.' : 'No') . "\n\n";
     $text .= kitOrderLinesSummary($o);
     $text .= "\nFulfilment: {$o['fulfilment']}\n";
-    foreach ($o['address'] as $key => $value) $text .= "$key: $value\n";
+    foreach ($o['address'] as $key => $value) {
+        $text .= "$key: $value\n";
+    }
     $text .= 'Delivery Charge: ' . kitMoney($o['deliveryPence']) . "\n";
     $text .= "\nAmount Due: " . kitMoney($o['totalPence']) . "\nNotes: {$m['notes']}\n";
     return $text;
@@ -41,7 +50,9 @@ function kitMemberSummary(array $o): string
     $text .= 'New-Member Free Shirt Claimed: ' . ($o['claimFree'] ? 'YES — kit manager must check eligibility and previous use manually.' : 'No') . "\n\n";
     $text .= kitOrderLinesSummary($o);
     $text .= "\nFulfilment: {$o['fulfilment']}\n";
-    foreach ($o['address'] as $key => $value) $text .= "$key: $value\n";
+    foreach ($o['address'] as $key => $value) {
+        $text .= "$key: $value\n";
+    }
     $text .= 'Delivery Charge: ' . kitMoney($o['deliveryPence']) . "\n";
     $text .= "\nAmount Due: " . kitMoney($o['totalPence']) . "\nNotes: {$m['notes']}\n";
     return $text;

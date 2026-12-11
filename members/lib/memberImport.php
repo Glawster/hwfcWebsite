@@ -111,7 +111,6 @@ const HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS = [
     'secondEmergencyRelationship' => 'Second emergency contact relationship',
 ];
 
-
 function hwfcMemberImportReadFile(string $path): array
 {
     $size = filesize($path);
@@ -143,7 +142,7 @@ function hwfcReadCsvRows(string $path): array
     while (($row = fgetcsv($handle)) !== false) {
         $rowNumber++;
         // Undo the export's spreadsheet-formula guard (a leading apostrophe) so exported files re-import cleanly.
-        $values = array_map(static fn($value): string => preg_replace('/^\'(?=[=+\-@])/', '', trim((string) $value)) ?? '', $row);
+        $values = array_map(static fn ($value): string => preg_replace('/^\'(?=[=+\-@])/', '', trim((string) $value)) ?? '', $row);
         if ($rowNumber === 1 && isset($values[0])) {
             $values[0] = preg_replace('/^\xEF\xBB\xBF/', '', $values[0]) ?? $values[0];
         }
@@ -616,13 +615,13 @@ function hwfcMemberImportMarkDuplicates(PDO $db, array $candidates, bool $update
 function hwfcMemberImportExistingMatch(PDO $db, array $record): ?string
 {
     $stmt = $db->prepare(<<<'SQL'
-SELECT application_uuid AS applicationUuid, membership_id AS membershipId
-FROM membership_applications
-WHERE lower(first_name) = lower(:first_name)
-  AND lower(last_name) = lower(:last_name)
-  AND (date_of_birth = :date_of_birth OR lower(email) = lower(:email))
-LIMIT 1
-SQL);
+        SELECT application_uuid AS applicationUuid, membership_id AS membershipId
+        FROM membership_applications
+        WHERE lower(first_name) = lower(:first_name)
+          AND lower(last_name) = lower(:last_name)
+          AND (date_of_birth = :date_of_birth OR lower(email) = lower(:email))
+        LIMIT 1
+        SQL);
     $stmt->execute([
         ':first_name' => $record['first_name'],
         ':last_name' => $record['last_name'],
@@ -643,24 +642,24 @@ SQL);
 function hwfcMemberImportCommit(PDO $db, array $candidates, string $fileName, string $actor, bool $updateMode = false): array
 {
     $insert = $db->prepare(<<<'SQL'
-INSERT INTO membership_applications (
-    application_uuid, first_name, last_name, preferred_name, date_of_birth,
-    address, postcode, email, phone, preferred_contact,
-    emergency_name, emergency_relationship, emergency_phone,
-    second_emergency_name, second_emergency_phone, second_emergency_relationship,
-    health_relevant, health_details, photo_consent,
-    privacy_version, admin_notes, form_answers, member_since_date, membership_start_date, membership_expiry_date,
-    submitted_at, updated_at, status
-) VALUES (
-    :uuid, :first_name, :last_name, :preferred_name, :date_of_birth,
-    :address, :postcode, :email, :phone, :preferred_contact,
-    :emergency_name, :emergency_relationship, :emergency_phone,
-    :second_emergency_name, :second_emergency_phone, :second_emergency_relationship,
-    :health_relevant, :health_details, :photo_consent,
-    :privacy_version, :admin_notes, :form_answers, :member_since_date, :membership_start_date, :membership_expiry_date,
-    :submitted_at, :updated_at, 'Pending'
-)
-SQL);
+        INSERT INTO membership_applications (
+            application_uuid, first_name, last_name, preferred_name, date_of_birth,
+            address, postcode, email, phone, preferred_contact,
+            emergency_name, emergency_relationship, emergency_phone,
+            second_emergency_name, second_emergency_phone, second_emergency_relationship,
+            health_relevant, health_details, photo_consent,
+            privacy_version, admin_notes, form_answers, member_since_date, membership_start_date, membership_expiry_date,
+            submitted_at, updated_at, status
+        ) VALUES (
+            :uuid, :first_name, :last_name, :preferred_name, :date_of_birth,
+            :address, :postcode, :email, :phone, :preferred_contact,
+            :emergency_name, :emergency_relationship, :emergency_phone,
+            :second_emergency_name, :second_emergency_phone, :second_emergency_relationship,
+            :health_relevant, :health_details, :photo_consent,
+            :privacy_version, :admin_notes, :form_answers, :member_since_date, :membership_start_date, :membership_expiry_date,
+            :submitted_at, :updated_at, 'Pending'
+        )
+        SQL);
 
     $previewedAt = [];
     foreach ($candidates as $candidate) {
@@ -1067,7 +1066,7 @@ function hwfcMemberImportUpdateChanges(array $existing, array $v): array
 function hwfcMemberImportApplyUpdate(PDO $db, array $candidate, string $fileName, string $actor): void
 {
     $set = $candidate['update']['set'];
-    $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = :' . $column, array_keys($set)));
+    $assignments = implode(', ', array_map(static fn (string $column): string => $column . ' = :' . $column, array_keys($set)));
     $stmt = $db->prepare('UPDATE membership_applications SET ' . $assignments . ', updated_at = :updated_at WHERE application_uuid = :uuid');
     $params = [':updated_at' => gmdate('c'), ':uuid' => $candidate['update']['uuid']];
     foreach ($set as $column => $value) {

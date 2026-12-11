@@ -86,7 +86,7 @@ try {
         'admin_notes' => trim((string) $member['admin_notes'] . "\n" . $note),
         'updated_at' => gmdate('c'),
     ];
-    $assignments = implode(', ', array_map(static fn(string $column): string => "{$column} = :{$column}", array_keys($set)));
+    $assignments = implode(', ', array_map(static fn (string $column): string => "{$column} = :{$column}", array_keys($set)));
     $update = $db->prepare("UPDATE membership_applications SET {$assignments} WHERE application_uuid = :uuid");
     foreach ($set as $column => $value) {
         $update->bindValue(':' . $column, $value);

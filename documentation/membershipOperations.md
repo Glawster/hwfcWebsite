@@ -29,7 +29,7 @@ Deferred to 0.7 and later increments:
 
 Browser administration requires [REQ-003](../project/requirements/features/003-adminAuthentication.md) sign-in; see [admin access operations](adminAccessOperations.md).
 
-## Code of Conduct declarations (0.6.1a1 — development)
+## Code of Conduct declarations (0.6.1)
 
 New applications require an explicit Code of Conduct checkbox. Existing members can use `/members/conduct.php` without repeating the full application. First name, last name, email and agreement are required; Membership ID is optional.
 
@@ -50,7 +50,7 @@ Administrators can open Members, filter by acceptance, and use Review Code of Co
 - Integrate declaration records and mail logs with retention, subject-access and deletion workflows; review the published privacy notice and data minimisation before production.
 - Paper declaration recording and acceptance summary counts remain outstanding. Member self-service and removal of the Google Form remain planned for 0.7.
 
-**Status:** committed development code, not yet verified or approved for production.
+**Status:** included in repository release 0.6.1; full verification and production deployment remain outstanding.
 
 ## Database location
 

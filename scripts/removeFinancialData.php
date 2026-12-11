@@ -148,13 +148,13 @@ try {
     if (file_exists($backup)) {
         throw new RuntimeException('backup file already exists');
     }
-    $old = umask(0077);
+    $old = umask(0o077);
     try {
         $db->exec('VACUUM INTO ' . $db->quote($backup));
     } finally {
         umask($old);
     }
-    @chmod($backup, 0600);
+    @chmod($backup, 0o600);
     $check = new PDO('sqlite:' . $backup, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     if ($check->query('PRAGMA quick_check')->fetchColumn() !== 'ok'
         || (int) $check->query('SELECT COUNT(*) FROM membership_applications')->fetchColumn() !== (int) $db->query('SELECT COUNT(*) FROM membership_applications')->fetchColumn()) {
@@ -217,6 +217,6 @@ try {
     fwrite(STDERR, 'Warning: the data was removed but the database could not be compacted (' . $e->getMessage() . "). Run the command again later to retry.\n");
 }
 
-echo "Done. Financial data removed" . ($canDropColumns ? '' : " (payment columns emptied; SQLite {$sqliteVersion} cannot drop them)") . ".\n";
+echo 'Done. Financial data removed' . ($canDropColumns ? '' : " (payment columns emptied; SQLite {$sqliteVersion} cannot drop them)") . ".\n";
 echo "The backup still contains the removed data: keep it somewhere safe or delete it, as the club decides.\n";
 exit(0);

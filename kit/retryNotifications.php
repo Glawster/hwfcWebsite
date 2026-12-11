@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /*
@@ -22,7 +23,10 @@ declare(strict_types=1);
  *       on each named order. Orders must be named; there is no --open form for members.
  */
 
-if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 require_once __DIR__ . '/lib/kitTracking.php';
 
 $args = array_slice($argv, 1);
@@ -32,7 +36,7 @@ $usage = "Usage: php kit/retryNotifications.php [-y|--confirm]\n"
     . "       php kit/retryNotifications.php --resend-member [-y|--confirm] REFERENCE [REFERENCE ...]\n"
     . "Without --confirm nothing is sent; the command lists what it would send.\n";
 $dryRun = !array_intersect(['--confirm', '-y'], $args);
-$args = array_values(array_filter($args, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
+$args = array_values(array_filter($args, fn ($arg) => !in_array($arg, ['--confirm', '-y'], true)));
 
 try {
     $c = kitLoadConfig();
@@ -47,7 +51,9 @@ if (!$args) {
         $pending = 0;
         foreach (glob($c['storageDir'] . '/*.json') as $path) {
             $reference = basename($path, '.json');
-            if (!kitValidReference($reference)) continue;
+            if (!kitValidReference($reference)) {
+                continue;
+            }
             if ($dryRun) {
                 $o = kitLoadOrder($reference, $c);
                 if (($o['managerMail'] ?? '') !== 'sent' || ($o['memberMail'] ?? '') !== 'sent') {
@@ -58,10 +64,12 @@ if (!$args) {
             }
             $o = kitNotify($reference, $c);
             echo $reference . ': manager=' . $o['managerMail'] . ', member=' . $o['memberMail'] . PHP_EOL;
-            if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') $failed = true;
+            if ($o['managerMail'] !== 'sent' || $o['memberMail'] !== 'sent') {
+                $failed = true;
+            }
         }
         if ($dryRun) {
-            echo ($pending ? "Dry run: nothing was sent. Run again with --confirm (-y) to retry them.\n" : "Nothing to retry.\n");
+            echo($pending ? "Dry run: nothing was sent. Run again with --confirm (-y) to retry them.\n" : "Nothing to retry.\n");
         }
         exit($failed ? 1 : 0);
     } catch (Throwable $e) {
@@ -78,19 +86,23 @@ $toMember = $args[0] === '--resend-member';
 $args = array_slice($args, 1);
 $open = in_array('--open', $args, true);
 $references = array_values(array_diff($args, ['--open']));
-$unknownOptions = array_filter($references, fn($arg) => str_starts_with($arg, '-'));
+$unknownOptions = array_filter($references, fn ($arg) => str_starts_with($arg, '-'));
 if ($unknownOptions || ($open === (bool) $references) || ($toMember && $open)) {
     fwrite(STDERR, $usage);
     exit(1);
 }
 
 if ($open) {
-    $references = array_map(fn($o) => (string) $o['reference'],
-        array_filter(kitListOrders($c), fn($o) => kitStatusIsOpen((string) ($o['status'] ?? ''))));
+    $references = array_map(
+        fn ($o) => (string) $o['reference'],
+        array_filter(kitListOrders($c), fn ($o) => kitStatusIsOpen((string) ($o['status'] ?? '')))
+    );
     sort($references);
 }
 
-if (!$toMember) echo 'Kit manager address: ' . $c['managerEmail'] . PHP_EOL;
+if (!$toMember) {
+    echo 'Kit manager address: ' . $c['managerEmail'] . PHP_EOL;
+}
 if (!$references) {
     echo "No open orders to resend.\n";
     exit(0);

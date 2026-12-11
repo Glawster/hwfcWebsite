@@ -106,6 +106,8 @@ For the first 0.6a2 slice:
 
 ## Change history
 
+- 2026-12-11: acceptance filtering and declaration review included in 0.6.1; requirement remains InProgress pending direct editing, paper acceptance, counts and verification.
+
 - 2026-12-10: Code of Conduct acceptance column/filter and authenticated ambiguous-declaration review implemented on 0.6.1 development branch; direct editing, paper acceptance, summary counts and verification outstanding.
 
 - 2026-12-08: updated by REQ-010 — remove the Session Takings page and tile, and the member Payment Details and Session Details tabs; Date Details edits membership dates and Active/Lapsed status.

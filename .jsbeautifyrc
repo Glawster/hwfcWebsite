@@ -1,0 +1,12 @@
+{
+  "html": {
+    "indent_size": 4,
+    "templating": ["php"],
+    "wrap_line_length": 0,
+    "preserve_newlines": true,
+    "max_preserve_newlines": 1,
+    "end_with_newline": true,
+    "indent_inner_html": false,
+    "extra_liners": []
+  }
+}

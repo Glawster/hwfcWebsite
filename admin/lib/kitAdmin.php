@@ -42,7 +42,7 @@ function adminKitStatusSince(array $order): string
 
 function adminKitItemCount(array $order): int
 {
-    return array_sum(array_map(fn($line) => (int) $line['quantity'], $order['lines'] ?? []));
+    return array_sum(array_map(fn ($line) => (int) $line['quantity'], $order['lines'] ?? []));
 }
 
 function adminKitOrderUrl(string $reference, string $tab = 'details'): string

@@ -43,7 +43,7 @@ function hwfcAdminGuideSlug(string $text): string
 /** Inline Markdown on one escaped line of text. */
 function hwfcAdminGuideInline(string $text): string
 {
-    $esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+    $esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     $guideFiles = [];
     foreach (hwfcAdminGuides() as $key => [$file]) {
         $guideFiles[$file] = $key;
@@ -72,17 +72,17 @@ function hwfcAdminGuideInline(string $text): string
         }
         return '<a class="textLink" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $label . '</a>';
     }, $part);
-    $part = preg_replace_callback('/&lt;(https:\/\/[^\s&]+)&gt;/', fn(array $m) => '<a class="textLink" href="' . $m[1] . '">' . $m[1] . '</a>', $part);
+    $part = preg_replace_callback('/&lt;(https:\/\/[^\s&]+)&gt;/', fn (array $m) => '<a class="textLink" href="' . $m[1] . '">' . $m[1] . '</a>', $part);
     $part = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $part);
     $part = preg_replace('/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/', '<em>$1</em>', $part);
-    $out = preg_replace_callback('/\x00(\d+)\x00/', fn(array $m) => $codes[(int) $m[1]], $part);
+    $out = preg_replace_callback('/\x00(\d+)\x00/', fn (array $m) => $codes[(int) $m[1]], $part);
     return $out;
 }
 
 /** Render guide Markdown to HTML; returns [title, html]. */
 function hwfcAdminGuideRender(string $markdown): array
 {
-    $esc = fn(string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+    $esc = fn (string $v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     $lines = preg_split('/\r?\n/', $markdown);
     $html = '';
     $title = '';
@@ -149,7 +149,7 @@ function hwfcAdminGuideRender(string $markdown): array
         if (str_starts_with($trimmed, '|') && isset($lines[$i + 1]) && preg_match('/^\s*\|[\s:|-]+\|\s*$/', $lines[$i + 1])) {
             $flushParagraph();
             $closeList();
-            $cells = fn(string $row) => array_map('trim', explode('|', trim(trim($row), '|')));
+            $cells = fn (string $row) => array_map('trim', explode('|', trim(trim($row), '|')));
             $html .= '<div class="adminTableWrap"><table class="adminTable"><thead><tr>';
             foreach ($cells($line) as $cell) {
                 $html .= '<th scope="col">' . hwfcAdminGuideInline($cell) . '</th>';

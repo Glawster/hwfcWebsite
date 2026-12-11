@@ -83,7 +83,7 @@ try {
 
 echo "Member database: {$path}\n";
 $changes = addressChangesFind($db);
-$toUpdate = array_filter($changes, static fn(array $c): bool => isset($c['address']) || isset($c['postcode']));
+$toUpdate = array_filter($changes, static fn (array $c): bool => isset($c['address']) || isset($c['postcode']));
 foreach ($changes as $change) {
     echo $change['label'] . ":\n";
     foreach (['postcode' => 'Postcode', 'address' => 'Home address'] as $key => $label) {
@@ -107,7 +107,7 @@ if ($dryRun) {
 $backup = dirname($path) . '/membersBackupBeforeAddressTidy-' . gmdate('Ymd-His') . '.sqlite';
 try {
     $db->exec('VACUUM INTO ' . $db->quote($backup));
-    @chmod($backup, 0600);
+    @chmod($backup, 0o600);
 } catch (Throwable $e) {
     addressFail('The backup could not be written (' . $e->getMessage() . '). Nothing was changed.');
 }

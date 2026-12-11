@@ -53,7 +53,7 @@ if ($command === 'correct') {
         'first_name', 'last_name', 'preferred_name', 'date_of_birth', 'address', 'postcode',
         'email', 'phone', 'preferred_contact', 'membership_section', 'emergency_name',
         'emergency_relationship', 'emergency_phone', 'second_emergency_name',
-        'second_emergency_phone', 'health_details', 'photo_consent', 'form_answers'
+        'second_emergency_phone', 'health_details', 'photo_consent', 'form_answers',
     ];
     if (!in_array($field, $allowed, true)) {
         fwrite(STDERR, "Field is not permitted for correction through this tool.\n");
@@ -91,7 +91,7 @@ if ($command === 'delete') {
             hwfcAudit($db, $uuid, 'personal_data_deleted', ['reason' => 'GDPR/process deletion via CLI']);
         }
         $db->commit();
-        echo "Deleted personal data for " . count($records) . " record(s). Non-personal audit events remain.\n";
+        echo 'Deleted personal data for ' . count($records) . " record(s). Non-personal audit events remain.\n";
     } catch (Throwable $e) {
         $db->rollBack();
         throw $e;

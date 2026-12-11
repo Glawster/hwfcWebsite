@@ -27,7 +27,7 @@ Click a name to open the member's record. It has tabs; the ones for member maint
 - **History** — every recorded change to the record, when, and who made it.
 - **Data Protection** — photography consent and privacy requests.
 
-## Code of Conduct (0.6.1a1 — development)
+## Code of Conduct (0.6.1)
 
 Once the update has been tested and deployed, direct existing members to Members → Code of Conduct → Confirm your agreement. They provide their name, email address, optional Membership ID and agreement, then click the emailed link within 30 minutes. No further confirmation button is required; the website shows a receipt rather than another empty form.
 

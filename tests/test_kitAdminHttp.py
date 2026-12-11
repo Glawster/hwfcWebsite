@@ -177,7 +177,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertIn('Status recorded: Ordered.', page)
         self.assertIn('Matched £25.00 &lt;transfer&gt;', page)
         self.assertLess(page.index('Supplier order 123'), page.index('Matched £25.00'))
-        self.assertIn('value="Goods Received" selected', page)
+        self.assertRegex(page, r'value="Goods Received"\s+selected')
         _, paid_list, _ = self.request('/admin/kitOrders.php?status=Ordered')
         self.assertIn(ref, paid_list)
         _, pending_list, _ = self.request('/admin/kitOrders.php?status=Payment+Pending')
