@@ -57,7 +57,7 @@ class MemberAuthHttpTest(unittest.TestCase):
             self.mail.unlink()
         except FileNotFoundError:
             pass
-        with closing(sqlite3.connect(self.dbPath)) as db, db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS member_auth_requests (id INTEGER PRIMARY KEY, email_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, requested_at INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS member_auth_tokens (token_hash TEXT PRIMARY KEY, member_uuid TEXT NOT NULL REFERENCES membership_applications(application_uuid) ON DELETE CASCADE, email_hash TEXT NOT NULL, issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)")
             db.execute("DELETE FROM member_auth_requests")
@@ -101,7 +101,7 @@ class MemberAuthHttpTest(unittest.TestCase):
     def testHashOnlyAndExplicitConfirmation(self):
         self.requestLink("one@example.invalid")
         token = self.token()
-        with closing(sqlite3.connect(self.dbPath)) as db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db:
             self.assertEqual(hashlib.sha256(token.encode()).hexdigest(),
                              db.execute("SELECT token_hash FROM member_auth_tokens").fetchone()[0])
         browser = Browser(self.url)
@@ -126,7 +126,7 @@ class MemberAuthHttpTest(unittest.TestCase):
         new = self.token()
         self.assertNotEqual(old, new)
         self.assertIn("invalid, expired or already used", self.confirm(Browser(self.url), old)[1])
-        with closing(sqlite3.connect(self.dbPath)) as db, db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             db.execute("UPDATE member_auth_tokens SET expires_at = 0")
         self.assertIn("invalid, expired or already used", self.confirm(Browser(self.url), new)[1])
         for _ in range(4):
@@ -137,7 +137,7 @@ class MemberAuthHttpTest(unittest.TestCase):
         self.requestLink("two@example.invalid")
         browser = Browser(self.url)
         self.assertEqual(303, self.confirm(browser, self.token())[0])
-        with closing(sqlite3.connect(self.dbPath)) as db, db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             db.execute("UPDATE membership_applications SET email = 'changed@example.invalid' WHERE application_uuid = 'member-two'")
         self.assertEqual(303, browser.open("/my-membership/account.php")[0])
 
