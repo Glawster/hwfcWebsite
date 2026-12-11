@@ -1,5 +1,13 @@
 # Current increment
 
+## Release 0.7 — My Membership planning (2026-12-11)
+
+- [PR #11](https://github.com/Glawster/hwfcWebsite/pull/11) integrates production main into release/0.7; GitHub reports merge conflicts. Resolve on the release side, retaining the release-specific CLI, mail and declaration changes. Do not modify production main to resolve this integration.
+- [REQ-012](requirements/features/012-myMembershipPortal.md) captured as ToDo with implementation prompt; REQ-004 reconciled with REQ-010 and portal scope. Authentication ADR pending.
+- Proposed sequence (alpha numbers provisional until checked against all branches and tags): 0.7a2 integration and declaration verification; 0.7a3 authentication; 0.7a4 read-only portal/card; 0.7a5 self-service; 0.7a6 declaration/incomplete-record workflows; 0.7a7 staging and Google Form cutover.
+- First security gate: exclude authentication and declaration verification links from global BCC; review existing declaration flow, shared-email ambiguity, retention and administrator maintenance. Complete regression tests before implementing member access.
+- Version remains 0.7a1 pending integration and version allocation checks. No new runtime code, tests or deployment completed by this planning change.
+
 ## Page panel alignment
 
 - Public sections already use the full standard shell; admin guide panels now use the same width. Retain responsive gutters and intentional compact controls and card grids. Visual verification outstanding.
