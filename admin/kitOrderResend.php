@@ -35,6 +35,8 @@ try {
     } else {
         $_SESSION['admin_error'] = 'The mail service did not accept the email to ' . $to . '. The attempt is recorded below; please try again later.';
     }
+} catch (KitResendRefused $e) {
+    $_SESSION['admin_error'] = $e->getMessage();
 } catch (Throwable $e) {
     error_log('Admin kit resend failed: ' . $reference . ': ' . $e->getMessage());
     $_SESSION['admin_error'] = $e->getMessage() === 'Order not found.' ? 'Order not found.' : 'The email could not be resent. Please try again.';
