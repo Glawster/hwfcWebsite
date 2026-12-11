@@ -1,5 +1,15 @@
 # Current increment
 
+## 0.7a3 — My Membership authentication (2026-12-11)
+
+- Branch `feature/012-myMembershipAuthentication`, based on integrated release/0.7. Version 0.7a3 requested explicitly; remote branches and v0.7a2/v0.7a3 refs checked, local refs not accessible.
+- REQ-012 InProgress; ADR-004 records passwordless authentication. Added opt-in sign-in, fragment-based deliberate confirmation, hashed single-use tokens, request limits, identity uniqueness checks, isolated sessions and sign-out. Only Active/Lapsed records with permanent ID and unique email are eligible. No personal information displayed.
+- Member sign-in mail bypasses global BCC; existing conduct verification send already bypasses BCC; removed BCC from administrator temporary-password send. Existing conduct GET confirmation and its ordinary log-mode capture remain separate outstanding security work.
+- Staging acceptance reported by the website administrator on 2026-12-11: all five HTTP regression suites pass (admin authentication, kit admin, member import, financial removal and member authentication). Python 3.6.8 and legacy SQLite test compatibility fixes included. Member authentication suite covers generic responses, shared email, token hash, explicit confirmation, sequential replay, rate limiting, revocation, expiry, session isolation, logout and changed email.
+- Manual staging acceptance reported: Code of Conduct email verification, database update and admin display; member sign-in email, browser confirmation and sign-out. Code inspection confirms member authentication, conduct verification and administrator temporary-password send paths omit the global BCC helper. Actual BCC mailbox delivery not independently verified.
+- Approved for integration into development release/0.7 only. Keep portal disabled by default; do not enable on production until live BCC exclusion, parallel token consumption, idle/absolute session expiry, browser/mobile and hosting log checks, declaration GET/token logging hardening, and retention/cleanup review pass. OMP/linter checks not independently run. REQ-012 remains InProgress.
+- Next development increment: 0.7a4, read-only dashboard and virtual card; no member data exposed by 0.7a3. No production deployment.
+
 ## Release 0.7 — My Membership planning (2026-12-11)
 
 - [PR #11](https://github.com/Glawster/hwfcWebsite/pull/11) integrates production main into release/0.7. Conflicts resolved on release/0.7 by merging `origin/main` (0.6.1 and 0.6.2); production main was not modified.

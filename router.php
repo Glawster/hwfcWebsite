@@ -20,9 +20,12 @@ foreach ($privatePrefixes as $prefix) {
     }
 }
 
-$file = __DIR__ . $path;
-if ($path !== '/' && is_file($file)) {
-    return false;
+// PHP's development server otherwise falls back to the nearest index.php for
+// missing script URLs. Preserve a real 404 for removed or mistyped endpoints.
+$root = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? __DIR__), '/');
+if (preg_match('/\.php$/iD', $path) && !is_file($root . $path)) {
+    http_response_code(404);
+    exit('Not Found');
 }
 
 return false;
