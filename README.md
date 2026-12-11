@@ -14,12 +14,14 @@ The site is intended to be the authoritative source of permanent club informatio
 - `/about/` — About HWFC
 - `/contact/` — Club contact form and contact routes
 - `/kit/` — Member kit ordering during configured windows
+- `/members/` — Membership applications and existing-member declarations
+- `/code-of-conduct/` — Club Code of Conduct
 
 Design and content specifications are stored under `documentation/`.
 
 ## Current Status
 
-Phase 1 site implementation is now in place.
+Phase 1 site implementation is now in place. Current repository release: [0.6.1](documentation/v0.6.1.md). Production deployment and final verification are tracked separately.
 
 The implementation is deliberately lightweight:
 
