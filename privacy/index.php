@@ -18,7 +18,7 @@ $activeNav = '';
 <section class="section"><div class="shell narrow">
 <h2>1. Introduction</h2>
 <p>Hillsborough Walking Football Club is committed to protecting the privacy and personal information of our members, volunteers and website visitors.</p>
-<p>We collect and use personal information to help us run the club, communicate with members and provide a safe, welcoming environment for everyone taking part in walking football.</p>
+<p>We collect and use personal information to help us run the club, communicate with members and provide a safe, welcoming environment for all taking part in walking football.</p>
 <p>This policy explains what information we collect, why we collect it, how we look after it and your rights under UK data protection legislation, including the UK General Data Protection Regulation (UK GDPR) and Data Protection Act 2018.</p>
 <h2>2. Who We Are</h2>
 <p>Hillsborough Walking Football Club is responsible for deciding how and why personal information is used in connection with its activities.</p>
