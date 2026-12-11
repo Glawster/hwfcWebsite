@@ -22,16 +22,16 @@ import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
-from zoneinfo import ZoneInfo
+from httpTestCompat import londonToday
 
 ROOT = Path(__file__).resolve().parents[1]
 PHP = os.environ.get('HWFC_TEST_PHP', 'php')
-TODAY = datetime.now(ZoneInfo('Europe/London')).date()
+TODAY = londonToday()
 
 
 def expiryCalculate(start):
     """Expiry for a start date: one year later less a day, as PHP's '+1 year -1 day'."""
-    d = date.fromisoformat(start)
+    d = datetime.strptime(start, '%Y-%m-%d').date()
     nxt = date(d.year + 1, 3, 1) if (d.month, d.day) == (2, 29) else d.replace(year=d.year + 1)
     return (nxt - timedelta(days=1)).isoformat()
 
@@ -99,7 +99,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
             path.unlink()
         openDb = [PHP, '-r', f"require '{ROOT}/members/lib/memberDb.php'; hwfcMemberDb();"]
         subprocess.run(openDb, env=self.env, check=True)
-        with closing(sqlite3.connect(self.dbPath)) as db, db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             # The pre-REQ-010 layout, as found on the live site: no Member Since column, plus financial data.
             db.execute('ALTER TABLE membership_applications DROP COLUMN member_since_date')
             for column in ["payment_frequency TEXT NOT NULL DEFAULT 'Not Set'", "payment_status TEXT NOT NULL DEFAULT 'Not Recorded'",
@@ -163,17 +163,17 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
                                                          'membershipStartDate': start or '', 'status': status})
 
     def row(self, key):
-        with closing(sqlite3.connect(self.dbPath)) as db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db:
             db.row_factory = sqlite3.Row
             return dict(db.execute('SELECT * FROM membership_applications WHERE application_uuid = ?', (UUIDS[key],)).fetchone())
 
     def events(self, event, key=None):
-        with closing(sqlite3.connect(self.dbPath)) as db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db:
             sql = 'SELECT details FROM membership_audit WHERE event_type = ?' + (' AND application_uuid = ?' if key else '') + ' ORDER BY id'
             return [json.loads(d) if d else None for (d,) in db.execute(sql, (event, UUIDS[key]) if key else (event,))]
 
     def remove(self, *args):
-        return subprocess.run([PHP, str(ROOT / 'scripts/removeFinancialData.php'), *args], env=self.env, capture_output=True, text=True)
+        return subprocess.run([PHP, str(ROOT / 'scripts/removeFinancialData.php'), *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
     def assertNoFinancialPages(self, history=True):
         """History still lists old payment entries until the removal command cleans them."""
@@ -275,7 +275,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
 
     def addApplication(self, key, first, last, dob, email):
         UUIDS[key] = 'eeeeeeeeee' + hashlib.md5(key.encode()).hexdigest()[:22]
-        with closing(sqlite3.connect(self.dbPath)) as db, db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             db.execute("""INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode,
                 email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version,
                 submitted_at, updated_at, status, health_relevant, health_details)
@@ -315,8 +315,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
                          tuple(member[k] for k in ['membership_id', 'status', 'member_since_date', 'membership_start_date', 'membership_expiry_date']))
         self.assertEqual((' ann ', 'EXPIRED', '9 New Road', 'ann.new@example.test', 'Rejoiner health note'),
                          tuple(member[k] for k in ['first_name', 'last_name', 'address', 'email', 'health_details']))
-        self.assertIn(f'Rejoined {date.fromisoformat(rejoin).strftime("%d/%m/%Y")} from application EEEEEEEEEE', member['admin_notes'])
-        with closing(sqlite3.connect(self.dbPath)) as db:
+        self.assertIn(f'Rejoined {datetime.strptime(rejoin, '%Y-%m-%d').date().strftime("%d/%m/%Y")} from application EEEEEEEEEE', member['admin_notes'])
+        with closing(sqlite3.connect(str(self.dbPath))) as db:
             self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_applications WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
             self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_audit WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
         self.assertEqual(1, len(self.events('application_submitted', 'expired')), 'the application history moves to the member')
@@ -368,10 +368,10 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         [backup] = self.private.glob('membersBackupBeforeFinancialRemoval-*.sqlite')
         self.assertIn(f'Backup written: {backup}', run.stdout)
         self.assertEqual(0o600, stat.S_IMODE(backup.stat().st_mode))
-        with closing(sqlite3.connect(backup)) as db:
+        with closing(sqlite3.connect(str(backup))) as db:
             self.assertEqual(1, db.execute('SELECT COUNT(*) FROM membership_payments').fetchone()[0])
 
-        with closing(sqlite3.connect(self.dbPath)) as db:
+        with closing(sqlite3.connect(str(self.dbPath))) as db:
             tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             columns = {r[1] for r in db.execute('PRAGMA table_info(membership_applications)')}
             details = ' '.join(r[0] or '' for r in db.execute('SELECT details FROM membership_audit'))
