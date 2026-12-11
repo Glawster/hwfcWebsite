@@ -315,7 +315,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
                          tuple(member[k] for k in ['membership_id', 'status', 'member_since_date', 'membership_start_date', 'membership_expiry_date']))
         self.assertEqual((' ann ', 'EXPIRED', '9 New Road', 'ann.new@example.test', 'Rejoiner health note'),
                          tuple(member[k] for k in ['first_name', 'last_name', 'address', 'email', 'health_details']))
-        self.assertIn(f'Rejoined {datetime.strptime(rejoin, '%Y-%m-%d').date().strftime("%d/%m/%Y")} from application EEEEEEEEEE', member['admin_notes'])
+        rejoinDisplay = datetime.strptime(rejoin, '%Y-%m-%d').strftime('%d/%m/%Y')
+        self.assertIn(f'Rejoined {rejoinDisplay} from application EEEEEEEEEE', member['admin_notes'])
         with closing(sqlite3.connect(str(self.dbPath))) as db:
             self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_applications WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
             self.assertEqual(0, db.execute('SELECT COUNT(*) FROM membership_audit WHERE application_uuid = ?', (UUIDS['again'],)).fetchone()[0])
