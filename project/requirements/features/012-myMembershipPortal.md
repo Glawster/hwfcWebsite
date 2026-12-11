@@ -2,7 +2,7 @@
 
 ## Status
 
-ToDo
+InProgress
 
 ## Outcome
 
@@ -54,7 +54,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 ## Dependencies and decisions
 
 - REQ-004 and REQ-006 for record maintenance, declarations and identity review; REQ-003 for administrator protection; REQ-005 for privacy; REQ-010 for membership status and financial exclusions.
-- Record authentication/session architecture and token delivery decisions in an ADR before implementation.
+- [ADR-004](../../adr/004-memberEmailSignIn.md) defines the authentication/session architecture and token delivery decisions.
 - REQ-011 schema conversion is separate; coordinate migrations and avoid incompatible concurrent changes.
 
 ## Verification
@@ -65,5 +65,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 - Run existing PHP syntax and HTTP regression suites, OMP checks and staging acceptance with synthetic data before production.
 
 ## Change history
+
+- 2026-12-11: started authentication increment 0.7a3; ADR-004 recorded.
 
 - 2026-12-11: created — split member-facing portal and virtual card from REQ-004 for release 0.7; preserve REQ-010 financial exclusions.
