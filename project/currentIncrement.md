@@ -1,9 +1,10 @@
 # Current increment
 
-## 0.6.2a1 — consistent page panel widths
+## Release 0.6.2 — 2026-12-11
 
 - Carry the full-width public section rule from 0.7 back to the 0.6.1 release baseline; remove the narrower admin guide panel limit. Retain responsive gutters, readable paragraph lengths and intentional compact login forms or card grids.
-- Visual verification outstanding; do not deploy until checked.
+- Replace “for everyone” with “for all” in the Privacy Policy.
+- Visual verification outstanding; production deployment not confirmed. See `documentation/v0.6.2.md`.
 
 ## Release 0.6.1 — 2026-12-11
 
