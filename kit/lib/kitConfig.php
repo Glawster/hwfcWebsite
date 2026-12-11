@@ -26,7 +26,7 @@ function kitLoadConfig(): array
 
 /**
  * Adds a Bcc header for the optional site-wide "bccEmail" in the kit configuration, so an
- * administrator receives a copy of every email the website sends. Missing or unreadable
+ * administrator receives a copy of eligible operational emails. Never use for authentication credentials. Missing or unreadable
  * configuration, or a message already addressed to that address, adds nothing.
  */
 function kitMailHeadersWithBcc(array $headers, string $to): array
