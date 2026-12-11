@@ -21,6 +21,7 @@ import urllib.request
 import uuid
 import zipfile
 from xml.sax.saxutils import escape
+from httpTestCompat import legacyMemberColumnRemove
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -434,7 +435,7 @@ class MemberImportHttpTest(unittest.TestCase):
         open_db = f"require '{ROOT}/members/lib/memberDb.php'; hwfcMemberDb();"
         subprocess.run([php, '-r', open_db], env=dict(os.environ, HWFC_MEMBER_DB=str(db_path)), check=True)
         with sqlite3.connect(str(db_path)) as db:
-            db.execute('ALTER TABLE membership_applications DROP COLUMN form_answers')
+            legacyMemberColumnRemove(db, 'form_answers')
             db.execute("INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode, email, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version, submitted_at, updated_at, admin_notes) VALUES ('c'||hex(randomblob(15)), 'Old', 'Import', '1950-01-02', 'A', 'B', 'old@example.test', '1', 'email', 'C', 'R', '1', 'v', 't', 't', ?)",
                        ('Imported from the Member Responses Google Form (spreadsheet row 4).\nMembership type: Playing member\nClub WhatsApp group: Yes\nPhotographs or videos answer: Please ask me first\nCommittee to call back',))
         subprocess.run([php, '-r', open_db], env=dict(os.environ, HWFC_MEMBER_DB=str(db_path)), check=True)
