@@ -1,5 +1,6 @@
 """Compatibility helpers for HTTP regression tests on the Python 3.6 hosting runtime."""
 import os
+import re
 import time
 from datetime import date
 
@@ -22,3 +23,29 @@ def londonToday():
         else:
             os.environ["TZ"] = previous
         time.tzset()
+
+
+def legacyMemberColumnRemove(db, column):
+    """Build an empty legacy fixture without requiring SQLite DROP COLUMN.
+
+    Preserve the original table definition, constraints and explicit indexes.
+    Only the two known nullable TEXT columns may be removed, before seeding.
+    """
+    if column not in ("form_answers", "member_since_date"):
+        raise ValueError("Unexpected fixture column")
+    if db.execute("SELECT COUNT(*) FROM membership_applications").fetchone()[0]:
+        raise ValueError("Legacy fixture must be empty")
+    schema = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'membership_applications'"
+    ).fetchone()[0]
+    schema, count = re.subn(r",\s*" + column + r"\s+TEXT(?=\s*[,)])", "", schema)
+    if count != 1:
+        raise ValueError("Expected one nullable legacy fixture column")
+    indexes = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'index' "
+        "AND tbl_name = 'membership_applications' AND sql IS NOT NULL"
+    ).fetchall()
+    db.execute("DROP TABLE membership_applications")
+    db.execute(schema)
+    for (sql,) in indexes:
+        db.execute(sql)
