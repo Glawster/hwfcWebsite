@@ -21,6 +21,10 @@ then merged into `main` with a merge commit and tagged with that alpha version.
 A final release (`0.6`) is a commit on `main` that removes the alpha suffix and
 adds `documentation/vX.Y.md`, tagged `vX.Y`. `main` is what the live site runs.
 
+## Page layout
+
+All full-page content panels use the standard responsive 1180px shell, aligned with the header and footer. Do not apply narrower maximum widths to section or panel containers. Running text, individual controls, login forms and intentional multi-column cards may retain appropriate widths. Check alignment on desktop and mobile.
+
 ## Website typography
 
 Use Title Case for all visible headings and form field labels, including fieldset legends and table headings, on the public website and administration pages. Capitalise the initial letter of each word consistently (for example, `First Name`, `Date Of Birth`, `Code Of Conduct`); preserve established acronyms such as HWFC, ID, GDPR and proper names. Write new UI strings accordingly. The shared stylesheet provides a capitalisation fallback. Do not capitalise user-entered values, body copy or validation messages. Use normal sentence case for full-sentence checkbox/radio declarations, consent statements and question-style legends; use the `sentenceCase` class for other sentence-style labels or legends. Preserve proper nouns and acronyms.
