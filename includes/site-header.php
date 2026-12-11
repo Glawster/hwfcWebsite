@@ -10,6 +10,7 @@ $navItems = [
     'mens' => ['/mens/', "Men's"],
     'ladies' => ['/ladies/', "Ladies'"],
     'members' => ['/members/', 'Members'],
+    ...(getenv('HWFC_MEMBER_AUTH_ENABLED') === '1' ? ['myMembership' => ['/my-membership/', 'My Membership']] : []),
     'kit' => ['/kit/', 'Kit'],
     'about' => ['/about/', 'About'],
     'contact' => ['/contact/', 'Contact'],

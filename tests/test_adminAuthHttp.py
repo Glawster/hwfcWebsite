@@ -86,7 +86,7 @@ class AdminAuthHttpTest(unittest.TestCase):
             raise RuntimeError('PHP test server did not start')
         created = cls.admin_cli('club.admin', password=PASSWORD)
         assert created.returncode == 0, created.stderr
-        with closing(sqlite3.connect(cls.db_path)) as db, db:
+        with closing(sqlite3.connect(str(cls.db_path))) as db, db:
             db.execute("""INSERT INTO membership_applications (application_uuid, first_name, last_name, date_of_birth, address, postcode, email, phone,
                 preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version, submitted_at, updated_at)
                 VALUES (?, 'Test', 'Member', '1955-01-01', '1 Test Street', 'TE1 1ST', 'member@example.invalid', '07700 900123', 'email',
@@ -102,22 +102,22 @@ class AdminAuthHttpTest(unittest.TestCase):
     @classmethod
     def admin_cli(cls, *args, password=None, confirm=True):
         return subprocess.run([PHP, str(ROOT / 'scripts/createAdmin.php'), *(['--confirm'] if confirm else []), *args], env=cls.env, input=(password + '\n') if password is not None else '',
-                              capture_output=True, text=True)
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
     def setUp(self):
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             db.execute('DELETE FROM admin_login_log')
             db.execute("UPDATE admins SET active = 1 WHERE username = 'club.admin'")
 
     def events(self, event):
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             return [row[0] for row in db.execute('SELECT username FROM admin_login_log WHERE event_type = ?', (event,))]
 
     def admin_pages(self):
         return sorted(p.name for p in (ROOT / 'admin').glob('*.php') if p.name not in PUBLIC_ADMIN_PAGES)
 
     def test_every_admin_page_requires_sign_in(self):
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             notes_before = db.execute('SELECT admin_notes FROM membership_applications').fetchone()[0]
         browser = Browser(self.url)
         pages = self.admin_pages()
@@ -131,7 +131,7 @@ class AdminAuthHttpTest(unittest.TestCase):
                 status, body, _ = browser.open(f'/admin/{page}', {'id': UUID, 'adminNotes': 'Changed without signing in'})
                 self.assertEqual(403, status)
                 self.assertIn('Administrator login required', body)
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             self.assertEqual(notes_before, db.execute('SELECT admin_notes FROM membership_applications').fetchone()[0])
 
     def test_sign_in_opens_admin_and_records_user_as_actor(self):
@@ -150,7 +150,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         self.assertIn('Club Administration', page)
         csrf = browser.csrf(f'/admin/member.php?id={UUID}&tab=notes')
         self.assertEqual(302, browser.open('/admin/memberNotes.php', {'csrf': csrf, 'id': UUID, 'adminNotes': 'Signed-in note'})[0])
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             details = db.execute("SELECT details FROM membership_audit WHERE event_type = 'admin_notes_updated'").fetchone()[0]
         self.assertIn('"actor":"club.admin"', details)
         self.assertEqual(['club.admin'], self.events('login_success'))
@@ -284,7 +284,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         self.assertNotEqual(first, second)
         self.assertEqual(401, Browser(self.url).login('gen.admin', first)[0])
         self.assertEqual(302, Browser(self.url).login('gen.admin', second)[0])
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             stored = ' '.join(str(v) for row in db.execute('SELECT * FROM admins') for v in row)
             stored += ' '.join(str(v) for row in db.execute('SELECT * FROM admin_login_log') for v in row)
         self.assertNotIn(second, stored)
@@ -310,7 +310,7 @@ class AdminAuthHttpTest(unittest.TestCase):
                                                     'password': new, 'repeat': new if repeat is None else repeat})
 
     def account(self, username):
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             db.row_factory = sqlite3.Row
             return dict(db.execute('SELECT * FROM admins WHERE username = ?', (username,)).fetchone())
 
@@ -379,7 +379,7 @@ class AdminAuthHttpTest(unittest.TestCase):
     def test_expired_temporary_password_cannot_sign_in(self):
         self.assertEqual(0, self.admin_cli('--email', 'late@example.invalid', 'late.admin').returncode)
         temporary = self.temporary_password('late@example.invalid')
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             db.execute("UPDATE admins SET temporary_expires_at = '2026-01-01T00:00:00+00:00' WHERE username = 'late.admin'")
         status, page, _ = Browser(self.url).login('late.admin', temporary)
         self.assertEqual(401, status)
@@ -466,7 +466,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         dry = self.admin_cli('--email', 'dry.run@example.test', 'dry.run', confirm=False)
         self.assertEqual(0, dry.returncode, dry.stderr)
         self.assertIn('Dry run: would create administrator dry.run with email dry.run@example.test', dry.stdout)
-        with closing(sqlite3.connect(self.db_path)) as db:
+        with closing(sqlite3.connect(str(self.db_path))) as db:
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM admins WHERE username = 'dry.run'").fetchone()[0])
         disable = self.admin_cli('--disable', 'club.admin', confirm=False)
         self.assertIn('Dry run: would disable administrator club.admin', disable.stdout)
@@ -478,14 +478,14 @@ class AdminAuthHttpTest(unittest.TestCase):
     def testSeedCommandIsDryRunWithoutConfirm(self):
         env = dict(self.env, HWFC_ALLOW_TEST_DATA='1')
         seed = [PHP, str(ROOT / 'scripts/seedTestData.php')]
-        dry = subprocess.run(seed, env=env, capture_output=True, text=True)
+        dry = subprocess.run(seed, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(0, dry.returncode, dry.stderr)
         self.assertIn('would remove 0 existing test member(s) and seed 6 test members', dry.stdout)
-        with closing(sqlite3.connect(self.db_path)) as db:
+        with closing(sqlite3.connect(str(self.db_path))) as db:
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM membership_applications WHERE admin_notes = 'TEST DATA - safe to delete'").fetchone()[0])
-        self.assertEqual(0, subprocess.run(seed + ['-y'], env=env, capture_output=True).returncode)
-        self.assertEqual(0, subprocess.run(seed + ['--reset', '--confirm'], env=env, capture_output=True).returncode)
-        self.assertEqual(1, subprocess.run(seed + ['--dry-run'], env=env, capture_output=True).returncode)
+        self.assertEqual(0, subprocess.run(seed + ['-y'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode)
+        self.assertEqual(0, subprocess.run(seed + ['--reset', '--confirm'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode)
+        self.assertEqual(1, subprocess.run(seed + ['--dry-run'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode)
 
     def test_account_script_manages_accounts_without_exposing_passwords(self):
         short = self.admin_cli('short.pass', password='too short')
@@ -502,7 +502,7 @@ class AdminAuthHttpTest(unittest.TestCase):
         listing = self.admin_cli('--list').stdout
         self.assertIn('club.admin', listing)
         self.assertIn('second.admin', listing)
-        with closing(sqlite3.connect(self.db_path)) as db, db:
+        with closing(sqlite3.connect(str(self.db_path))) as db, db:
             hashes = ' '.join(row[0] for row in db.execute('SELECT password_hash FROM admins'))
         self.assertNotIn('replacement', hashes)
         self.assertTrue(all(h.startswith('$2y$') for h in hashes.split()))

@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+from httpTestCompat import londonToday
 
 ROOT = Path(__file__).resolve().parents[1]
 PHP = os.environ.get('HWFC_TEST_PHP', 'php')
@@ -85,7 +85,10 @@ class KitAdminHttpTest(unittest.TestCase):
             if path.is_file():
                 path.unlink()
         for name in ['messages.jsonl', 'fail']:
-            (self.private / name).unlink(missing_ok=True)
+            try:
+                (self.private / name).unlink()
+            except FileNotFoundError:
+                pass
         jar = http.cookiejar.CookieJar()
         self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         self.noredirect = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
@@ -123,7 +126,7 @@ class KitAdminHttpTest(unittest.TestCase):
         return re.search(r'name="csrf" value="([^"]+)"', page)[1]
 
     def record(self, reference, status, date=None, note='', csrf=None):
-        date = date or datetime.now(ZoneInfo('Europe/London')).date().isoformat()
+        date = date or londonToday().isoformat()
         return self.request('/admin/kitOrderStatus.php', {'csrf': csrf or self.csrf(reference), 'ref': reference, 'status': status, 'date': date, 'note': note}, follow=False)
 
     def test_received_order_is_listed_with_status_and_email_state(self):
@@ -163,7 +166,7 @@ class KitAdminHttpTest(unittest.TestCase):
         order = self.place_order()
         ref = order['reference']
         self.assertEqual(['Payment Pending'], [h['status'] for h in order['statusHistory']])
-        today = datetime.now(ZoneInfo('Europe/London')).date().isoformat()
+        today = londonToday().isoformat()
         status, _, headers = self.record(ref, 'Paid', today, 'Matched £25.00 <transfer>')
         self.assertEqual(302, status)
         self.assertEqual(f'/admin/kitOrder.php?ref={ref}&tab=status', headers['Location'])
@@ -211,7 +214,7 @@ class KitAdminHttpTest(unittest.TestCase):
     def test_invalid_status_changes_are_refused_and_change_nothing(self):
         ref = self.place_order()['reference']
         before = (self.orders / f'{ref}.json').read_text()
-        today = datetime.now(ZoneInfo('Europe/London')).date()
+        today = londonToday()
         cases = [
             ('Dispatched', today.isoformat(), '', 'Choose a valid status'),
             ('Shipped', today.isoformat(), '', 'Choose a valid status'),
@@ -247,12 +250,12 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertEqual(['failed'], [e['result'] for e in self.stored(ref)['emails']])
         (self.private / 'fail').unlink()
         retry = [PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php')]
-        dry = subprocess.run(retry, env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        dry = subprocess.run(retry, env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertIn(f'{ref}: would retry (manager=failed', dry.stdout)
         self.assertIn('Dry run: nothing was sent.', dry.stdout)
         self.assertEqual(1, len(self.stored(ref)['emails']))
-        self.assertEqual(1, subprocess.run(retry + ['--dry-run'], env=self.env, cwd=self.webroot, capture_output=True).returncode)
-        proc = subprocess.run(retry + ['--confirm'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        self.assertEqual(1, subprocess.run(retry + ['--dry-run'], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode)
+        proc = subprocess.run(retry + ['--confirm'], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
         saved = self.stored(ref)
         self.assertEqual([('manager', 'failed'), ('manager', 'sent'), ('member', 'sent')], [(e['recipient'], e['result']) for e in saved['emails']])
@@ -262,7 +265,7 @@ class KitAdminHttpTest(unittest.TestCase):
 
     def resend(self, *args):
         return subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--resend-manager', *args],
-                              env=self.env, cwd=self.webroot, capture_output=True, text=True)
+                              env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
     def use_manager_email(self, address):
         original = self.config_path.read_text()
@@ -368,13 +371,13 @@ class KitAdminHttpTest(unittest.TestCase):
         self.record(ref, 'Paid')
         before = len(self.messages())
         command = [PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--resend-member']
-        run = subprocess.run(command + [ref], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        run = subprocess.run(command + [ref], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(0, run.returncode, run.stderr + run.stdout)
         self.assertIn(f'{ref} (Paid) to resend.member@example.invalid: would resend', run.stdout)
         self.assertEqual(before, len(self.messages()))
-        run = subprocess.run(command + ['--open'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        run = subprocess.run(command + ['--open'], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(1, run.returncode)
-        run = subprocess.run(command + ['--confirm', ref], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        run = subprocess.run(command + ['--confirm', ref], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(0, run.returncode, run.stderr + run.stdout)
         self.assertIn('resent', run.stdout)
         sent = self.messages()[before:]
@@ -460,7 +463,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertEqual(['Payment Pending', 'Paid'], [h['status'] for h in self.stored(ref)['statusHistory']])
 
     def anonymise(self, *args, env=None):
-        return subprocess.run([PHP, str(ROOT / 'scripts/anonymiseKitOrders.php'), *map(str, args)], env=env or self.env, capture_output=True, text=True)
+        return subprocess.run([PHP, str(ROOT / 'scripts/anonymiseKitOrders.php'), *map(str, args)], env=env or self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
     def test_anonymised_copies_contain_no_personal_data(self):
         first = self.place_order(name='Jane Privateperson', email='jane.private@example.invalid', phone='07700 900555', notes='Ring my private mobile',
@@ -523,7 +526,7 @@ class KitAdminHttpTest(unittest.TestCase):
         self.assertNotIn('jane.private', page)
         _, listing, _ = self.request('/admin/kitOrders.php?status=all')
         self.assertEqual(3, listing.count('Test Member '))
-        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--confirm'], env=self.env, cwd=self.webroot, capture_output=True, text=True)
+        proc = subprocess.run([PHP, '-d', SINK, str(ROOT / 'kit/retryNotifications.php'), '--confirm'], env=self.env, cwd=self.webroot, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertEqual(5, len(self.messages()))
 
