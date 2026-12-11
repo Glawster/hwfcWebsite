@@ -1,5 +1,10 @@
 # Current increment
 
+## 0.6.2a1 — consistent page panel widths
+
+- Carry the full-width public section rule from 0.7 back to the 0.6.1 release baseline; remove the narrower admin guide panel limit. Retain responsive gutters, readable paragraph lengths and intentional compact login forms or card grids.
+- Visual verification outstanding; do not deploy until checked.
+
 ## Release 0.6.1 — 2026-12-11
 
 - Publish `/code-of-conduct/` with the supplied club document and link from the shared footer and membership form.
