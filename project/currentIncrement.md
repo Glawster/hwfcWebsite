@@ -1,5 +1,13 @@
 # Current increment
 
+## 0.7a3 — My Membership authentication (2026-12-11)
+
+- Branch `feature/012-myMembershipAuthentication`, based on integrated release/0.7. Version 0.7a3 requested explicitly; remote branches and v0.7a2/v0.7a3 refs checked, local refs not accessible.
+- REQ-012 InProgress; ADR-004 records passwordless authentication. Added opt-in sign-in, fragment-based deliberate confirmation, hashed single-use tokens, request limits, identity uniqueness checks, isolated sessions and sign-out. Only Active/Lapsed records with permanent ID and unique email are eligible. No personal information displayed.
+- Member sign-in mail bypasses global BCC; existing conduct verification send already bypasses BCC; removed BCC from administrator temporary-password send. Existing conduct GET confirmation and its ordinary log-mode capture remain separate outstanding security work.
+- New `tests/test_memberAuthHttp.py` covers generic responses, shared email, token hash, confirmation/replay, rate limiting, revocation, expiry, session isolation, logout and changed email. Tests not executed: remote clone unavailable and local PHP lacks PDO SQLite. Concurrent consumption, session timeout, production mail headers and browser JavaScript need further verification.
+- Keep disabled until regression, declaration security, retention cleanup and staging checks pass. No merge, tag or production deployment.
+
 ## Release 0.7 — My Membership planning (2026-12-11)
 
 - [PR #11](https://github.com/Glawster/hwfcWebsite/pull/11) integrates production main into release/0.7. Conflicts resolved on release/0.7 by merging `origin/main` (0.6.1 and 0.6.2); production main was not modified.
