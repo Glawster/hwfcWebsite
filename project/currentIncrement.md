@@ -1,5 +1,9 @@
 # Current increment
 
+## Page panel alignment
+
+- Public sections already use the full standard shell; admin guide panels now use the same width. Retain responsive gutters and intentional compact controls and card grids. Visual verification outstanding.
+
 ## 0.7a1: Command-line confirm flag — branch `release/0.7`
 
 - `scripts/createAdmin.php` (all but `--list`), `scripts/seedTestData.php`, `scripts/removeFinancialData.php`, `scripts/tidyMemberAddresses.php`, `scripts/anonymiseKitOrders.php` and `kit/retryNotifications.php` (retry and `--resend-manager`) are a dry run by default and change data only with `--confirm` (`-y`), per the shared Dry-Run Pattern. `--dry-run` and `--yes` are refused.
