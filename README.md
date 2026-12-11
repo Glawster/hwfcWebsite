@@ -21,7 +21,7 @@ Design and content specifications are stored under `documentation/`.
 
 ## Current Status
 
-Phase 1 site implementation is now in place. Current repository release: [0.6.1](documentation/v0.6.1.md). Production deployment and final verification are tracked separately.
+Phase 1 site implementation is now in place. Current repository release: [0.6.2](documentation/v0.6.2.md). Production deployment and final verification are tracked separately.
 
 The implementation is deliberately lightweight:
 
