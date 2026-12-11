@@ -18,3 +18,6 @@ tests/__pycache__/
 
 # Site-specific settings; the template is config/siteHtaccess.example
 /.htaccess
+
+# PHP CS Fixer cache
+/.php-cs-fixer.cache

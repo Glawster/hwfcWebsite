@@ -2,11 +2,18 @@
 
 ## Release 0.7 — My Membership planning (2026-12-11)
 
-- [PR #11](https://github.com/Glawster/hwfcWebsite/pull/11) integrates production main into release/0.7; GitHub reports merge conflicts. Resolve on the release side, retaining the release-specific CLI, mail and declaration changes. Do not modify production main to resolve this integration.
+- [PR #11](https://github.com/Glawster/hwfcWebsite/pull/11) integrates production main into release/0.7. Conflicts resolved on release/0.7 by merging `origin/main` (0.6.1 and 0.6.2); production main was not modified.
 - [REQ-012](requirements/features/012-myMembershipPortal.md) captured as ToDo with implementation prompt; REQ-004 reconciled with REQ-010 and portal scope. Authentication ADR pending.
 - Proposed sequence (alpha numbers provisional until checked against all branches and tags): 0.7a2 integration and declaration verification; 0.7a3 authentication; 0.7a4 read-only portal/card; 0.7a5 self-service; 0.7a6 declaration/incomplete-record workflows; 0.7a7 staging and Google Form cutover.
 - First security gate: exclude authentication and declaration verification links from global BCC; review existing declaration flow, shared-email ambiguity, retention and administrator maintenance. Complete regression tests before implementing member access.
 - Version remains 0.7a1 pending integration and version allocation checks. No new runtime code, tests or deployment completed by this planning change.
+
+## 0.7a1: Integration of 0.6.1 and 0.6.2 releases (2026-12-11)
+
+- Merged `origin/main` into release/0.7. Conflicted PHP files were re-merged after applying html-beautify and PHP CS Fixer to the base and both sides, so main's formatting commits did not hide release changes.
+- Kept the release/0.7 CLI `--confirm`, `bccEmail` and kit-email resend changes; took main's 0.6.1 wording (Title Case labels, `sentenceCase` question legends, Code of Conduct link text), released documentation status and 0.6.2 panel and privacy changes.
+- REQ-004 keeps the release/0.7 split of member-facing portal scope into REQ-012, with main's 0.6.1 delivery status.
+- Version remains 0.7a1; the next alpha is still to be allocated after checking all branches and tags.
 
 ## Page panel alignment
 
@@ -32,19 +39,27 @@
 
 - Incorporated the 0.6.1a1 declaration code and documentation; retained 0.7a1 version, email and CLI changes. Outstanding verification and membership maintenance work carry forward.
 
-## 0.6.1a1: Code of Conduct — branch `release/0.6.1`
+## Release 0.6.2 — 2026-12-11
+
+- Carry the full-width public section rule from 0.7 back to the 0.6.1 release baseline; remove the narrower admin guide panel limit. Retain responsive gutters, readable paragraph lengths and intentional compact login forms or card grids.
+- Replace “for everyone” with “for all” in the Privacy Policy.
+- Visual verification outstanding; production deployment not confirmed. See `documentation/v0.6.2.md`.
+
+## Release 0.6.1 — 2026-12-11
 
 - Publish `/code-of-conduct/` with the supplied club document and link from the shared footer and membership form.
 - Require explicit unchecked-by-default agreement and reject submissions without it on the server. Record version 1 and UTC acceptance timestamp; migrate existing databases with nullable fields. Display acceptance in member Data Protection; retain recorded acceptance when an older application is merged on rejoin.
 - REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
-- This patch is based on released 0.6, independent of `release/0.7`.
+- This patch is based on released 0.6. The initial declaration changes were carried into `release/0.7`; subsequent typography, formatting and release changes require reconciliation there.
+- Apply shared title-case presentation to headings and form labels, legends and table headers on public and admin pages. Record the convention in `.github/additional-instructions.md`; Full-sentence agreement labels and question legends are exceptions and retain sentence case; visual retest outstanding.
 
-## Membership workflow extension — declaration code committed, verification pending
+## Membership workflow extension — included in 0.6.1, verification pending
 
 - Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited. Opening the link completes the declaration directly; submission and verification show result screens rather than the empty form.
 - Verified unique name/email match records acceptance without changing membership status. No plausible match and no supplied Membership ID creates an incomplete Pending record; conflicting or ambiguous matches go to `/admin/conductReview.php` for administrator attachment or dismissal.
 - Members page and policy links updated; admin member list has acceptance column and filter. Acceptance version/time and audit method are recorded.
-- Outstanding for 0.6.1: direct admin editing, paper declarations, explicit unknown health/photography states, declaration data retention/deletion integration, automated tests and staging verification. Do not deploy this extension until these checks and privacy/security review are complete.
+- Direct admin editing, paper declarations, explicit unknown health/photography states and acceptance counts remain deferred. Declaration data retention/deletion integration, automated tests, formatter checks and final staging verification remain outstanding. Do not deploy this extension until the required privacy/security and verification checks are complete.
+- PHP CS Fixer and html-beautify now format source code through repository configuration and pre-commit hooks.
 - Proposed 0.7 follow-on: secure My Membership email-link access, restricted personal-data self-service, and replacement of routine Google Form updates. Retain import/export for migration and bulk operations.
 - See `documentation/v0.6.1.md`, `documentation/membershipOperations.md` and `documentation/membershipSecretaryGuide.md`.
 

@@ -35,7 +35,7 @@ img { max-width: 100%; }
 
 .shell { width: min(var(--shell), calc(100% - 2rem)); margin-inline: auto; }
 .narrow { max-width: none; }
-/* Sections run the full content width; keep running text to a comfortable line length. */
+/* Panels align to the shared shell; only running text may be constrained. */
 .narrow p { max-width: 75ch; }
 
 .siteHeader {

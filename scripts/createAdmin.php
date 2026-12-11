@@ -71,14 +71,14 @@ function adminCliPassword(): string
 
 $argList = array_slice($argv, 1);
 $confirm = (bool) array_intersect(['--confirm', '-y'], $argList);
-$argList = array_values(array_filter($argList, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
+$argList = array_values(array_filter($argList, fn ($arg) => !in_array($arg, ['--confirm', '-y'], true)));
 $email = null;
 if (($i = array_search('--email', $argList, true)) !== false) {
     $email = $argList[$i + 1] ?? '';
     array_splice($argList, $i, 2);
 }
-$options = array_values(array_filter($argList, fn($arg) => str_starts_with($arg, '--')));
-$args = array_values(array_filter($argList, fn($arg) => !str_starts_with($arg, '--')));
+$options = array_values(array_filter($argList, fn ($arg) => str_starts_with($arg, '--')));
+$args = array_values(array_filter($argList, fn ($arg) => !str_starts_with($arg, '--')));
 $generate = in_array('--generate', $options, true);
 $actions = array_values(array_diff($options, ['--generate']));
 $action = $actions ? substr($actions[0], 2) : 'create';
@@ -88,7 +88,7 @@ $usage = "Usage: php scripts/createAdmin.php [-y|--confirm] --email ADDRESS firs
     . "       php scripts/createAdmin.php [-y|--confirm] [--reset] firstname.lastname   (type a password yourself)\n"
     . "       php scripts/createAdmin.php [-y|--confirm] --disable|--enable firstname.lastname\n"
     . "       php scripts/createAdmin.php --list\n"
-    . "Without --confirm nothing is changed; the command says what it would do.";
+    . 'Without --confirm nothing is changed; the command says what it would do.';
 if (count($actions) > 1 || !in_array($action, ['create', 'reset', 'disable', 'enable', 'list'], true)
     || (($generate || $email !== null) && !in_array($action, ['create', 'reset'], true))) {
     adminCliFail($usage);

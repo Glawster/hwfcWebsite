@@ -32,8 +32,8 @@ require_once __DIR__ . '/../kit/lib/kitOrder.php';
 
 $args = array_slice($argv, 1);
 $dryRun = !array_intersect(['--confirm', '-y'], $args);
-$paths = array_values(array_filter($args, fn($arg) => !in_array($arg, ['--confirm', '-y'], true)));
-if (count($paths) !== 2 || array_filter($paths, fn($arg) => str_starts_with($arg, '-'))) {
+$paths = array_values(array_filter($args, fn ($arg) => !in_array($arg, ['--confirm', '-y'], true)));
+if (count($paths) !== 2 || array_filter($paths, fn ($arg) => str_starts_with($arg, '-'))) {
     fwrite(STDERR, "Usage: php scripts/anonymiseKitOrders.php [-y|--confirm] <sourceOrderDir> <destinationOrderDir>\n");
     fwrite(STDERR, "Without --confirm it only lists the copies it would write.\n");
     exit(1);
@@ -71,7 +71,7 @@ foreach (glob($source . '/*.json') ?: [] as $path) {
         fwrite(STDERR, "Skipped an unreadable order file.\n");
     }
 }
-usort($orders, fn($a, $b) => [$a['submittedAt'] ?? '', $a['reference']] <=> [$b['submittedAt'] ?? '', $b['reference']]);
+usort($orders, fn ($a, $b) => [$a['submittedAt'] ?? '', $a['reference']] <=> [$b['submittedAt'] ?? '', $b['reference']]);
 if (count($orders) > 999) {
     fwrite(STDERR, "Too many orders to number uniquely (maximum 999).\n");
     exit(1);

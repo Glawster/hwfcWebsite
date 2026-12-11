@@ -26,18 +26,18 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 try {
     $db = hwfcMemberDb();
     $stmt = $db->prepare(<<<'SQL'
-SELECT application_uuid AS applicationUuid,
-       membership_id AS membershipId,
-       first_name AS firstName,
-       last_name AS lastName,
-       preferred_name AS preferredName,
-       email,
-       membership_expiry_date AS membershipExpiryDate,
-       status
-FROM membership_applications
-WHERE application_uuid = :uuid
-LIMIT 1
-SQL);
+        SELECT application_uuid AS applicationUuid,
+               membership_id AS membershipId,
+               first_name AS firstName,
+               last_name AS lastName,
+               preferred_name AS preferredName,
+               email,
+               membership_expiry_date AS membershipExpiryDate,
+               status
+        FROM membership_applications
+        WHERE application_uuid = :uuid
+        LIMIT 1
+        SQL);
     $stmt->execute([':uuid' => $uuid]);
     $member = $stmt->fetch();
 
@@ -73,39 +73,57 @@ $mailto = 'mailto:' . $message['to'] . '?subject=' . rawurlencode($message['subj
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
-<main class="adminMain"><div class="adminShell">
-    <p><a class="textLink" href="/admin/member.php?id=<?= reminderEsc($uuid) ?>">← Back To Member</a></p>
-    <p class="eyebrow">Membership Renewal</p>
-    <h1>Reminder Email</h1>
-
-    <section class="adminDetailPanel">
-        <h2><?= reminderEsc($name) ?></h2>
-        <dl class="adminDetailGrid">
-            <div><dt>Membership ID</dt><dd><strong><?= reminderEsc($member['membershipId']) ?></strong></dd></div>
-            <div><dt>Email</dt><dd><?= reminderEsc($member['email']) ?></dd></div>
-            <div><dt>Membership Status</dt><dd><?= reminderEsc($member['status']) ?></dd></div>
-            <div><dt>Expiry Date</dt><dd><?= reminderEsc((string) $member['membershipExpiryDate']) ?></dd></div>
-        </dl>
-
-        <h3>Email Preview</h3>
-        <p><strong><?= reminderEsc($message['subject']) ?></strong></p>
-        <pre style="white-space:pre-wrap"><?= reminderEsc($message['body']) ?></pre>
-
-        <?php if ($sentRecord): ?>
-            <div class="adminSuccess">A renewal reminder has previously been marked as sent.</div>
-        <?php endif; ?>
-
-        <div class="adminActionRow">
-            <a class="button buttonPrimary" href="<?= reminderEsc($mailto) ?>">Open Reminder In Email Client</a>
-            <form method="post" action="/admin/memberRenewalReminderComplete.php">
-                <input type="hidden" name="csrf" value="<?= reminderEsc($_SESSION['admin_csrf']) ?>">
-                <input type="hidden" name="id" value="<?= reminderEsc($uuid) ?>">
-                <button class="button buttonSecondary" type="submit">Mark Reminder Sent</button>
-            </form>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?>
         </div>
-        <p class="adminHelp">Open the prepared reminder, send it from your normal mail client, then mark it sent here so the membership audit record is complete.</p>
-    </section>
-</div></main>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell">
+            <p><a class="textLink" href="/admin/member.php?id=<?= reminderEsc($uuid) ?>">← Back To Member</a></p>
+            <p class="eyebrow">Membership Renewal</p>
+            <h1>Reminder Email</h1>
+
+            <section class="adminDetailPanel">
+                <h2><?= reminderEsc($name) ?></h2>
+                <dl class="adminDetailGrid">
+                    <div>
+                        <dt>Membership ID</dt>
+                        <dd><strong><?= reminderEsc($member['membershipId']) ?></strong></dd>
+                    </div>
+                    <div>
+                        <dt>Email</dt>
+                        <dd><?= reminderEsc($member['email']) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Membership Status</dt>
+                        <dd><?= reminderEsc($member['status']) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Expiry Date</dt>
+                        <dd><?= reminderEsc((string) $member['membershipExpiryDate']) ?></dd>
+                    </div>
+                </dl>
+
+                <h3>Email Preview</h3>
+                <p><strong><?= reminderEsc($message['subject']) ?></strong></p>
+                <pre style="white-space:pre-wrap"><?= reminderEsc($message['body']) ?></pre>
+
+                <?php if ($sentRecord): ?>
+                <div class="adminSuccess">A renewal reminder has previously been marked as sent.</div>
+                <?php endif; ?>
+
+                <div class="adminActionRow">
+                    <a class="button buttonPrimary" href="<?= reminderEsc($mailto) ?>">Open Reminder In Email Client</a>
+                    <form method="post" action="/admin/memberRenewalReminderComplete.php">
+                        <input type="hidden" name="csrf" value="<?= reminderEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="id" value="<?= reminderEsc($uuid) ?>">
+                        <button class="button buttonSecondary" type="submit">Mark Reminder Sent</button>
+                    </form>
+                </div>
+                <p class="adminHelp">Open the prepared reminder, send it from your normal mail client, then mark it sent here so the membership audit record is complete.</p>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

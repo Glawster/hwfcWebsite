@@ -130,7 +130,7 @@ The solution must support the club's data-protection obligations, including tran
 
 ## Dependencies and decisions
 
-- Direct administrator editing and existing-member declarations are targeted for 0.6.1; member self-service is targeted for 0.7 pending security and privacy verification. This sequencing is a proposed implementation plan.
+- Existing-member declarations are included in 0.6.1. Direct administrator editing, incomplete-record handling and paper declarations remain outstanding; member self-service is specified in [REQ-012](012-myMembershipPortal.md) and targeted for 0.7 pending security and privacy verification.
 - REQ-010 supersedes historic payment-tracking provisions in this requirement; this extension does not reintroduce financial tracking.
 
 - REQ-003 Admin Authentication is required before private member-management functions are made available in production.
@@ -171,6 +171,7 @@ The solution must support the club's data-protection obligations, including tran
 ## Change history
 
 - 2026-12-11: reconcile active scope and verification with REQ-010; move member-facing self-service and virtual card to REQ-012, retaining superseded criterion numbers for traceability.
+- 2026-12-11: included declaration implementation in 0.6.1; requirement remains InProgress pending remaining work and verification.
 
 - 2026-12-10: clarify existing-member declaration mandatory first name, last name, email and agreement; Membership ID optional. Email verification, conservative matching, incomplete Pending creation and administrator review implemented in development on 0.6.1; verification, incomplete-field handling, direct editing and retention integration outstanding.
 

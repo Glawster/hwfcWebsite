@@ -60,7 +60,7 @@ $subject = 'HWFC website enquiry: ' . $topics[$topic];
 $body = "A new enquiry was submitted through the HWFC website.\n\n";
 $body .= "Name: {$cleanName}\n";
 $body .= "Email: {$cleanEmail}\n";
-$body .= "Phone: " . ($cleanPhone !== '' ? $cleanPhone : 'Not provided') . "\n";
+$body .= 'Phone: ' . ($cleanPhone !== '' ? $cleanPhone : 'Not provided') . "\n";
 $body .= "Enquiry type: {$topics[$topic]}\n\n";
 $body .= "Message:\n{$message}\n";
 

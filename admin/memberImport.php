@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $selectedRows = array_map('intval', array_filter((array) ($_POST['rows'] ?? []), 'is_string'));
         $selected = array_values(array_filter(
             $preview['candidates'],
-            static fn(array $candidate): bool => in_array($candidate['result'], ['New', 'Update'], true) && in_array($candidate['rowNumber'], $selectedRows, true),
+            static fn (array $candidate): bool => in_array($candidate['result'], ['New', 'Update'], true) && in_array($candidate['rowNumber'], $selectedRows, true),
         ));
         if (!$selected) {
             throw new RuntimeException('Select at least one row to import or update.');
@@ -146,141 +146,172 @@ $actionable = $counts['New'] + $counts['Update'];
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?></div></header>
-<main class="adminMain"><div class="adminShell">
-    <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
-    <p class="eyebrow">Members</p>
-    <h1>Member Import/Export</h1>
-    <p class="lead">Import members from the club's member responses Google Form, update existing members, or export the register as CSV. Review the preview before anything is saved.</p>
-
-    <?php if ($flash): ?><div class="adminSuccess" role="status"><?= importEsc($flash) ?></div><?php endif; ?>
-    <?php if ($error): ?><div class="adminError" role="alert"><?= importEsc($error) ?></div><?php endif; ?>
-
-    <?php if (!$candidates): ?>
-    <section class="adminDetailPanel">
-        <h2>Upload Member Responses</h2>
-        <form method="post" action="/admin/memberImport.php" enctype="multipart/form-data" class="adminMembershipForm">
-            <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
-            <input type="hidden" name="action" value="preview">
-            <label>Member Responses Spreadsheet
-                <input type="file" name="memberSpreadsheet" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
-            </label>
-            <label>Default Membership Start Date <span class="adminHelp">(optional)</span>
-                <input type="date" name="defaultStartDate">
-            </label>
-            <p class="adminHelp">Used for rows without a “Membership start date” column value. Expiry is set to one year less a day after the start date.</p>
-            <label class="adminCheckboxLabel"><input type="checkbox" name="updateExisting" value="1"> Update existing members matched by Membership ID</label>
-            <p class="adminHelp">Use with an edited Export CSV. Changed values are shown for review before anything is saved. Blank cells leave values unchanged.</p>
-            <p class="adminHelp">Use “Hillsborough Walking Football Club – Member Responses” downloaded from Google Sheets as Microsoft Excel (.xlsx) or as CSV for the Form Responses sheet. The column headings must match the form.</p>
-            <button class="button buttonPrimary" type="submit">Preview Import</button>
-        </form>
-    </section>
-
-    <section class="adminDetailPanel">
-        <h2>How The Import Works</h2>
-        <ul>
-            <li>New members are added as <strong>Pending</strong>. Accept each one from their member record to allocate a Membership ID.</li>
-            <li>Rows matching an existing member by name and date of birth or email address, or by Membership ID, are skipped. Existing records are not changed unless you tick update mode.</li>
-            <li>In update mode, rows with a Membership ID update that member. Status, Membership ID, Timestamp and Application reference are not changed by import. Payment columns in older exports are ignored.</li>
-            <li>The preview lets you choose which rows to apply.</li>
-            <li>Rows with missing or invalid required details are skipped. Correct them in the spreadsheet and import again.</li>
-            <li>Add a “Membership start date” column to the sheet to give members individual start dates, or set a default above.</li>
-            <li>Names written like “OHara” are imported as “O'Hara”, and email addresses are saved in lowercase.</li>
-            <li>A missing date of birth is imported as 01/01/1970 and noted on the member's record so it can be amended.</li>
-            <li>Health, allergy, medication and support answers are combined into the member's health information.</li>
-            <li>Membership type, club news, WhatsApp, photo, volunteering and confirmation answers are kept together as the member's Form Answers, shown on Member Details.</li>
-            <li>Photo consent is recorded only for a plain “Yes”; “Please ask me first” is recorded as no consent and kept in Form Answers.</li>
-        </ul>
-    </section>
-    <?php else: ?>
-    <div class="adminSummaryGrid" aria-label="Import preview summary">
-        <div class="adminSummaryCard"><span>Spreadsheet Rows</span><strong><?= count($candidates) ?></strong></div>
-        <div class="adminSummaryCard"><span>New Members</span><strong><?= (int) $counts['New'] ?></strong></div>
-        <?php if (!empty($preview['updateMode'])): ?>
-        <div class="adminSummaryCard"><span>Updates</span><strong><?= (int) $counts['Update'] ?></strong></div>
-        <div class="adminSummaryCard"><span>Unchanged</span><strong><?= (int) $counts['Unchanged'] ?></strong></div>
-        <?php endif; ?>
-        <div class="adminSummaryCard"><span>Duplicates</span><strong><?= (int) $counts['Duplicate'] ?></strong></div>
-        <div class="adminSummaryCard"><span>Invalid</span><strong><?= (int) $counts['Invalid'] ?></strong></div>
-    </div>
-
-    <section class="adminActionPanel" aria-labelledby="importActionsHeading">
-        <h2 id="importActionsHeading">Confirm Import</h2>
-        <p>Previewing <?= importEsc((string) $preview['fileName']) ?><?= !empty($preview['updateMode']) ? ' with updates to existing members' : '' ?>. Only the ticked New and Update rows are saved. Each is checked against the register again when you confirm.</p>
-        <div class="adminActionRow">
-            <?php if ($actionable > 0): ?>
-            <form method="post" action="/admin/memberImport.php" id="importCommitForm">
-                <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
-                <input type="hidden" name="action" value="commit">
-                <button class="button buttonPrimary" type="submit">Apply <span data-selected-count><?= $actionable ?></span> Selected <?= $actionable === 1 ? 'Row' : 'Rows' ?></button>
-            </form>
-            <button class="button buttonSecondary" type="button" data-select-rows="all">Check All</button>
-            <button class="button buttonSecondary" type="button" data-select-rows="none">Uncheck All</button>
-            <?php endif; ?>
-            <form method="post" action="/admin/memberImport.php">
-                <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
-                <input type="hidden" name="action" value="cancel">
-                <button class="button buttonSecondary" type="submit">Cancel Import</button>
-            </form>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong> <a class="adminSiteLink" href="/">← Club Website</a></p><?= hwfcAdminHeaderStatus() ?>
         </div>
-    </section>
+    </header>
+    <main class="adminMain">
+        <div class="adminShell">
+            <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
+            <p class="eyebrow">Members</p>
+            <h1>Member Import/Export</h1>
+            <p class="lead">Import members from the club's member responses Google Form, update existing members, or export the register as CSV. Review the preview before anything is saved.</p>
 
-    <section class="adminPanel">
-        <div class="adminPanelHeader"><h2>Import Preview</h2><p>Health details are not shown here; they are visible on each member record.</p></div>
-        <div class="adminTableWrap"><table class="adminTable"><thead><tr><th>Apply</th><th>Row</th><th>Name</th><th>Email</th><th>Date Of Birth</th><th>Start Date</th><th>Membership Type</th><th>Health Info</th><th>Result</th></tr></thead><tbody>
-        <?php foreach ($candidates as $candidate): ?>
-            <tr>
-                <td>
-                    <?php if (in_array($candidate['result'], ['New', 'Update'], true)): ?>
-                    <input type="checkbox" name="rows[]" value="<?= (int) $candidate['rowNumber'] ?>" form="importCommitForm" checked aria-label="Apply spreadsheet row <?= (int) $candidate['rowNumber'] ?>" data-import-row>
+            <?php if ($flash): ?><div class="adminSuccess" role="status"><?= importEsc($flash) ?></div><?php endif; ?>
+            <?php if ($error): ?><div class="adminError" role="alert"><?= importEsc($error) ?></div><?php endif; ?>
+
+            <?php if (!$candidates): ?>
+            <section class="adminDetailPanel">
+                <h2>Upload Member Responses</h2>
+                <form method="post" action="/admin/memberImport.php" enctype="multipart/form-data" class="adminMembershipForm">
+                    <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
+                    <input type="hidden" name="action" value="preview">
+                    <label>Member Responses Spreadsheet
+                        <input type="file" name="memberSpreadsheet" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
+                    </label>
+                    <label>Default Membership Start Date <span class="adminHelp">(optional)</span>
+                        <input type="date" name="defaultStartDate">
+                    </label>
+                    <p class="adminHelp">Used for rows without a “Membership start date” column value. Expiry is set to one year less a day after the start date.</p>
+                    <label class="adminCheckboxLabel"><input type="checkbox" name="updateExisting" value="1"> Update existing members matched by Membership ID</label>
+                    <p class="adminHelp">Use with an edited Export CSV. Changed values are shown for review before anything is saved. Blank cells leave values unchanged.</p>
+                    <p class="adminHelp">Use “Hillsborough Walking Football Club – Member Responses” downloaded from Google Sheets as Microsoft Excel (.xlsx) or as CSV for the Form Responses sheet. The column headings must match the form.</p>
+                    <button class="button buttonPrimary" type="submit">Preview Import</button>
+                </form>
+            </section>
+
+            <section class="adminDetailPanel">
+                <h2>How The Import Works</h2>
+                <ul>
+                    <li>New members are added as <strong>Pending</strong>. Accept each one from their member record to allocate a Membership ID.</li>
+                    <li>Rows matching an existing member by name and date of birth or email address, or by Membership ID, are skipped. Existing records are not changed unless you tick update mode.</li>
+                    <li>In update mode, rows with a Membership ID update that member. Status, Membership ID, Timestamp and Application reference are not changed by import. Payment columns in older exports are ignored.</li>
+                    <li>The preview lets you choose which rows to apply.</li>
+                    <li>Rows with missing or invalid required details are skipped. Correct them in the spreadsheet and import again.</li>
+                    <li>Add a “Membership start date” column to the sheet to give members individual start dates, or set a default above.</li>
+                    <li>Names written like “OHara” are imported as “O'Hara”, and email addresses are saved in lowercase.</li>
+                    <li>A missing date of birth is imported as 01/01/1970 and noted on the member's record so it can be amended.</li>
+                    <li>Health, allergy, medication and support answers are combined into the member's health information.</li>
+                    <li>Membership type, club news, WhatsApp, photo, volunteering and confirmation answers are kept together as the member's Form Answers, shown on Member Details.</li>
+                    <li>Photo consent is recorded only for a plain “Yes”; “Please ask me first” is recorded as no consent and kept in Form Answers.</li>
+                </ul>
+            </section>
+            <?php else: ?>
+            <div class="adminSummaryGrid" aria-label="Import preview summary">
+                <div class="adminSummaryCard"><span>Spreadsheet Rows</span><strong><?= count($candidates) ?></strong></div>
+                <div class="adminSummaryCard"><span>New Members</span><strong><?= (int) $counts['New'] ?></strong></div>
+                <?php if (!empty($preview['updateMode'])): ?>
+                <div class="adminSummaryCard"><span>Updates</span><strong><?= (int) $counts['Update'] ?></strong></div>
+                <div class="adminSummaryCard"><span>Unchanged</span><strong><?= (int) $counts['Unchanged'] ?></strong></div>
+                <?php endif; ?>
+                <div class="adminSummaryCard"><span>Duplicates</span><strong><?= (int) $counts['Duplicate'] ?></strong></div>
+                <div class="adminSummaryCard"><span>Invalid</span><strong><?= (int) $counts['Invalid'] ?></strong></div>
+            </div>
+
+            <section class="adminActionPanel" aria-labelledby="importActionsHeading">
+                <h2 id="importActionsHeading">Confirm Import</h2>
+                <p>Previewing <?= importEsc((string) $preview['fileName']) ?><?= !empty($preview['updateMode']) ? ' with updates to existing members' : '' ?>. Only the ticked New and Update rows are saved. Each is checked against the register again when you confirm.</p>
+                <div class="adminActionRow">
+                    <?php if ($actionable > 0): ?>
+                    <form method="post" action="/admin/memberImport.php" id="importCommitForm">
+                        <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="action" value="commit">
+                        <button class="button buttonPrimary" type="submit">Apply <span data-selected-count><?= $actionable ?></span> Selected <?= $actionable === 1 ? 'Row' : 'Rows' ?></button>
+                    </form>
+                    <button class="button buttonSecondary" type="button" data-select-rows="all">Check All</button>
+                    <button class="button buttonSecondary" type="button" data-select-rows="none">Uncheck All</button>
                     <?php endif; ?>
-                </td>
-                <td><?= (int) $candidate['rowNumber'] ?></td>
-                <td><?= importEsc($candidate['summary']['name']) ?><?php if (!empty($candidate['summary']['membershipId'])): ?><br><?= importEsc($candidate['summary']['membershipId']) ?><?php endif; ?></td>
-                <td><?= importEsc($candidate['summary']['email']) ?></td>
-                <td><?= importEsc(importDisplayDate((string) $candidate['summary']['dateOfBirth'])) ?></td>
-                <td><?= importEsc($candidate['summary']['membershipStartDate'] ? importDisplayDate((string) $candidate['summary']['membershipStartDate']) : '—') ?></td>
-                <td><?= importEsc($candidate['summary']['membershipType'] ?: '—') ?></td>
-                <td><?= $candidate['summary']['healthInformation'] ? 'Yes' : 'No' ?></td>
-                <td>
-                    <span class="adminStatus"><?= importEsc($candidate['result']) ?></span>
-                    <?php foreach ($candidate['changes'] ?? [] as $change): ?><br><strong><?= importEsc($change['field']) ?>:</strong> <?= importEsc($change['from'] !== '' ? $change['from'] : '—') ?> → <?= importEsc($change['to']) ?><?php endforeach; ?>
-                    <?php foreach ($candidate['messages'] as $message): ?><br><?= importEsc($message) ?><?php endforeach; ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody></table></div>
-    </section>
-    <script>
-    (() => {
-        const boxes = Array.from(document.querySelectorAll('[data-import-row]'));
-        const count = document.querySelector('[data-selected-count]');
-        const refresh = () => { if (count) count.textContent = boxes.filter((box) => box.checked).length; };
-        document.querySelectorAll('[data-select-rows]').forEach((button) => {
-            button.addEventListener('click', () => {
-                boxes.forEach((box) => { box.checked = button.dataset.selectRows === 'all'; });
-                refresh();
-            });
-        });
-        boxes.forEach((box) => box.addEventListener('change', refresh));
-    })();
-    </script>
-    <?php endif; ?>
+                    <form method="post" action="/admin/memberImport.php">
+                        <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="action" value="cancel">
+                        <button class="button buttonSecondary" type="submit">Cancel Import</button>
+                    </form>
+                </div>
+            </section>
 
-    <section class="adminDetailPanel">
-        <h2>Export Member Responses</h2>
-        <form method="post" action="/admin/memberImport.php" class="adminMembershipForm">
-            <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
-            <input type="hidden" name="action" value="export">
-            <label>File Name
-                <input type="text" name="exportFileName" value="<?= importEsc(importDefaultExportName()) ?>" maxlength="120">
-            </label>
-            <p class="adminHelp">“.csv” is added automatically. Letters, numbers, spaces, dots, hyphens, underscores and brackets are kept.</p>
-            <p class="adminHelp">Downloads every Pending, Active and Lapsed member as a CSV file with the same columns as the member responses Google Form, followed by Member since, Membership start date, Membership ID, status, membership expiry date (worked out from the start date; changes to it are ignored), second emergency contact relationship and application reference. It can be worked on offline and imported again. Rejected applications are not included. Members who applied on the website have no form answers, so those columns are blank for them.</p>
-            <p class="adminHelp">The file contains health and emergency-contact details. Keep it on a club device only and delete it when you have finished. To apply offline changes, import it with “Update existing members matched by Membership ID” ticked.</p>
-            <button class="button buttonPrimary" type="submit">Export CSV</button>
-        </form>
-    </section>
-</div></main>
+            <section class="adminPanel">
+                <div class="adminPanelHeader">
+                    <h2>Import Preview</h2>
+                    <p>Health details are not shown here; they are visible on each member record.</p>
+                </div>
+                <div class="adminTableWrap">
+                    <table class="adminTable">
+                        <thead>
+                            <tr>
+                                <th>Apply</th>
+                                <th>Row</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Date Of Birth</th>
+                                <th>Start Date</th>
+                                <th>Membership Type</th>
+                                <th>Health Info</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($candidates as $candidate): ?>
+                            <tr>
+                                <td>
+                                    <?php if (in_array($candidate['result'], ['New', 'Update'], true)): ?>
+                                    <input type="checkbox" name="rows[]" value="<?= (int) $candidate['rowNumber'] ?>" form="importCommitForm" checked aria-label="Apply spreadsheet row <?= (int) $candidate['rowNumber'] ?>" data-import-row>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= (int) $candidate['rowNumber'] ?></td>
+                                <td><?= importEsc($candidate['summary']['name']) ?><?php if (!empty($candidate['summary']['membershipId'])): ?><br><?= importEsc($candidate['summary']['membershipId']) ?><?php endif; ?></td>
+                                <td><?= importEsc($candidate['summary']['email']) ?></td>
+                                <td><?= importEsc(importDisplayDate((string) $candidate['summary']['dateOfBirth'])) ?></td>
+                                <td><?= importEsc($candidate['summary']['membershipStartDate'] ? importDisplayDate((string) $candidate['summary']['membershipStartDate']) : '—') ?></td>
+                                <td><?= importEsc($candidate['summary']['membershipType'] ?: '—') ?></td>
+                                <td><?= $candidate['summary']['healthInformation'] ? 'Yes' : 'No' ?></td>
+                                <td>
+                                    <span class="adminStatus"><?= importEsc($candidate['result']) ?></span>
+                                    <?php foreach ($candidate['changes'] ?? [] as $change): ?><br><strong><?= importEsc($change['field']) ?>:</strong> <?= importEsc($change['from'] !== '' ? $change['from'] : '—') ?> → <?= importEsc($change['to']) ?><?php endforeach; ?>
+                                    <?php foreach ($candidate['messages'] as $message): ?><br><?= importEsc($message) ?><?php endforeach; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <script>
+                (() => {
+                    const boxes = Array.from(document.querySelectorAll('[data-import-row]'));
+                    const count = document.querySelector('[data-selected-count]');
+                    const refresh = () => {
+                        if (count) count.textContent = boxes.filter((box) => box.checked).length;
+                    };
+                    document.querySelectorAll('[data-select-rows]').forEach((button) => {
+                        button.addEventListener('click', () => {
+                            boxes.forEach((box) => {
+                                box.checked = button.dataset.selectRows === 'all';
+                            });
+                            refresh();
+                        });
+                    });
+                    boxes.forEach((box) => box.addEventListener('change', refresh));
+                })();
+
+            </script>
+            <?php endif; ?>
+
+            <section class="adminDetailPanel">
+                <h2>Export Member Responses</h2>
+                <form method="post" action="/admin/memberImport.php" class="adminMembershipForm">
+                    <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
+                    <input type="hidden" name="action" value="export">
+                    <label>File Name
+                        <input type="text" name="exportFileName" value="<?= importEsc(importDefaultExportName()) ?>" maxlength="120">
+                    </label>
+                    <p class="adminHelp">“.csv” is added automatically. Letters, numbers, spaces, dots, hyphens, underscores and brackets are kept.</p>
+                    <p class="adminHelp">Downloads every Pending, Active and Lapsed member as a CSV file with the same columns as the member responses Google Form, followed by Member since, Membership start date, Membership ID, status, membership expiry date (worked out from the start date; changes to it are ignored), second emergency contact relationship and application reference. It can be worked on offline and imported again. Rejected applications are not included. Members who applied on the website have no form answers, so those columns are blank for them.</p>
+                    <p class="adminHelp">The file contains health and emergency-contact details. Keep it on a club device only and delete it when you have finished. To apply offline changes, import it with “Update existing members matched by Membership ID” ticked.</p>
+                    <button class="button buttonPrimary" type="submit">Export CSV</button>
+                </form>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

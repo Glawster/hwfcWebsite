@@ -139,24 +139,24 @@ try {
     ];
 
     $insertMember = $db->prepare(<<<'SQL'
-INSERT INTO membership_applications (
-    application_uuid, membership_id, first_name, last_name, preferred_name,
-    date_of_birth, address, postcode, email, phone, preferred_contact,
-    emergency_name, emergency_relationship, emergency_phone,
-    second_emergency_name, second_emergency_relationship, second_emergency_phone,
-    health_relevant, health_details, photo_consent, privacy_version, admin_notes,
-    member_since_date, membership_start_date, membership_expiry_date,
-    submitted_at, updated_at, status
-) VALUES (
-    :uuid, :membershipId, :firstName, :lastName, :preferredName,
-    '1960-01-01', '1 Test Street\nLisburn', 'BT28 1AA', :email, '07000 000000', 'email',
-    'Test Emergency Contact', 'Friend', '07000 000001',
-    NULL, NULL, NULL,
-    0, NULL, 1, '2026-10-27', 'TEST DATA - safe to delete',
-    :startDate, :startDate, :expiryDate,
-    :submittedAt, :updatedAt, :status
-)
-SQL);
+        INSERT INTO membership_applications (
+            application_uuid, membership_id, first_name, last_name, preferred_name,
+            date_of_birth, address, postcode, email, phone, preferred_contact,
+            emergency_name, emergency_relationship, emergency_phone,
+            second_emergency_name, second_emergency_relationship, second_emergency_phone,
+            health_relevant, health_details, photo_consent, privacy_version, admin_notes,
+            member_since_date, membership_start_date, membership_expiry_date,
+            submitted_at, updated_at, status
+        ) VALUES (
+            :uuid, :membershipId, :firstName, :lastName, :preferredName,
+            '1960-01-01', '1 Test Street\nLisburn', 'BT28 1AA', :email, '07000 000000', 'email',
+            'Test Emergency Contact', 'Friend', '07000 000001',
+            NULL, NULL, NULL,
+            0, NULL, 1, '2026-10-27', 'TEST DATA - safe to delete',
+            :startDate, :startDate, :expiryDate,
+            :submittedAt, :updatedAt, :status
+        )
+        SQL);
 
     foreach ($members as $index => $member) {
         $submittedAt = sprintf('2026-10-%02dT12:00:00Z', 10 + $index);
