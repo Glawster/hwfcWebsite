@@ -1,19 +1,20 @@
 # Current increment
 
-## 0.6.1a1: Code of Conduct — branch `release/0.6.1`
+## Release 0.6.1 — 2026-12-11
 
 - Publish `/code-of-conduct/` with the supplied club document and link from the shared footer and membership form.
 - Require explicit unchecked-by-default agreement and reject submissions without it on the server. Record version 1 and UTC acceptance timestamp; migrate existing databases with nullable fields. Display acceptance in member Data Protection; retain recorded acceptance when an older application is merged on rejoin.
 - REQ-004 updated. HTTP regression test updated for missing and valid agreement. Tests and staging deployment outstanding.
-- This patch is based on released 0.6, independent of `release/0.7`.
+- This patch is based on released 0.6. The initial declaration changes were carried into `release/0.7`; subsequent typography, formatting and release changes require reconciliation there.
 - Apply shared title-case presentation to headings and form labels, legends and table headers on public and admin pages. Record the convention in `.github/additional-instructions.md`; Full-sentence agreement labels and question legends are exceptions and retain sentence case; visual retest outstanding.
 
-## Membership workflow extension — declaration code committed, verification pending
+## Membership workflow extension — included in 0.6.1, verification pending
 
 - Existing-member declaration at `/members/conduct.php`: mandatory first name, last name, email and agreement; optional Membership ID. Single-use email confirmation link expires after 30 minutes. Requests are rate-limited. Opening the link completes the declaration directly; submission and verification show result screens rather than the empty form.
 - Verified unique name/email match records acceptance without changing membership status. No plausible match and no supplied Membership ID creates an incomplete Pending record; conflicting or ambiguous matches go to `/admin/conductReview.php` for administrator attachment or dismissal.
 - Members page and policy links updated; admin member list has acceptance column and filter. Acceptance version/time and audit method are recorded.
-- Outstanding for 0.6.1: direct admin editing, paper declarations, explicit unknown health/photography states, declaration data retention/deletion integration, automated tests and staging verification. Do not deploy this extension until these checks and privacy/security review are complete.
+- Direct admin editing, paper declarations, explicit unknown health/photography states and acceptance counts remain deferred. Declaration data retention/deletion integration, automated tests, formatter checks and final staging verification remain outstanding. Do not deploy this extension until the required privacy/security and verification checks are complete.
+- PHP CS Fixer and html-beautify now format source code through repository configuration and pre-commit hooks.
 - Proposed 0.7 follow-on: secure My Membership email-link access, restricted personal-data self-service, and replacement of routine Google Form updates. Retain import/export for migration and bulk operations.
 - See `documentation/v0.6.1.md`, `documentation/membershipOperations.md` and `documentation/membershipSecretaryGuide.md`.
 
