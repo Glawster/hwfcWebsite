@@ -67,12 +67,12 @@ Someone with server access runs `php scripts/createAdmin.php --confirm --reset f
 
 The live and staging sites are git checkouts on the same cPanel account, each with its own site folder, settings and member database.
 
-1. **Create a private folder for the member database,** outside `public_html`: `mkdir -p ~/private/hwfc && chmod 700 ~/private ~/private/hwfc` (use a separate folder such as `~/private/hwfc-staging` for staging).
+1. **Create the private folder for the member database and logs,** outside `public_html`: `mkdir -p ~/.local/state/hwfc && chmod 700 ~/.local/state/hwfc` (staging uses `~/.local/state/hwfc-staging`). Databases, their backups, the mail log and command logs all go in this folder.
 2. **Give the website its settings** in the site folder's `.htaccess`, which is not in git (`/.htaccess` is in `.gitignore`), so pulling new code leaves it alone. Start from the template `config/siteHtaccess.example`, which also has the HTTPS redirect: `cp config/siteHtaccess.example .htaccess`, then edit the values. Use the full path from `echo $HOME`, not `~`:
 
    ```apache
    # HWFC private settings (not in git)
-   SetEnv HWFC_MEMBER_DB /home/ACCOUNT/private/hwfc/members.sqlite
+   SetEnv HWFC_MEMBER_DB /home/ACCOUNT/.local/state/hwfc/members.sqlite
    SetEnv HWFC_MAIL_MODE send
    ```
 

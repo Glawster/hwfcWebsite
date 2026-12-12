@@ -5,7 +5,8 @@
 
 # Private settings read by the website (command-line scripts do not read
 # this file; put the same values in front of each command instead).
-SetEnv HWFC_MEMBER_DB /home/ACCOUNT/private/hwfc/members.sqlite
+# Databases and logs live in ~/.local/state/hwfc (staging: ~/.local/state/hwfc-staging).
+SetEnv HWFC_MEMBER_DB /home/ACCOUNT/.local/state/hwfc/members.sqlite
 SetEnv HWFC_MAIL_MODE send
 # Staging only:
 # SetEnv HWFC_ENV staging
