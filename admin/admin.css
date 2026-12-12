@@ -460,7 +460,7 @@
 }
 
 .adminAuditDetails dd {
-    margin: 0 0 .5rem;
+    margin: 0;
     white-space: pre-wrap;
 }
 
@@ -675,4 +675,23 @@
 
 .adminGuide .adminTableWrap {
     margin: 1rem 0;
+}
+
+/* One History event per tbody: its field rows have no rule between them. */
+.adminTable .adminAuditGroup td {
+    border-bottom: 0;
+    padding-top: .3rem;
+    padding-bottom: .3rem;
+}
+
+.adminTable .adminAuditGroup tr:first-child td {
+    padding-top: .8rem;
+}
+
+.adminTable .adminAuditGroup tr:last-child td {
+    padding-bottom: .8rem;
+}
+
+.adminTable .adminAuditGroup + .adminAuditGroup {
+    border-top: 1px solid #eee;
 }

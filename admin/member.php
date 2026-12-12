@@ -68,9 +68,28 @@ function adminAuditColumns(?string $json): array
         $label = preg_replace('/^(?:from|to)(?:_|(?=[A-Z]))|(?:Before|After|_before|_after)$/', '', $key);
         $label = ucfirst(str_replace('_', ' ', (string) preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', (string) $label)));
         $columns[$column][$label] = is_bool($value) ? ($value ? 'Yes' : 'No')
-            : (is_string($value) ? $value : (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            : ($value === null || $value === '' ? 'Not set'
+                : (is_string($value) ? $value : (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
     }
     return $columns;
+}
+
+/**
+ * One History event as aligned rows: each row pairs a field's From and To values (either may
+ * be null), so a changed value lines up with what it changed from. The member's own Membership
+ * ID is context, not a change, so it is shown only when it was assigned or changed.
+ */
+function adminAuditRows(?string $json, string $eventType): array
+{
+    $columns = adminAuditColumns($json);
+    if ($eventType !== 'application_accepted' && !isset($columns['from']['Membership Id'])) {
+        unset($columns['to']['Membership Id']);
+    }
+    $rows = [];
+    foreach (array_unique(array_merge(array_keys($columns['from']), array_keys($columns['to']))) as $label) {
+        $rows[] = ['label' => (string) $label, 'from' => $columns['from'][$label] ?? null, 'to' => $columns['to'][$label] ?? null];
+    }
+    return ['rows' => $rows, 'who' => $columns['who']];
 }
 
 $uuid = trim((string) ($_GET['id'] ?? ''));
@@ -435,28 +454,35 @@ function memberTabUrl(string $uuid, string $tab): string
                                     <th scope="col">Who</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <?php foreach ($auditHistory as $event): ?>
+                            <?php foreach ($auditHistory as $event): ?>
+                            <tbody class="adminAuditGroup">
+                                <?php $audit = adminAuditRows($event['details'], (string) $event['event_type']); ?>
+                                <?php $parts = $audit['rows'] ?: [['label' => '', 'from' => null, 'to' => null]]; ?>
+                                <?php foreach ($parts as $index => $part): ?>
                                 <tr>
-                                    <td><?= adminEsc(adminDate((string) $event['event_at'])) ?></td>
-                                    <td><?= adminEsc(ucwords(str_replace('_', ' ', (string) $event['event_type']))) ?></td>
-                                    <?php foreach (adminAuditColumns($event['details']) as $column => $values): ?>
+                                    <?php if ($index === 0): ?>
+                                    <td rowspan="<?= count($parts) ?>"><?= adminEsc(adminDate((string) $event['event_at'])) ?></td>
+                                    <td rowspan="<?= count($parts) ?>"><?= adminEsc(ucwords(str_replace('_', ' ', (string) $event['event_type']))) ?></td>
+                                    <?php endif; ?>
+                                    <?php foreach (['from', 'to'] as $column): ?>
                                     <td>
-                                        <?php if ($values): ?>
+                                        <?php if ($part[$column] !== null): ?>
                                         <dl class="adminAuditDetails">
-                                            <?php foreach ($values as $label => $value): ?>
-                                            <?php if ($column !== 'who'): ?><dt><?= adminEsc($label) ?></dt><?php endif; ?>
-                                            <dd><?= adminEsc($value) ?></dd>
-                                            <?php endforeach; ?>
+                                            <dt><?= adminEsc($part['label']) ?></dt>
+                                            <dd><?= adminEsc($part[$column]) ?></dd>
                                         </dl>
                                         <?php else: ?>
                                         —
                                         <?php endif; ?>
                                     </td>
                                     <?php endforeach; ?>
+                                    <?php if ($index === 0): ?>
+                                    <td rowspan="<?= count($parts) ?>"><?= $audit['who'] ? adminEsc(implode(', ', $audit['who'])) : '—' ?></td>
+                                    <?php endif; ?>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
+                            <?php endforeach; ?>
                         </table>
                     </div>
                     <?php endif; ?>
