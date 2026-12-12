@@ -1,5 +1,14 @@
 # Current increment
 
+## 0.7a4 — My Membership read-only dashboard and card (2026-12-12)
+
+- Branch `feature/012-myMembershipDashboard` from release/0.7; version 0.7a4 checked unused on all branches and tags.
+- REQ-012 criterion 6: `/my-membership/account.php` shows the signed-in member's Membership ID, status, Member Since, start and expiry dates, and a virtual membership card only for an Active record with a Membership ID and a valid expiry on or after today (Europe/London). Expired-but-Active records show **Expired**; missing or invalid expiry shows "Not recorded" and no card. Read-only: no record changes, no auto-lapse from the portal.
+- Logic in `members/lib/memberPortal.php` (reads only the displayed fields, by the session's application UUID); styles in `/styles.css`. On narrow screens the card appears above the details.
+- Deferred by decision (recorded in REQ-012): section (no register field; not to be inferred) and the optional photograph.
+- Tests: new `tests/test_memberPortalHttp.py` (7 tests: own details and escaping, no private fields or other records, expiry today valid, expired Active, missing/invalid expiry, Lapsed, request values cannot select another record, signed-out redirect). `tests/test_memberAuthHttp.py` setup moved into a shared `MemberHttpBase`. Screenshots checked at 1280, 820 and 375 px with Playwright and system Chrome.
+- My Membership stays disabled by default (`HWFC_MEMBER_AUTH_ENABLED`); production gates from 0.7a3 still apply. Next: 0.7a5 self-service maintenance (criteria 7–10).
+
 ## 0.7a3 — My Membership authentication (2026-12-11)
 
 - Branch `feature/012-myMembershipAuthentication`, based on integrated release/0.7. Version 0.7a3 requested explicitly; remote branches and v0.7a2/v0.7a3 refs checked, local refs not accessible.

@@ -41,10 +41,10 @@ Direct editing of member details, explicit unknown consent/health states and pap
 
 ## My Membership (members signing in)
 
-**My Membership** is the part of the public website where members will sign in to see their own membership. It is being built in stages:
+**My Membership** is the part of the public website where members sign in to see their own membership. It is being built in stages:
 
-- **Now (0.7a3):** members can sign in and sign out. Once signed in they see a page confirming they are signed in; no membership details are shown yet.
-- **Next:** a read-only page with their membership details and a virtual membership card, followed later by updating their own details and recording declarations.
+- **Now (0.7a4):** members can sign in, see their own membership details and, while their membership is current, a virtual membership card. They can't change anything yet.
+- **Next:** updating their own details and recording declarations.
 
 It stays switched off until the website administrator has finished the security checks. While it is off, the **My Membership** link does not appear in the website menu and members cannot use it. Don't direct members to it until you are told it is live.
 
@@ -61,6 +61,24 @@ There are no member passwords. A member:
 The website always says "If your email address is eligible, we will send you a sign-in link", whether or not the address is on the register, so it never reveals who is a member. It tells them to contact the membership secretary if they can't sign in.
 
 They are signed out after 30 minutes without activity, after 8 hours in any case, or when they select **Sign Out**.
+
+### What members see
+
+After signing in, a member sees only their own record:
+
+- **Membership Details:** Membership ID, status, Member Since, Membership Start Date and Expiry Date, with a line explaining where their membership stands. A date that hasn't been recorded shows as "Not recorded"; nothing is guessed.
+- **Virtual Membership Card:** a club card with their first and last name, Membership ID, status and the date it is valid until. The card only appears while the member is **Active** and their expiry date is today or later. It doesn't show their section or a photograph yet.
+
+They never see health details, emergency contacts, notes, History or anyone else's record. Looking at My Membership never changes a record: it doesn't lapse, renew or activate anyone.
+
+| What the record shows | What the member sees |
+|---|---|
+| Active, expiry date today or later | Status **Active**, "Your membership is active until …" and the card. |
+| Active, expiry date passed (not yet lapsed automatically) | Status **Expired**, "Your membership expired on …", no card. |
+| Active, no expiry date | Status **Active**, a note that the expiry date hasn't been recorded, no card. |
+| Lapsed | Status **Lapsed**, "Your membership lapsed on …", no card. |
+
+Members who see an expired or lapsed membership are asked to contact you to renew; renew them as described under **Membership dates and Lapsed members**. If a member says their details are wrong, the page directs them to the contact page; correct the record as described under **Correcting member details**.
 
 ### Who can sign in
 

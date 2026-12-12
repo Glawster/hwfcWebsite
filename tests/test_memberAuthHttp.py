@@ -16,7 +16,9 @@ import urllib.request
 from test_adminAuthHttp import Browser, PHP, ROOT
 
 
-class MemberAuthHttpTest(unittest.TestCase):
+class MemberHttpBase(unittest.TestCase):
+    """PHP server, temporary member database and sign-in helpers shared by the member suites."""
+
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix="hwfc-member-auth-")
@@ -118,6 +120,14 @@ class MemberAuthHttpTest(unittest.TestCase):
             {"csrf": browser.csrf("/my-membership/confirm.php"), "token": token},
         )
 
+    def signIn(self, email):
+        self.requestLink(email)
+        browser = Browser(self.url)
+        self.assertEqual(303, self.confirm(browser, self.token())[0])
+        return browser
+
+
+class MemberAuthHttpTest(MemberHttpBase):
     def testGenericResponseAndAmbiguity(self):
         for email in (
             "unknown@example.invalid",
