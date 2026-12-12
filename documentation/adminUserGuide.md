@@ -12,6 +12,8 @@ A temporary password stops working after 7 days. If yours has run out, or you ha
 
 After 5 wrong passwords your username is locked for 15 minutes, even with the right password. Wait and try again.
 
+Your administrator account is separate from **My Membership**, where members sign in with an emailed link. Signing in to one does not sign you in to the other. The [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in) explains My Membership.
+
 ## Your password
 
 - At least 14 characters. A few unrelated words, such as `copper kettle rainy tuesday`, are strong and easy to remember.

@@ -48,9 +48,63 @@ Administrators can open Members, filter by acceptance, and use Review Code of Co
 - Test admin review authentication, record selection, dismissal, acceptance display/filter and history; check that unauthorised requests cannot read or modify declarations.
 - Verify direct editing and completion of incomplete records and distinguish unanswered health/photography fields from an explicit No.
 - Integrate declaration records and mail logs with retention, subject-access and deletion workflows; review the published privacy notice and data minimisation before production.
-- Paper declaration recording and acceptance summary counts remain outstanding. Member self-service and removal of the Google Form remain planned for 0.7.
+- Paper declaration recording and acceptance summary counts remain outstanding. Member self-service ([My Membership](#my-membership-sign-in-07a3)) and removal of the Google Form remain planned for 0.7.
 
 **Status:** included in repository release 0.6.1; full verification and production deployment remain outstanding.
+
+## My Membership sign-in (0.7a3)
+
+My Membership (`/my-membership/`) is the member-facing portal for [REQ-012](../project/requirements/features/012-myMembershipPortal.md). The design is recorded in [ADR-004](../project/adr/004-memberEmailSignIn.md). 0.7a3 provides sign-in and sign-out only: the signed-in page shows no member data. The read-only dashboard and virtual card follow in 0.7a4. What members and the membership secretary see is in the [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in).
+
+### Switching it on
+
+My Membership is **off unless `HWFC_MEMBER_AUTH_ENABLED=1`**. While it is off, every `/my-membership/` page returns HTTP 503 and the menu link is hidden. Keep it off on the live site until the production checks below have passed.
+
+To switch it on, add these to the site's untracked `.htaccess`:
+
+```apache
+SetEnv HWFC_MEMBER_AUTH_ENABLED 1
+SetEnv HWFC_SITE_URL https://hillsboroughwalkingfootball.com
+SetEnv HWFC_MAIL_MODE send
+```
+
+- `HWFC_SITE_URL` must be the site's own `https://` address with no path; the sign-in link is built from it, never from the request. On staging, use the staging address.
+- `HWFC_MEMBER_DB` must already point to the member database outside the web root.
+- Pages refuse plain HTTP with 403, so PHP must see HTTPS (`$_SERVER['HTTPS']`).
+- **Never set `HWFC_MEMBER_AUTH_TEST` or `HWFC_MEMBER_AUTH_TEST_MAIL` on hosting.** They exist only for the local test suite.
+
+To switch it off again (rollback), remove `HWFC_MEMBER_AUTH_ENABLED`. Member records are not affected.
+
+### How sign-in works
+
+- A member enters their email address. Only a record that is **Active or Lapsed, has a Membership ID, and whose email (ignoring case and surrounding spaces) appears on no other record of any status** is eligible. The response is the same whether or not the address is eligible.
+- The email contains a 256-bit random token in the link's `#` fragment, so it does not reach web server access logs. The confirmation page moves it into a CSRF-protected POST when the member selects **Confirm Sign-In**; opening the link alone (for example by a mail scanner) never signs anyone in. JavaScript is required.
+- Tokens last 30 minutes and work once. Issuing a new link cancels any links beyond the three newest for that member.
+- Sign-in emails are sent directly to the member, never copied to the `bccEmail` address.
+- Sessions use their own `hwfc_member` cookie limited to `/my-membership/` (Secure, HttpOnly, SameSite=Lax), separate from the admin session. They end after 30 minutes idle, 8 hours in total, or on sign-out. Every page re-checks eligibility, so changing a member's email, status or Membership ID, or giving another record the same email, signs them out.
+
+### Request limits
+
+Requests are counted for an hour and limited to:
+
+- 5 per email address from the same IP address;
+- 30 per email address from all IP addresses together;
+- 20 per IP address for any email addresses.
+
+Requests over a limit get the same generic response and send no email. Limits count unknown addresses too.
+
+### Stored data
+
+Two tables are created automatically in the member database:
+
+- `member_auth_tokens`: SHA-256 hashes of unexpired sign-in tokens, the member's application UUID, a hash of the email and the issue and expiry times. Expired rows are removed on the next request.
+- `member_auth_requests`: SHA-256 hashes of the requested email and source IP with the request time, kept for an hour for the limits.
+
+No token or email address is stored in plain text or written to the PHP error log. Backups of the database contain these tables; review their retention before production.
+
+### Production checks
+
+Before switching it on in production, complete the outstanding checks in the [0.7a3 release notes](v0.7a3.md): that the BCC mailbox receives no sign-in emails, concurrent use of one link, idle and absolute timeouts, browser and mobile layout, hosting logs free of tokens, Code of Conduct declaration token handling, and retention of the authentication tables.
 
 ## Database location
 
