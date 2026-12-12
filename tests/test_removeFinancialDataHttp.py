@@ -704,7 +704,7 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         )
         _, email, _ = self.open(headers["Location"])
         for text in [
-            "has been accepted",
+            "Your application to join Hillsborough Walking Football Club is complete.",
             "Membership ID: HWFC-",
             "Membership period:",
             "Membership costs £60 per year",
