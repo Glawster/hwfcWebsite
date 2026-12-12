@@ -28,6 +28,13 @@ function hwfcMembershipMailLogPath(): string
     return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'hwfc-membership-mail.log';
 }
 
+/** A stored Y-m-d date as "12 December 2026" for emails; anything else is returned unchanged. */
+function hwfcMembershipMailDate(string $value): string
+{
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    return $date && $date->format('Y-m-d') === $value ? $date->format('j F Y') : $value;
+}
+
 function hwfcMembershipAcceptanceMessage(array $member, array $config): array
 {
     $email = trim((string) ($member['email'] ?? ''));
@@ -56,14 +63,14 @@ function hwfcMembershipAcceptanceMessage(array $member, array $config): array
         $contactEmail = 'info@hillsboroughwalkingfootball.com';
     }
 
-    $subject = 'HWFC Membership Accepted — ' . $membershipId;
+    $subject = 'HWFC Membership Complete — ' . $membershipId;
     $body = implode("\n", [
         'Hello ' . ($firstName !== '' ? $firstName : 'there') . ',',
         '',
-        'Your application to join Hillsborough Walking Football Club has been accepted.',
+        'Your application to join Hillsborough Walking Football Club is complete.',
         '',
         'Membership ID: ' . $membershipId,
-        'Membership period: ' . $startDate . ' to ' . $expiryDate,
+        'Membership period: ' . hwfcMembershipMailDate($startDate) . ' to ' . hwfcMembershipMailDate($expiryDate),
         '',
         'Membership costs £60 per year, or £5 per month if paying monthly.',
         '',
@@ -115,11 +122,7 @@ function hwfcMembershipRenewalReminderMessage(array $member, array $config): arr
         $contactEmail = 'info@hillsboroughwalkingfootball.com';
     }
 
-    $displayExpiry = $expiryDate;
-    try {
-        $displayExpiry = (new DateTimeImmutable($expiryDate))->format('d M Y');
-    } catch (Throwable) {
-    }
+    $displayExpiry = hwfcMembershipMailDate($expiryDate);
 
     $subject = 'HWFC Membership Renewal Reminder — ' . $membershipId;
     $body = implode("\n", [

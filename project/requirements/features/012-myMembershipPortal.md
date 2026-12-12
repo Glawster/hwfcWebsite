@@ -66,6 +66,8 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Change history
 
+- 2026-12-12: 0.7a4 read-only dashboard and virtual card (criterion 6) on `feature/012-myMembershipDashboard`. Shows Membership ID, status, Member Since, start and expiry dates; card only for Active records with a valid expiry on or after today (Europe/London); missing or invalid expiry never shows a card; viewing never changes status. Not yet delivered from the scope above, by decision: **section** (the register holds no section field; REQ-004 forbids inferring it, so it waits for an agreed way to record it) and the **optional photograph** (upload, approval, private storage and access control deferred to a later increment). Tests: `tests/test_memberPortalHttp.py`.
+
 - 2026-12-11: started authentication increment 0.7a3; ADR-004 recorded.
 
 - 2026-12-11: created — split member-facing portal and virtual card from REQ-004 for release 0.7; preserve REQ-010 financial exclusions.

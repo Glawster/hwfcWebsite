@@ -404,6 +404,11 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.open("/admin/")
         self.assertEqual(1, len(self.events("membership_lapsed")))
         self.assertIn("Send Renewal Reminder", self.memberPage("expired"))
+        _, reminder, _ = self.open(
+            f'/admin/memberRenewalReminder.php?id={UUIDS["expired"]}'
+        )
+        pastText = datetime.strptime(PAST, "%Y-%m-%d").strftime("%-d %B %Y")
+        self.assertIn(f"membership expired on {pastText}.", reminder)
 
     # criteria 10 and 11
     def testDatesAndStatusCanBeChangedByHand(self):
@@ -704,9 +709,10 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         )
         _, email, _ = self.open(headers["Location"])
         for text in [
-            "has been accepted",
+            "Your application to join Hillsborough Walking Football Club is complete.",
             "Membership ID: HWFC-",
-            "Membership period:",
+            "Membership period: " + TODAY.strftime("%-d %B %Y") + " to ",
+            "HWFC Membership Complete",
             "Membership costs £60 per year",
             "Please pay by bank transfer",
             "Account name:",

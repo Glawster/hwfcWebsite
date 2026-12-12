@@ -107,7 +107,8 @@ server with a temporary database and needs PHP 8.1+ with `pdo_sqlite`:
 
 ```sh
 for t in tests/test_adminAuthHttp.py tests/test_kitAdminHttp.py \
-         tests/test_memberImportHttp.py tests/test_removeFinancialDataHttp.py; do
+         tests/test_memberImportHttp.py tests/test_removeFinancialDataHttp.py \
+         tests/test_memberAuthHttp.py tests/test_memberPortalHttp.py; do
     HWFC_TEST_PHP=php python3 "$t" || break
 done
 ```
