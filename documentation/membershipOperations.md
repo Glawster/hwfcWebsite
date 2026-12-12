@@ -48,13 +48,13 @@ Administrators can open Members, filter by acceptance, and use Review Code of Co
 - Test admin review authentication, record selection, dismissal, acceptance display/filter and history; check that unauthorised requests cannot read or modify declarations.
 - Verify direct editing and completion of incomplete records and distinguish unanswered health/photography fields from an explicit No.
 - Integrate declaration records and mail logs with retention, subject-access and deletion workflows; review the published privacy notice and data minimisation before production.
-- Paper declaration recording and acceptance summary counts remain outstanding. Member self-service ([My Membership](#my-membership-sign-in-07a3)) and removal of the Google Form remain planned for 0.7.
+- Paper declaration recording and acceptance summary counts remain outstanding. Member self-service ([My Membership](#my-membership-sign-in-07a3-and-dashboard-07a4)) and removal of the Google Form remain planned for 0.7.
 
 **Status:** included in repository release 0.6.1; full verification and production deployment remain outstanding.
 
-## My Membership sign-in (0.7a3)
+## My Membership sign-in (0.7a3) and dashboard (0.7a4)
 
-My Membership (`/my-membership/`) is the member-facing portal for [REQ-012](../project/requirements/features/012-myMembershipPortal.md). The design is recorded in [ADR-004](../project/adr/004-memberEmailSignIn.md). 0.7a3 provides sign-in and sign-out only: the signed-in page shows no member data. The read-only dashboard and virtual card follow in 0.7a4. What members and the membership secretary see is in the [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in).
+My Membership (`/my-membership/`) is the member-facing portal for [REQ-012](../project/requirements/features/012-myMembershipPortal.md). The design is recorded in [ADR-004](../project/adr/004-memberEmailSignIn.md). 0.7a3 added sign-in and sign-out; 0.7a4 adds a read-only dashboard and virtual card. What members and the membership secretary see is in the [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in).
 
 ### Switching it on
 
@@ -82,6 +82,12 @@ To switch it off again (rollback), remove `HWFC_MEMBER_AUTH_ENABLED`. Member rec
 - Tokens last 30 minutes and work once. Issuing a new link cancels any links beyond the three newest for that member.
 - Sign-in emails are sent directly to the member, never copied to the `bccEmail` address.
 - Sessions use their own `hwfc_member` cookie limited to `/my-membership/` (Secure, HttpOnly, SameSite=Lax), separate from the admin session. They end after 30 minutes idle, 8 hours in total, or on sign-out. Every page re-checks eligibility, so changing a member's email, status or Membership ID, or giving another record the same email, signs them out.
+
+### Dashboard and virtual card (0.7a4)
+
+`/my-membership/account.php` reads the signed-in member's record by the application UUID from their session; no request value selects a record. `members/lib/memberPortal.php` reads only name, preferred name, Membership ID, status and the three membership dates, and never writes. Dates display as, for example, `31 August 2027`; a missing or invalid date shows as "Not recorded".
+
+The card is shown only when the record is Active, has a Membership ID and has a valid expiry date on or after today in Europe/London, the same rule the automatic lapse uses. An Active record whose expiry has passed shows as **Expired** without changing the stored status; one with no expiry shows no card. The card has no section (the register does not hold one yet) and no photograph; both are recorded as remaining work in REQ-012. Styles are in `/styles.css`; the page uses no inline styles or scripts, in line with its Content-Security-Policy.
 
 ### Request limits
 
