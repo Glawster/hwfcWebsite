@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../members/lib/memberAuth.php';
 require_once __DIR__ . '/../members/lib/memberPortal.php';
+require_once __DIR__ . '/../members/lib/memberSelfService.php';
 memberAuthSessionStart();
 try {
     $db = hwfcMemberDb();
@@ -11,6 +12,10 @@ try {
     if ($summary === null) {
         throw new RuntimeException('Signed-in member record not found.');
     }
+    $selfServiceRecord = memberSelfServiceRecord($db, (string) $identity['application_uuid']);
+    $missing = $selfServiceRecord !== null ? memberSelfServiceMissing($selfServiceRecord) : [];
+    $flash = is_string($_SESSION['memberFlash'] ?? null) ? $_SESSION['memberFlash'] : null;
+    unset($_SESSION['memberFlash']);
 } catch (Throwable $e) {
     error_log('My Membership dashboard unavailable.');
     http_response_code(503);
@@ -39,6 +44,14 @@ $notRecorded = 'Not recorded';
         </section>
         <section class="section">
             <div class="shell">
+                <?php if ($flash !== null): ?>
+                <div class="notice memberNotice" role="status"><strong><?= $esc($flash) ?></strong></div>
+                <?php endif; ?>
+                <?php if ($missing): ?>
+                <div class="notice memberMissing" role="status">
+                    <strong>Your record is missing some details:</strong> <?= $esc(implode(', ', $missing)) ?>. <a class="textLink" href="/my-membership/details.php">Add them now</a>.
+                </div>
+                <?php endif; ?>
                 <div class="memberDashboard">
                     <div class="memberDashboardDetails">
                         <h2>Membership Details</h2>
@@ -65,7 +78,10 @@ $notRecorded = 'Not recorded';
                                 <dd><?= $esc($summary['expiryDate'] ?? $notRecorded) ?></dd>
                             </div>
                         </dl>
-                        <p class="formNote">If any of these details are wrong, please <a class="textLink" href="/contact/">contact the membership secretary</a>.</p>
+                        <p class="formNote">If your membership details are wrong, please <a class="textLink" href="/contact/">contact the membership secretary</a>.</p>
+                        <h2>Your Contact Details</h2>
+                        <p>Check your address, telephone number, emergency contacts, health information and photography choice, and change them when they are out of date.</p>
+                        <p><a class="button buttonPrimary" href="/my-membership/details.php">Update My Details</a></p>
                     </div>
                     <?php if ($summary['cardValid']): ?>
                     <div class="memberCardColumn">

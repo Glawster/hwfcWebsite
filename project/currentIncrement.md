@@ -1,5 +1,14 @@
 # Current increment
 
+## 0.7a5 — My Membership self-service details (2026-12-12)
+
+- Branch `feature/012-myMemberSelfService` from release/0.7 after #13 was merged and tagged `v0.7a4`; version 0.7a5 checked unused on all branches and tags.
+- REQ-012 criteria 7, 8 and 10: `/my-membership/details.php` edits the fields in `HWFC_MEMBER_SELF_SERVICE_FIELDS` (`members/lib/memberSelfService.php`) with validation matching the application form, Save/Cancel, CSRF, and a fingerprint of the editable fields to refuse stale edits (HTTP 409). Invalid saves return 422 and change nothing. History entry `member_details_updated` names changed fields, never values; photography consent also records before and after.
+- The dashboard links to the form, shows a saved message, and lists missing required details. Date of birth is shown read-only ("Not recorded" when blank or the 1970-01-01 placeholder).
+- Session idle (30 minutes) and absolute (8 hours) expiry were already in place from 0.7a3.
+- Not in this part: criterion 9 (verified email change, administrator review of name and date of birth changes), planned as the second 0.7a5 pull request. Explicit unknown health and photography states need a schema change; recorded in REQ-012.
+- Tests: new `tests/test_memberSelfServiceHttp.py` (9 tests); all six existing HTTP suites pass. Screenshots checked at 1280, 820 and 375 px.
+
 ## 0.7a4 — My Membership read-only dashboard and card (2026-12-12)
 
 - Branch `feature/012-myMembershipDashboard` from release/0.7; version 0.7a4 checked unused on all branches and tags.

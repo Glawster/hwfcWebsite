@@ -52,9 +52,9 @@ Administrators can open Members, filter by acceptance, and use Review Code of Co
 
 **Status:** included in repository release 0.6.1; full verification and production deployment remain outstanding.
 
-## My Membership sign-in (0.7a3) and dashboard (0.7a4)
+## My Membership sign-in (0.7a3), dashboard (0.7a4) and self-service details (0.7a5)
 
-My Membership (`/my-membership/`) is the member-facing portal for [REQ-012](../project/requirements/features/012-myMembershipPortal.md). The design is recorded in [ADR-004](../project/adr/004-memberEmailSignIn.md). 0.7a3 added sign-in and sign-out; 0.7a4 adds a read-only dashboard and virtual card. What members and the membership secretary see is in the [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in).
+My Membership (`/my-membership/`) is the member-facing portal for [REQ-012](../project/requirements/features/012-myMembershipPortal.md). The design is recorded in [ADR-004](../project/adr/004-memberEmailSignIn.md). 0.7a3 added sign-in and sign-out; 0.7a4 added a read-only dashboard and virtual card; 0.7a5 lets members update their own contact, emergency-contact, health and photography details (`/my-membership/details.php`, logic in `members/lib/memberSelfService.php`). Members can change only the columns listed in `HWFC_MEMBER_SELF_SERVICE_FIELDS`; every other request value is ignored. Saves are CSRF-protected, refused when the record changed since the form was opened, and recorded in History as `member_details_updated` with field names only. What members and the membership secretary see is in the [membership secretary guide](membershipSecretaryGuide.md#my-membership-members-signing-in).
 
 ### Switching it on
 

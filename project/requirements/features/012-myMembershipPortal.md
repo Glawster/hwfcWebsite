@@ -66,6 +66,8 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Change history
 
+- 2026-12-12: 0.7a5 self-service details (criteria 7, 8 and 10) on `feature/012-myMemberSelfService`. Members edit preferred name, address, postcode, telephone, preferred contact, emergency contacts, health and photography consent with Save/Cancel, CSRF and stale-edit protection; a field allowlist ignores every other request value; History records `member_details_updated` with field names only. Missing required fields are listed; a missing or placeholder date of birth is left for the club. Name, date of birth and email changes (criterion 9) stay with the membership secretary until the verified workflow in the next 0.7a5 part. The schema still stores health and photography answers as yes/no, so imported records have no explicit unknown state; recording one needs a schema change (coordinate with REQ-011). Tests: `tests/test_memberSelfServiceHttp.py`.
+
 - 2026-12-12: 0.7a4 read-only dashboard and virtual card (criterion 6) on `feature/012-myMembershipDashboard`. Shows Membership ID, status, Member Since, start and expiry dates; card only for Active records with a valid expiry on or after today (Europe/London); missing or invalid expiry never shows a card; viewing never changes status. Not yet delivered from the scope above, by decision: **section** (the register holds no section field; REQ-004 forbids inferring it, so it waits for an agreed way to record it) and the **optional photograph** (upload, approval, private storage and access control deferred to a later increment). Tests: `tests/test_memberPortalHttp.py`.
 
 - 2026-12-11: started authentication increment 0.7a3; ADR-004 recorded.

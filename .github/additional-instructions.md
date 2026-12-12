@@ -38,9 +38,9 @@ branch was merged straight into `main` and tagged with its alpha version
 (`v0.6a5`, `v0.6a6`), and `v0.6` was a final commit on `main`. `main` is what the
 live site runs.
 
-## Page layout
-
-All full-page content panels use the standard responsive 1180px shell, aligned with the header and footer. Do not apply narrower maximum widths to section or panel containers. Running text, individual controls, login forms and intentional multi-column cards may retain appropriate widths. Check alignment on desktop and mobile.
+Feature pull requests into a release branch are merged with **Create a merge
+commit**, and the `v0.7aN` tag goes on that merge commit. Squash merges are used
+only when a release goes to `main`.
 
 ## Page layout
 
@@ -108,7 +108,8 @@ server with a temporary database and needs PHP 8.1+ with `pdo_sqlite`:
 ```sh
 for t in tests/test_adminAuthHttp.py tests/test_kitAdminHttp.py \
          tests/test_memberImportHttp.py tests/test_removeFinancialDataHttp.py \
-         tests/test_memberAuthHttp.py tests/test_memberPortalHttp.py; do
+         tests/test_memberAuthHttp.py tests/test_memberPortalHttp.py \
+         tests/test_memberSelfServiceHttp.py; do
     HWFC_TEST_PHP=php python3 "$t" || break
 done
 ```
