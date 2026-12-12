@@ -60,7 +60,7 @@ function hwfcMembershipAcceptanceMessage(array $member, array $config): array
     $body = implode("\n", [
         'Hello ' . ($firstName !== '' ? $firstName : 'there') . ',',
         '',
-        'Your application to join Hillsborough Walking Football Club has been accepted.',
+        'Your application to join Hillsborough Walking Football Club is complete.',
         '',
         'Membership ID: ' . $membershipId,
         'Membership period: ' . $startDate . ' to ' . $expiryDate,
