@@ -404,6 +404,11 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.open("/admin/")
         self.assertEqual(1, len(self.events("membership_lapsed")))
         self.assertIn("Send Renewal Reminder", self.memberPage("expired"))
+        _, reminder, _ = self.open(
+            f'/admin/memberRenewalReminder.php?id={UUIDS["expired"]}'
+        )
+        pastText = datetime.strptime(PAST, "%Y-%m-%d").strftime("%-d %B %Y")
+        self.assertIn(f"membership expired on {pastText}.", reminder)
 
     # criteria 10 and 11
     def testDatesAndStatusCanBeChangedByHand(self):

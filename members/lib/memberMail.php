@@ -122,11 +122,7 @@ function hwfcMembershipRenewalReminderMessage(array $member, array $config): arr
         $contactEmail = 'info@hillsboroughwalkingfootball.com';
     }
 
-    $displayExpiry = $expiryDate;
-    try {
-        $displayExpiry = (new DateTimeImmutable($expiryDate))->format('d M Y');
-    } catch (Throwable) {
-    }
+    $displayExpiry = hwfcMembershipMailDate($expiryDate);
 
     $subject = 'HWFC Membership Renewal Reminder — ' . $membershipId;
     $body = implode("\n", [
