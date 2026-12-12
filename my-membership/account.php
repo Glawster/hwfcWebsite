@@ -1,27 +1,106 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../members/lib/memberAuth.php';
+require_once __DIR__ . '/../members/lib/memberPortal.php';
 memberAuthSessionStart();
 try {
-    memberAuthRequire(hwfcMemberDb());
+    $db = hwfcMemberDb();
+    $identity = memberAuthRequire($db);
+    // Ownership comes only from the signed-in identity; no request value selects a record.
+    $summary = memberPortalSummary($db, (string) $identity['application_uuid']);
+    if ($summary === null) {
+        throw new RuntimeException('Signed-in member record not found.');
+    }
 } catch (Throwable $e) {
+    error_log('My Membership dashboard unavailable.');
     http_response_code(503);
     exit('My Membership is temporarily unavailable.');
 }
 $activeNav = 'myMembership';
+$esc = 'memberAuthEscape';
+$notRecorded = 'Not recorded';
 ?>
 <!doctype html>
 <html lang="en-GB">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Membership | HWFC</title><link rel="stylesheet" href="/styles.css"></head>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Membership | HWFC</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
 <body>
-<?php require __DIR__ . '/../includes/site-header.php'; ?>
-<main id="mainContent"><section class="section"><div class="shell">
-<h1>My Membership</h1><p role="status">You are securely signed in.</p>
-<p>Membership details will be available in a subsequent update.</p>
-<form method="post" action="/my-membership/logout.php">
-<input type="hidden" name="csrf" value="<?= memberAuthEscape($_SESSION['csrf']) ?>">
-<button class="button buttonPrimary" type="submit">Sign Out</button>
-</form></div></section></main>
-<?php require __DIR__ . '/../includes/site-footer.php'; ?>
-</body></html>
+    <?php require __DIR__ . '/../includes/site-header.php'; ?>
+    <main id="mainContent">
+        <section class="pageHero">
+            <div class="shell">
+                <h1>My Membership</h1>
+                <p class="heroLead">Hello <?= $esc($summary['greetingName']) ?>. You are securely signed in.</p>
+            </div>
+        </section>
+        <section class="section">
+            <div class="shell">
+                <div class="memberDashboard">
+                    <div class="memberDashboardDetails">
+                        <h2>Membership Details</h2>
+                        <p class="memberStanding<?= $summary['cardValid'] ? '' : ' memberStandingInactive' ?>" role="status"><?= $esc($summary['message']) ?></p>
+                        <dl class="definitionList memberDetailList">
+                            <div>
+                                <dt>Membership ID</dt>
+                                <dd><?= $esc($summary['membershipId'] !== '' ? $summary['membershipId'] : $notRecorded) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Status</dt>
+                                <dd><?= $esc($summary['status']) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Member Since</dt>
+                                <dd><?= $esc($summary['memberSince'] ?? $notRecorded) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Membership Start Date</dt>
+                                <dd><?= $esc($summary['startDate'] ?? $notRecorded) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Expiry Date</dt>
+                                <dd><?= $esc($summary['expiryDate'] ?? $notRecorded) ?></dd>
+                            </div>
+                        </dl>
+                        <p class="formNote">If any of these details are wrong, please <a class="textLink" href="/contact/">contact the membership secretary</a>.</p>
+                    </div>
+                    <?php if ($summary['cardValid']): ?>
+                    <div class="memberCardColumn">
+                        <h2>Virtual Membership Card</h2>
+                        <article class="memberCard" aria-label="Virtual membership card">
+                            <header class="memberCardHeader">
+                                <img src="/assets/hwfc-logo.png" alt="" width="56" height="56">
+                                <p class="memberCardClub">Hillsborough Walking Football Club</p>
+                            </header>
+                            <p class="memberCardName"><?= $esc($summary['cardName']) ?></p>
+                            <dl class="memberCardFacts">
+                                <div>
+                                    <dt>Membership ID</dt>
+                                    <dd><?= $esc($summary['membershipId']) ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Status</dt>
+                                    <dd><?= $esc($summary['status']) ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Valid Until</dt>
+                                    <dd><?= $esc((string) $summary['expiryDate']) ?></dd>
+                                </div>
+                            </dl>
+                        </article>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <form class="memberSignOut" method="post" action="/my-membership/logout.php">
+                    <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">
+                    <button class="button buttonSecondary" type="submit">Sign Out</button>
+                </form>
+            </div>
+        </section>
+    </main>
+    <?php require __DIR__ . '/../includes/site-footer.php'; ?>
+</body>
+</html>

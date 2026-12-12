@@ -64,3 +64,31 @@ h3 {
     .conductPage .conductContents, .conductPage .buttonRow { display: none; }
     .conductCard { break-inside: avoid; border-color: #aaa; }
 }
+
+/* My Membership dashboard and virtual card */
+.memberDashboard { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.memberDashboard h2 { margin-top: 0; }
+.memberDetailList { grid-template-columns: repeat(2, 1fr); margin: 1rem 0; }
+.memberStanding { padding: .9rem 1rem; border-radius: 8px; background: #edf8ee; border: 1px solid #8fc694; margin: 0; }
+.memberStandingInactive { background: #fff7e6; border-color: #e0b664; }
+.memberCard { max-width: 26rem; aspect-ratio: 1.586; display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; padding: 1.25rem 1.4rem; border-radius: var(--radius); background: linear-gradient(135deg, var(--hwfcRed), var(--hwfcRedDark)); color: var(--hwfcWhite); box-shadow: 0 .6rem 1.5rem rgba(0, 0, 0, .18); }
+.memberCardHeader { display: flex; align-items: center; gap: .8rem; }
+.memberCardHeader img { width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--hwfcWhite); }
+.memberCardClub { margin: 0; font-weight: 800; line-height: 1.25; }
+.memberCardName { margin: 0; font-size: 1.45rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.memberCardFacts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .5rem 1rem; margin: 0; }
+.memberCardFacts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
+.memberCardFacts dd { margin: .1rem 0 0; font-weight: 700; }
+.memberSignOut { margin-top: 2rem; }
+@media (max-width: 850px) {
+    .memberDashboard { grid-template-columns: 1fr; }
+    .memberCardColumn { order: -1; }
+}
+@media (max-width: 480px) {
+    .memberDetailList { grid-template-columns: 1fr; }
+    .memberCard { aspect-ratio: auto; }
+    .memberCardFacts { grid-template-columns: 1fr 1fr; }
+}
+@media print {
+    .memberCard { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
