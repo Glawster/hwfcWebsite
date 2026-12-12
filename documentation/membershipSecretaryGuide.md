@@ -37,7 +37,53 @@ On the Members list, use the Code of Conduct filter to find Accepted or Outstand
 - A declaration from someone not found in the register can create a Pending record containing their name and email. Check that the person is genuinely a member before approval and arrange to collect the missing details. Do not treat blank details or default health/photography flags as answers.
 - Open Review Code of Conduct declarations for uncertain matches. Verify the person's identity before selecting the correct record and recording agreement, or dismiss a declaration that should not be attached. This does not approve membership.
 
-Direct editing of member details, explicit unknown consent/health states and paper declaration recording are still being developed. Until these are available, follow the existing protected correction process below. Member self-service is planned for 0.7.
+Direct editing of member details, explicit unknown consent/health states and paper declaration recording are still being developed. Until these are available, follow the existing protected correction process below. Member self-service is being built as **My Membership**; see below.
+
+## My Membership (members signing in)
+
+**My Membership** is the part of the public website where members will sign in to see their own membership. It is being built in stages:
+
+- **Now (0.7a3):** members can sign in and sign out. Once signed in they see a page confirming they are signed in; no membership details are shown yet.
+- **Next:** a read-only page with their membership details and a virtual membership card, followed later by updating their own details and recording declarations.
+
+It stays switched off until the website administrator has finished the security checks. While it is off, the **My Membership** link does not appear in the website menu and members cannot use it. Don't direct members to it until you are told it is live.
+
+My Membership is completely separate from the admin area. Members never see the admin area, and your administrator account does not sign you in to My Membership.
+
+### How members sign in
+
+There are no member passwords. A member:
+
+1. Opens **My Membership** in the website menu and enters their email address.
+2. Receives an email titled **"HWFC My Membership sign-in"** with a link. It works once, for 30 minutes.
+3. Opens the link and selects **Confirm Sign-In**. JavaScript must be switched on in their browser.
+
+The website always says "If your email address is eligible, we will send you a sign-in link", whether or not the address is on the register, so it never reveals who is a member. It tells them to contact the membership secretary if they can't sign in.
+
+They are signed out after 30 minutes without activity, after 8 hours in any case, or when they select **Sign Out**.
+
+### Who can sign in
+
+A member can sign in only when all of these are true:
+
+- their status is **Active** or **Lapsed**;
+- they have a Membership ID;
+- the email address they type matches the one on their record (capitals and spaces at either end don't matter);
+- no other record on the register, of any status, has the same email address.
+
+Pending and Rejected records cannot sign in.
+
+### When a member can't sign in
+
+Work through these in order:
+
+1. **Check their record.** Make sure they are Active or Lapsed, have a Membership ID, and that the email on **Member Details** is the one they are using.
+2. **Search the Members list for their email address.** If more than one record has it (for example a couple sharing an address, or an old Pending or Rejected application), nobody with that address can sign in. Each person needs their own email address on their own record, or the duplicate record needs correcting.
+3. **Correct a wrong email** using **Correcting member details** below. Changing the email on a record signs the member out and cancels any sign-in links already sent.
+4. **Ask them to check their junk folder**, and to use the newest email if they asked more than once. Only the three most recent links work, and each only for 30 minutes and only once.
+5. **Too many requests:** after five requests in an hour from the same place, no more emails are sent for that hour. Ask them to wait an hour and try once more.
+
+If none of these explain it, pass it to the website administrator.
 
 ## New applications
 
