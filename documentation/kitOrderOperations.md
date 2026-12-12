@@ -42,7 +42,13 @@ php kit/retryNotifications.php             # dry run: list unsent notifications
 php kit/retryNotifications.php --confirm   # retry them (-y for short)
 ```
 
-Like every command that changes data, it is a dry run unless `--confirm` (or `-y`) is given. A cron job must include `--confirm`; one set up before 0.7 without it now only lists and sends nothing, so add `--confirm` when deploying 0.7. A dry run that finds unsent emails exits with status 2 and prints a warning on stderr, so a cron job still missing `--confirm` shows up as a failing job instead of running quietly. With `--confirm` the command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation (for example every five minutes) and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files.
+Like every command that changes data, it is a dry run unless `--confirm` (or `-y`) is given. A cron job must include `--confirm`; one set up before 0.7 without it now only lists and sends nothing, so add `--confirm` when deploying 0.7. A dry run that finds unsent emails exits with status 2 and prints a warning on stderr, so a cron job still missing `--confirm` shows up as a failing job instead of running quietly. With `--confirm` the command scans private records, retries manager notifications that are pending/failed and member confirmations that remain unsent, and reports reference/status only. Already-sent notifications are skipped. A per-order lock prevents competing retries. The command returns nonzero when delivery or storage still fails and cannot run through HTTP. Configure a monitored cron invocation every two hours and inspect both failures and PHP logs. Confirm the cron user can access the same private configuration and files. Run it from the site folder so it finds `config/kitConfig.json`, and give the full path to PHP 8.1 or later if cron's `php` is a different version. For example, with `crontab -e`:
+
+```cron
+0 */2 * * * cd /path/to/live/site && php kit/retryNotifications.php --confirm >>/path/outside/webroot/kitRetry.log 2>&1
+```
+
+Replace both paths with the real ones and keep the log outside the web root, because it lists order references. The minute field must be `0`: `* */2 * * *` would run it every minute through every other hour. A failed email can wait up to two hours; use the resend buttons on the order's Emails tab when it cannot wait.
 
 ### Resending to the kit manager
 
