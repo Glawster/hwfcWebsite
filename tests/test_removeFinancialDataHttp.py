@@ -706,7 +706,8 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         for text in [
             "Your application to join Hillsborough Walking Football Club is complete.",
             "Membership ID: HWFC-",
-            "Membership period:",
+            "Membership period: " + TODAY.strftime("%-d %B %Y") + " to ",
+            "HWFC Membership Complete",
             "Membership costs £60 per year",
             "Please pay by bank transfer",
             "Account name:",
