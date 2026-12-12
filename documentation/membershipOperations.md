@@ -112,11 +112,13 @@ Membership data must not be committed to Git or stored in a publicly downloadabl
 
 The application reads the database path from `HWFC_MEMBER_DB`.
 
-For production, configure it to a path outside the website document root, for example:
+For production, configure it to a path outside the website document root. On the hosting account databases live in `~/.local/state/hwfc/` (staging: `~/.local/state/hwfc-staging/`):
 
 ```bash
-export HWFC_MEMBER_DB="$HOME/private/hwfc/members.sqlite"
+export HWFC_MEMBER_DB="$HOME/.local/state/hwfc/members.sqlite"
 ```
+
+Script backups are written beside the database, and the mail log defaults to the same folder, so they stay there too.
 
 The exact cPanel mechanism may be an environment setting, PHP-FPM configuration, or another protected server configuration available on the host.
 

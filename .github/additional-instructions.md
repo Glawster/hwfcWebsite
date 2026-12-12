@@ -13,6 +13,13 @@ are set with `SetEnv` in each site's untracked `.htaccess`. Command-line scripts
 do not read `.htaccess`, so they are run with the settings in front, for example
 `HWFC_MEMBER_DB="$DB" php scripts/createAdmin.php --list`.
 
+On the hosting account, SQLite databases and log files live under
+`~/.local/state`, in one folder per site: `~/.local/state/hwfc/` for live and
+`~/.local/state/hwfc-staging/` for staging (mode `0700`). This holds the member
+database (`HWFC_MEMBER_DB`), the backups scripts write beside it, the mail log
+(which defaults to the database's folder) and command logs such as the kit retry
+cron log. Nothing of this kind goes in the site folder or under `public_html`.
+
 ## Command-line scripts
 
 PHP command-line scripts that change data follow the shared Dry-Run Pattern: they
@@ -54,8 +61,8 @@ data and code stay consistent:
   `member_since_date` and so on). New columns follow the existing snake_case
   spelling until REQ-011 migrates the schema.
 - Stored History event types (`membership_lapsed`, `member_rejoined` and so on).
-- Existing PHP functions in action-first order and existing snake_case Python test
-  methods. Rename them only as part of REQ-011, not piecemeal.
+- Existing PHP functions in action-first order. Rename them only as part of
+  REQ-011, not piecemeal.
 - PHP and Python names defined outside the project (`$_POST`, `row_factory`,
   `setUpClass`, `redirect_request` and similar) always keep their spelling.
 
