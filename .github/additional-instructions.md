@@ -127,6 +127,12 @@ Before a staging retest or release, `pre-commit run html-beautify --all-files`
 and `pre-commit run php-cs-fixer --all-files` must pass with no files changed. This is in addition to the `runLinter` and Black steps in
 `documentation/howToRelease.md`, which cover Python only.
 
+## Hosting PHP extensions
+
+The hosting PHP (8.4 on clanneolas) has no `mbstring` extension. Do not call
+`mb_*` functions unguarded: count or cut UTF-8 text with `preg_*` and the `u`
+modifier, or guard with `function_exists('mb_strlen')` as existing code does.
+
 ## Hosting Python compatibility
 
 The clanneolas staging host runs Python 3.6.8. HTTP regression tests must remain compatible with Python 3.6: pass string paths to sqlite3.connect, avoid Path.unlink(missing_ok=True), and avoid newer standard-library APIs and syntax. Run tests on the hosting interpreter before staging acceptance.

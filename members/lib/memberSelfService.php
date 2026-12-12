@@ -141,7 +141,7 @@ function memberSelfServiceValidate(array $input): array
         if ($text === null) {
             $errors[$column] = 'This field contains characters that cannot be saved.';
             $text = '';
-        } elseif (isset(HWFC_MEMBER_SELF_SERVICE_MAX_LENGTH[$column]) && mb_strlen($text) > HWFC_MEMBER_SELF_SERVICE_MAX_LENGTH[$column]) {
+        } elseif (isset(HWFC_MEMBER_SELF_SERVICE_MAX_LENGTH[$column]) && preg_match_all('/./su', $text) > HWFC_MEMBER_SELF_SERVICE_MAX_LENGTH[$column]) {
             $errors[$column] = 'Use ' . HWFC_MEMBER_SELF_SERVICE_MAX_LENGTH[$column] . ' characters or fewer.';
         }
         $values[$column] = $text;
