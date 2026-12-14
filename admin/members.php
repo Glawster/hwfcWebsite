@@ -90,7 +90,7 @@ function adminDate(string $iso): string
             <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
             <p class="eyebrow">Members</p>
             <h1>Members</h1>
-            <p class="lead">Every member record, newest first. Open a member to review their application, change membership dates and see their history.</p>
+            <p class="lead">Every member record, newest first by default. Select a column heading to change the sort order. Open a member to review their application, change membership dates and see their history.</p>
 
             <div class="adminSummaryGrid" aria-label="Membership summary">
                 <div class="adminSummaryCard"><span>Member Records</span><strong><?= $counts['total'] ?></strong></div>
@@ -123,17 +123,17 @@ function adminDate(string $iso): string
                 <div class="adminEmpty">No member records have been submitted to this database yet.</div>
                 <?php else: ?>
                 <div class="adminTableWrap">
-                    <table class="adminTable">
+                    <table class="adminTable adminMemberTable" id="memberTable">
                         <thead>
                             <tr>
-                                <th>Reference</th>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th>Telephone</th>
-                                <th>Status</th>
-                                <th>Submitted</th>
-                                <th>Membership ID</th>
-                                <th>Code of Conduct</th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="0">Reference <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="1">Name <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="2">Email <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="3">Telephone <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="4">Status <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col" aria-sort="descending"><button type="button" class="adminSortButton" data-sort-column="5">Submitted <span aria-hidden="true" class="adminSortIndicator">▼</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="6">Membership ID <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
+                                <th scope="col"><button type="button" class="adminSortButton" data-sort-column="7">Code of Conduct <span aria-hidden="true" class="adminSortIndicator">↕</span></button></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -145,8 +145,8 @@ function adminDate(string $iso): string
                                 <td><?= adminEsc($application['email']) ?></td>
                                 <td><?= adminEsc($application['phone']) ?></td>
                                 <td><span class="adminStatus"><?= adminEsc($application['status']) ?></span></td>
-                                <td><?= adminEsc(adminDate((string) $application['submittedAt'])) ?></td>
-                                <td><?= adminEsc($application['membershipId'] ?: '—') ?></td>
+                                <td data-sort-value="<?= adminEsc((string) $application['submittedAt']) ?>"><?= adminEsc(adminDate((string) $application['submittedAt'])) ?></td>
+                                <td data-sort-value="<?= adminEsc($application['membershipId'] ?? '') ?>"><?= adminEsc($application['membershipId'] ?: '—') ?></td>
                                 <td><?= $application['conductAt'] && $application['conductVersion'] === '1' ? 'Accepted' : 'Outstanding' ?></td>
                             </tr>
                             <?php endforeach; ?>
@@ -160,6 +160,57 @@ function adminDate(string $iso): string
         </div>
     </main>
     <script>
+        const memberTable = document.getElementById('memberTable');
+        if (memberTable) {
+            const body = memberTable.tBodies[0];
+            const buttons = Array.from(memberTable.querySelectorAll('.adminSortButton'));
+            const originalOrder = new Map(Array.from(body.rows, (row, index) => [row, index]));
+            const collator = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
+            let sortColumn = 5;
+            let ascending = false;
+
+            function sortValue(row, column) {
+                const cell = row.cells[column];
+                return (cell.dataset.sortValue ?? cell.textContent).trim();
+            }
+
+            function compareRows(left, right) {
+                const a = sortValue(left, sortColumn);
+                const b = sortValue(right, sortColumn);
+                // Unrecorded values stay at the bottom in both directions.
+                if (a === '' || b === '') {
+                    if (a !== b) return a === '' ? 1 : -1;
+                    return originalOrder.get(left) - originalOrder.get(right);
+                }
+                let result;
+                if (sortColumn === 5 && Number.isFinite(Date.parse(a)) && Number.isFinite(Date.parse(b))) {
+                    result = Date.parse(a) - Date.parse(b);
+                } else {
+                    result = collator.compare(a, b);
+                }
+                return (ascending ? result : -result) || originalOrder.get(left) - originalOrder.get(right);
+            }
+
+            buttons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const column = Number(button.dataset.sortColumn);
+                    ascending = column === sortColumn ? !ascending : true;
+                    sortColumn = column;
+                    Array.from(body.rows).sort(compareRows).forEach((row) => body.appendChild(row));
+                    buttons.forEach((heading) => {
+                        const active = Number(heading.dataset.sortColumn) === sortColumn;
+                        const th = heading.closest('th');
+                        if (active) {
+                            th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+                        } else {
+                            th.removeAttribute('aria-sort');
+                        }
+                        heading.querySelector('.adminSortIndicator').textContent = active ? (ascending ? '▲' : '▼') : '↕';
+                    });
+                });
+            });
+        }
+
         const search = document.getElementById('memberSearch');
         if (search) {
             const conductFilter = document.getElementById('conductFilter');
