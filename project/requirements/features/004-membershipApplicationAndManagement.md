@@ -41,7 +41,7 @@ The solution must support the club's data-protection obligations, including tran
 - Avoid describing membership processing as a general requirement for the applicant to "consent to GDPR"; any genuinely optional consent must be presented separately from information required to administer membership.
 - Store applications in the website's membership database rather than relying on email as the authoritative record.
 - Assign each application a system identifier suitable for internal processing.
-- Support membership states including at least `Pending`, `Active`, `Lapsed` and `Rejected`.
+- Support membership states including at least `Pending`, `Active`, `Lapsed`, `Visiting Player` and `Rejected`.
 - Allow an authorised administrator to review a pending application and accept, reject or otherwise update it.
 - Create or activate a member record when an application is accepted.
 - Assign each accepted member a unique, permanent Membership ID.
@@ -54,6 +54,11 @@ The solution must support the club's data-protection obligations, including tran
 - Provide explicit Save and Cancel, field-level validation, duplicate checks, stale-edit protection and attributable timestamped audit entries for material changes. Ordinary personal, contact, emergency-contact, health, participation and preference fields are editable; permanent identifiers, membership state/dates and recorded declarations use their dedicated controlled workflows. Audit history is not directly editable.
 - Support incomplete membership records originating from existing-member Code of Conduct declarations. After email verification, match by normalised name and verified email; use unique matching records without changing membership status, refer ambiguous or conflicting matches for administrator review, and create a Pending record only where no plausible match exists. Never invent missing details, imply health or photography consent, or overwrite existing data with blanks. Identify missing information and allow progressive completion by authorised administrators or verified members. Normal new-member application validation remains unchanged.
 - Provide an existing-member Code of Conduct declaration and record the accepted policy version, time, method and review outcome; support administrator recording of evidenced paper declarations and acceptance-status filtering. Never treat a declaration as automatic membership approval or renewal.
+- Support Visiting Players who participate in HWFC activities without joining HWFC. A verified Code of Conduct declaration may create a Pending record for review; an authorised administrator can classify it as Visiting Player without accepting a membership application. Never infer visitor status from another club affiliation.
+- Record optional Home Club independently of membership status; HWFC members may also belong to other clubs. Retain first and last names, verified email, necessary contact, emergency-contact and relevant safety information, and version-specific declaration evidence. Do not require unrelated membership information from visitors or infer consent or missing health answers.
+- Visiting Players use their existing internal record identifier but do not receive an HWFC Membership ID, membership period, expiry, automatic lapse, acceptance/payment email or virtual membership card. Preserve existing declarations and audit history. Do not reclassify current or former members in a way that discards their permanent Membership ID or historical periods.
+- Provide an audited, explicit Visiting Player to Pending membership application transition using the same record, retaining contact details, Home Club and declaration evidence. Require normal membership information and administrator approval before assigning an ID and activating a membership period. Administrators confirm fee receipt outside the website; do not introduce payment tracking or bank reconciliation.
+- Include visitor data in appropriate authorised subject-access, correction, retention and deletion workflows. Keep visitor counts and exports distinguishable from current HWFC membership; exclude visitors from member-only contact exports by default.
 - Provide the authoritative membership records and controlled administrative identity resolution needed by [REQ-012](012-myMembershipPortal.md).
 - Record the current membership period, including at least a membership start date and membership expiry date.
 - Make membership expiry visible in the administrator member list and member record.
@@ -128,6 +133,11 @@ The solution must support the club's data-protection obligations, including tran
 31. Superseded by REQ-012 (virtual membership card).
 32. Superseded by REQ-010 (financial tracking removed).
 
+33. Given a verified declaration from a non-member, an authorised administrator can classify their Pending record as Visiting Player without allocating a Membership ID or dates, sending membership acceptance/payment instructions or losing declaration history.
+34. Given a Visiting Player, Home Club can be recorded or left unknown independently of status. Given an HWFC member who also belongs to another club, their Home Club information does not alter their membership status.
+35. Given a Visiting Player who wishes to join HWFC, an authorised administrator can return the same record to Pending for completion and approval; only ordinary approved membership activation allocates a permanent ID and dates. Existing accepted members retain their IDs and dates.
+36. Given visitor information, privacy and export workflows distinguish visitors from members, retain only necessary information, and preserve authorised access and audit controls.
+
 ## Dependencies and decisions
 
 - Existing-member declarations are included in 0.6.1. Direct administrator editing, incomplete-record handling and paper declarations remain outstanding; member self-service is specified in [REQ-012](012-myMembershipPortal.md) and targeted for 0.7 pending security and privacy verification.
@@ -146,6 +156,8 @@ The solution must support the club's data-protection obligations, including tran
 - Data-protection notices, retention periods and lawful bases must reflect the club's approved privacy policy and must not be hard-coded in a way that prevents policy updates.
 
 ## Verification
+
+- Visiting Player tests: Pending classification, optional Home Club, existing member affiliation, no ID/dates/card/payment email, repeat declaration matching, transition to Pending and normal approval, protected identifiers, audit, exports and privacy/retention.
 
 - Acceptance dates: present editable Member Since and Membership Start Date before accepting a Pending application; default new applications to today, preserve imported dates, leave unknown existing-member dates blank, derive expiry server-side and record the dates and status in the acceptance audit. Validate date ordering and future Member Since; expired periods become Lapsed. Code of Conduct acceptance alone never changes membership dates or implies payment.
 
@@ -171,6 +183,8 @@ The solution must support the club's data-protection obligations, including tran
 - Security review covering storage, access control, CSRF protection, input validation and prevention of unintended public exposure of member data.
 
 ## Change history
+
+- 2026-12-14: add Visiting Players and independent Home Club affiliation to 0.7 scope; implementation and verification pending.
 
 - 2026-12-11: reconcile active scope and verification with REQ-010; move member-facing self-service and virtual card to REQ-012, retaining superseded criterion numbers for traceability.
 - 2026-12-11: included declaration implementation in 0.6.1; requirement remains InProgress pending remaining work and verification.
