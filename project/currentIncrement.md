@@ -1,5 +1,10 @@
 # Current increment
 
+## Membership dates on application acceptance
+
+- Add editable Member Since and Membership Start Date to Pending Application Actions. New applications default to today (UK); imported and declaration-origin records retain dates or leave unknown dates blank. Expiry is derived on save; invalid dates are rejected; expired periods become Lapsed. Status, Membership ID and dates are saved atomically and audited. New applications with current dates open the manual email preview; existing-member records do not. No retrospective date updates.
+- Add five HTTP regression cases to `tests/test_removeFinancialDataHttp.py`; execution and staging checks outstanding.
+
 ## Code of Conduct name capitalisation
 
 - Normalise uniformly uppercase or lowercase first and last names on submission of a Code of Conduct declaration and creation of an unmatched Pending member. Preserve mixed-case names and existing matched membership data. Unicode case conversion uses mbstring when available; non-ASCII names are preserved without mbstring. No retrospective database update. Verify uppercase, lowercase, mixed-case, hyphenated and apostrophised names, and existing-member matching before release.
