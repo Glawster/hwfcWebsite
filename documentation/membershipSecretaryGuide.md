@@ -108,7 +108,7 @@ If none of these explain it, pass it to the website administrator.
 People apply on the website's Members page, and their application arrives in the list as **Pending**. Members imported from the Google Form also start as Pending (see below).
 
 1. Open the member and check their details on **Member Details**.
-2. Choose **Accept Application** to make them **Active**. They get the next free Membership ID (for example `HWFC-000042`), shown at the top of their record.
+2. Check **Member Since** and **Membership Start Date** before selecting **Accept Application**. New website applications default to today; imports and Code of Conduct records retain known dates or leave unknown dates blank. Blank Member Since defaults to the start date if supplied. Expiry is calculated as start plus one year less a day. Acceptance assigns the next available Membership ID and sets Active, or Lapsed if the calculated expiry has passed. New applications with complete current dates continue to the acceptance email preview; no email is sent automatically.
 3. Or choose **Reject Application** if they should not become a member. Add a note on the **Notes** tab saying why.
 
 ### Returning members
