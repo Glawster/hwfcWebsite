@@ -27,11 +27,12 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid) || !in_array($action, ['accept', 'rej
 
 $db = hwfcMemberDb();
 $successMessage = null;
+$redirectToAcceptancePreview = false;
 
 try {
     $db->beginTransaction();
 
-    $stmt = $db->prepare('SELECT status, membership_id AS membershipId FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
+    $stmt = $db->prepare('SELECT status, membership_id AS membershipId, member_since_date AS memberSinceDate, membership_start_date AS membershipStartDate, membership_expiry_date AS membershipExpiryDate FROM membership_applications WHERE application_uuid = :uuid LIMIT 1');
     $stmt->execute([':uuid' => $uuid]);
     $application = $stmt->fetch();
 
@@ -45,9 +46,42 @@ try {
         if ($application['status'] !== 'Pending') {
             throw new RuntimeException('Only pending applications can be accepted.');
         }
+        // Older requests without date fields retain any existing dates; the current form posts both.
+        $dates = [];
+        foreach (['memberSinceDate', 'membershipStartDate'] as $key) {
+            $value = $_POST[$key] ?? $application[$key] ?? '';
+            if (!is_string($value)) {
+                throw new RuntimeException('Membership dates must be valid dates.');
+            }
+            $value = trim($value);
+            if ($value !== '') {
+                $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+                if (!$date || $date->format('Y-m-d') !== $value) {
+                    throw new RuntimeException('Membership dates must be valid dates.');
+                }
+            }
+            $dates[$key] = $value;
+        }
+        $startDate = $dates['membershipStartDate'];
+        $memberSince = $dates['memberSinceDate'] ?: $startDate;
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
+        if ($memberSince > $today) {
+            throw new RuntimeException('Member Since cannot be in the future.');
+        }
+        if ($memberSince !== '' && $startDate !== '' && $memberSince > $startDate) {
+            throw new RuntimeException('Member Since cannot be after the membership start date.');
+        }
+        $expiryDate = $startDate !== '' ? hwfcMemberExpiryCalculate($startDate) : null;
+        $newStatus = $expiryDate !== null && $expiryDate < $today ? 'Lapsed' : 'Active';
         $membershipId = $application['membershipId'] ?: hwfcNextMembershipId($db);
-        $update = $db->prepare("UPDATE membership_applications SET status = 'Active', membership_id = :membership_id, updated_at = :updated_at WHERE application_uuid = :uuid AND status = 'Pending'");
+        $update = $db->prepare("UPDATE membership_applications SET status = :status, membership_id = :membership_id,
+            member_since_date = :since, membership_start_date = :start, membership_expiry_date = :expiry,
+            updated_at = :updated_at WHERE application_uuid = :uuid AND status = 'Pending'");
         $update->execute([
+            ':status' => $newStatus,
+            ':since' => $memberSince !== '' ? $memberSince : null,
+            ':start' => $startDate !== '' ? $startDate : null,
+            ':expiry' => $expiryDate,
             ':membership_id' => $membershipId,
             ':updated_at' => $now,
             ':uuid' => $uuid,
@@ -57,11 +91,19 @@ try {
         }
         hwfcAudit($db, $uuid, 'application_accepted', [
             'fromStatus' => 'Pending',
-            'toStatus' => 'Active',
+            'toStatus' => $newStatus,
             'membershipId' => $membershipId,
+            'memberSince' => $memberSince !== '' ? $memberSince : null,
+            'startDate' => $startDate !== '' ? $startDate : null,
+            'expiryDate' => $expiryDate,
             'actor' => hwfcAdminActor(),
         ]);
-        $successMessage = 'Application accepted and Membership ID ' . $membershipId . ' assigned.';
+        $successMessage = 'Application accepted and Membership ID ' . $membershipId . ' assigned. Status: ' . $newStatus . '.';
+        // Do not prompt existing members to pay again merely because they supplied a declaration.
+        $source = $db->prepare("SELECT 1 FROM membership_audit WHERE application_uuid = ? AND event_type IN ('member_imported', 'conduct_pending_member_created') LIMIT 1");
+        $source->execute([$uuid]);
+        $redirectToAcceptancePreview = $newStatus === 'Active' && $expiryDate !== null
+            && array_key_exists('membershipStartDate', $_POST) && $source->fetchColumn() === false;
     } elseif ($action === 'reject') {
         if ($application['status'] !== 'Pending') {
             throw new RuntimeException('Only pending applications can be rejected.');
@@ -133,5 +175,6 @@ try {
     $_SESSION['admin_error'] = $e->getMessage();
 }
 
-header('Location: /admin/member.php?id=' . rawurlencode($uuid));
+header('Location: ' . ($redirectToAcceptancePreview && $successMessage !== null && !isset($_SESSION['admin_error'])
+    ? '/admin/memberAcceptanceEmail.php?id=' : '/admin/member.php?id=') . rawurlencode($uuid));
 exit;
