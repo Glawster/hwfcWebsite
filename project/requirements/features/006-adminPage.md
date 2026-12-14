@@ -41,7 +41,7 @@ The administration area must not be linked from the public website navigation. D
 - Provide a History tab on each member record showing all stored audit events for that application, newest first, with timestamps, event names and recorded details, including any recorded lapse and return events. State when no history is recorded; do not infer missing historical events.
 - Provide an Undo Acceptance action under the reversal rules in [REQ-004](004-membershipApplicationAndManagement.md), including an explanation that the allocated Membership ID is released for reuse.
 - Provide a Member Import/Export page implementing the [REQ-004](004-membershipApplicationAndManagement.md) spreadsheet import for the club's member responses Google Form: preview before saving, report duplicate and invalid rows, and add only new members as `Pending` applications. Provide a CSV export of the member register in the same layout, plus membership, payment and reference columns, so it can be worked on offline and re-imported. Offer an opt-in update mode that matches rows by Membership ID, previews changed fields and applies only the rows the administrator selects.
-- Keep the dashboard to navigation tiles with headline counts; list member records on a separate Members page with a search box, and return member records to it.
+- Keep the dashboard to navigation tiles with headline counts; list member records on a separate Members page with a search box, and return member records to it. Make all member list column headings sortable in either direction, showing the active sort direction; preserve search and Code of Conduct filtering.
 - Provide Kit Orders pages implementing [REQ-002](002-kitOrderTracking.md) kit order tracking: a list of received orders with status and email state, and per-order Order Details, Status and Emails tabs.
 - Support responsive use on a laptop, tablet and mobile device where practical.
 
@@ -82,6 +82,8 @@ For the first 0.6a2 slice:
 13. Given member records, when an administrator exports from Member Import/Export, then a CSV with the Google Form's columns is downloaded containing every non-rejected member, and importing that file into an empty register recreates the same member details.
 14. Given an edited export, when it is uploaded with update mode, then rows matched by Membership ID show their changed fields (health shown only as changed) and unedited rows show as unchanged. Applying changes only the selected rows, skips members edited since the preview, never clears values from blank cells and records the changed field names in History.
 
+15. Given the Members table, selecting a column heading sorts by that column and selecting it again reverses the order. Submitted dates sort chronologically, Membership IDs sort numerically, missing values remain last and ties retain their original order. Sorting preserves active filters and is keyboard accessible.
+
 ## Dependencies and decisions
 
 - Depends on [REQ-003](003-adminAuthentication.md) Admin Authentication for staging and production access.
@@ -90,6 +92,8 @@ For the first 0.6a2 slice:
 - `0.6a2` is the first administration-interface increment within the wider 0.6 membership/admin development line.
 
 ## Verification
+
+- Check sorting every Members column in both directions, including chronological submitted dates, numeric IDs, blanks, equal values, search and Code of Conduct filters, keyboard activation and row navigation.
 
 - Verify direct editing of each permitted field, explicit Save/Cancel, validation, stale-edit conflicts, CSRF, authorisation, audit history and completion of incomplete records. Verify Code of Conduct filters, paper acceptance and ambiguous declaration review.
 
@@ -105,6 +109,8 @@ For the first 0.6a2 slice:
 - Follow the [member-page retest checklist](../../../documentation/membershipOperations.md#member-page-retest), including Notes, Data Protection, consent-save navigation and responsive tab use.
 
 ## Change history
+
+- 2026-12-14: add sortable Members table column headings for 0.7.
 
 - 2026-12-11: acceptance filtering and declaration review included in 0.6.1; requirement remains InProgress pending direct editing, paper acceptance, counts and verification.
 
