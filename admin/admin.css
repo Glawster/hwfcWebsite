@@ -175,6 +175,41 @@
     font-size: .85rem;
 }
 
+.adminMemberTable th {
+    white-space: nowrap;
+}
+
+.adminSortButton {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.adminSortButton:hover {
+    text-decoration: underline;
+}
+
+.adminSortButton:focus-visible {
+    outline: 2px solid var(--hwfcRed);
+    outline-offset: 4px;
+}
+
+.adminSortIndicator {
+    color: #666;
+}
+
+.adminMemberTable th[aria-sort] .adminSortIndicator {
+    color: var(--hwfcRed);
+}
+
 .adminTable tr:last-child td {
     border-bottom: 0;
 }
