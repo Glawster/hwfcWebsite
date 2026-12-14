@@ -694,6 +694,93 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertIn("matched by email address", page)
 
     # criterion 2
+    def acceptWithDates(self, since, start):
+        page = self.memberPage("pending", "details")
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        return self.open(
+            "/admin/applicationStatus.php",
+            {
+                "csrf": csrf,
+                "id": UUIDS["pending"],
+                "action": "accept",
+                "memberSinceDate": since,
+                "membershipStartDate": start,
+                "membershipExpiryDate": "2099-12-31",
+            },
+        )
+
+    def testAcceptanceSavesDatesAndDerivedExpiry(self):
+        page = self.memberPage("pending", "details")
+        for field in ("memberSinceDate", "membershipStartDate"):
+            self.assertIn(f'name="{field}" value="{TODAY.isoformat()}"', page)
+        since = (TODAY - timedelta(days=730)).isoformat()
+        status, _, headers = self.acceptWithDates(since, CURRENT_START)
+        self.assertEqual(302, status)
+        self.assertIn("/admin/memberAcceptanceEmail.php", headers["Location"])
+        row = self.row("pending")
+        self.assertEqual("Active", row["status"])
+        self.assertEqual(since, row["member_since_date"])
+        self.assertEqual(CURRENT_START, row["membership_start_date"])
+        self.assertEqual(FUTURE, row["membership_expiry_date"])
+        self.assertTrue(row["membership_id"])
+        [event] = self.events("application_accepted", "pending")
+        self.assertEqual(since, event["memberSince"])
+        self.assertEqual(FUTURE, event["expiryDate"])
+
+    def testDeclarationAcceptanceKeepsUnknownDates(self):
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
+            db.execute(
+                "INSERT INTO membership_audit (application_uuid, event_type, event_at, details) VALUES (?, ?, ?, ?)",
+                (UUIDS["pending"], "conduct_pending_member_created", "now", "{}"),
+            )
+        page = self.memberPage("pending", "details")
+        for field in ("memberSinceDate", "membershipStartDate"):
+            self.assertIn(f'name="{field}" value=""', page)
+        status, _, headers = self.acceptWithDates("", "")
+        self.assertEqual(302, status)
+        self.assertNotIn("memberAcceptanceEmail.php", headers["Location"])
+        row = self.row("pending")
+        self.assertEqual("Active", row["status"])
+        for column in ("member_since_date", "membership_start_date", "membership_expiry_date"):
+            self.assertIsNone(row[column])
+
+    def testImportedAcceptancePreservesDates(self):
+        since = (TODAY - timedelta(days=730)).isoformat()
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
+            db.execute(
+                "UPDATE membership_applications SET member_since_date = ?, membership_start_date = ?, membership_expiry_date = ? WHERE application_uuid = ?",
+                (since, CURRENT_START, FUTURE, UUIDS["pending"]),
+            )
+            db.execute(
+                "INSERT INTO membership_audit (application_uuid, event_type, event_at, details) VALUES (?, ?, ?, ?)",
+                (UUIDS["pending"], "member_imported", "now", "{}"),
+            )
+        page = self.memberPage("pending", "details")
+        self.assertIn(f'name="memberSinceDate" value="{since}"', page)
+        self.assertIn(f'name="membershipStartDate" value="{CURRENT_START}"', page)
+        _, _, headers = self.acceptWithDates(since, CURRENT_START)
+        self.assertNotIn("memberAcceptanceEmail.php", headers["Location"])
+        self.assertEqual(FUTURE, self.row("pending")["membership_expiry_date"])
+
+    def testAcceptanceRejectsInvalidDates(self):
+        for since, start in (
+            ("2026-02-30", CURRENT_START),
+            (TODAY.isoformat(), CURRENT_START),
+            ((TODAY + timedelta(days=1)).isoformat(), ""),
+        ):
+            with self.subTest(since=since, start=start):
+                self.acceptWithDates(since, start)
+                self.assertEqual("Pending", self.row("pending")["status"])
+                self.assertIsNone(self.row("pending")["membership_id"])
+        self.assertFalse(self.events("application_accepted", "pending"))
+
+    def testAcceptanceWithExpiredMembershipIsLapsed(self):
+        self.acceptWithDates("", EXPIRED_START)
+        row = self.row("pending")
+        self.assertEqual("Lapsed", row["status"])
+        self.assertEqual(EXPIRED_START, row["member_since_date"])
+        self.assertEqual(PAST, row["membership_expiry_date"])
+
     def testAcceptanceEmailKeepsBankDetailsWithoutPaymentTracking(self):
         page = self.memberPage("pending", "details")
         csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]

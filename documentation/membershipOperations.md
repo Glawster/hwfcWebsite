@@ -161,6 +161,12 @@ A pending membership application stores:
 
 The database does not store member banking credentials or account details.
 
+## Accepting applications
+
+The Pending member's Application Actions form includes Member Since and Membership Start Date. New applications without dates default to the UK current date; imported and declaration-origin records retain stored dates and leave unknown dates blank. Confirm the actual dates before accepting, rather than treating a declaration as payment. A blank Member Since defaults to the start date when known. The server validates dates, calculates expiry as one year less a day after start, assigns the Membership ID and records status and dates in the acceptance audit in one transaction. An expired period is accepted as Lapsed; unknown expiry remains Active without automatic lapsing. New applications with current dates continue to the manual acceptance-email preview, while declaration-origin and imported records return to the member record. No email is sent automatically.
+
+Retest default and imported dates, unknown dates, invalid/future Member Since, expired periods, derived expiry, audit and email preview routing.
+
 ## Member administration tabs
 
 The member record at `/admin/member.php?id=<application UUID>` groups administration into tabs under [REQ-006](../project/requirements/features/006-adminPage.md). Membership and data-protection rules remain defined by [REQ-004](../project/requirements/features/004-membershipApplicationAndManagement.md).
