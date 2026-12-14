@@ -147,6 +147,8 @@ The solution must support the club's data-protection obligations, including tran
 
 ## Verification
 
+- Acceptance dates: present editable Member Since and Membership Start Date before accepting a Pending application; default new applications to today, preserve imported dates, leave unknown existing-member dates blank, derive expiry server-side and record the dates and status in the acceptance audit. Validate date ordering and future Member Since; expired periods become Lapsed. Code of Conduct acceptance alone never changes membership dates or implies payment.
+
 - Direct-edit tests: save/cancel, permitted fields, missing fields, duplicate and concurrent edits, authentication, CSRF, audit attribution and unchanged values on failed validation.
 - Declaration tests: unique verified match, unmatched Pending incomplete record, ambiguous/shared-email review, repeat submission, preservation of existing details and membership status, paper agreement, and version-specific acceptance.
 - Member-facing portal verification is specified in REQ-012.
