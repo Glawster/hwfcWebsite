@@ -1,5 +1,12 @@
 # Current increment
 
+## Planned 0.7 — Visiting Players
+
+- Approved scope: distinguish Visiting Players from Pending, Active, Lapsed and Rejected records. Add optional Home Club independent of membership status; preserve Code of Conduct acceptance, personal/safety details and History.
+- Implementation order: REQ-004 database migration and controlled status transitions; REQ-006 admin classification, conversion, separate counts/filter and Home Club; REQ-012 visitor self-service with verified unique email and internal record identity, without membership ID or card.
+- Visitors receive no membership ID, period, expiry, automatic lapse or acceptance/payment email. Conversion uses the same record and normal Pending approval after required details and external fee confirmation. Retain REQ-010 financial exclusions; review export, privacy and retention handling.
+- Requirements updated; no code/schema change yet. Keep existing portal eligibility until visitor-specific security checks pass. Do not deploy unfinished visitor support. 
+
 ## Sortable admin member records — 0.7
 
 - All eight Members table columns support ascending/descending sorting through keyboard-accessible headings, with active direction indicators. Default remains newest submissions first. Dates sort chronologically, text case-insensitively, IDs naturally, and missing values last. Search, Code of Conduct filtering and row navigation are retained. REQ-006 and membership secretary guide updated; browser regression verification outstanding.
