@@ -1,5 +1,9 @@
 # Current increment
 
+## Code of Conduct name capitalisation
+
+- Normalise uniformly uppercase or lowercase first and last names on submission of a Code of Conduct declaration and creation of an unmatched Pending member. Preserve mixed-case names and existing matched membership data. Unicode case conversion uses mbstring when available; non-ASCII names are preserved without mbstring. No retrospective database update. Verify uppercase, lowercase, mixed-case, hyphenated and apostrophised names, and existing-member matching before release.
+
 ## 0.7a4 — My Membership read-only dashboard and card (2026-12-12)
 
 - Branch `feature/012-myMembershipDashboard` from release/0.7; version 0.7a4 checked unused on all branches and tags.
