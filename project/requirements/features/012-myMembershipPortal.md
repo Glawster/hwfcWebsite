@@ -17,11 +17,12 @@ The membership register and administrative workflows remain governed by [REQ-004
 - Provide a top-level My Membership entry point and responsive club-branded dashboard.
 - Use a registered email address to request an expiring, single-use sign-in link. Store only a token hash; enforce rate limits, generic responses, atomic consumption, replay prevention and revocation. Link destinations must use the configured trusted HTTPS origin.
 - Do not copy authentication or declaration verification links, tokens or sensitive member information to the global email BCC recipient. Do not expose tokens in application logs, audit records, analytics or referrers. Prevent mail link scanners from consuming sign-in links before deliberate user confirmation.
-- Resolve access to exactly one eligible membership record. Shared or ambiguous email addresses require administrator resolution; name or Membership ID alone cannot authenticate a member.
+- Resolve access to exactly one eligible membership or Visiting Player record. Shared or ambiguous email addresses require administrator resolution; name or Membership ID alone cannot authenticate a member.
 - Use separate member and administrator authorisation boundaries, secure session cookies, session rotation, idle and absolute expiry, sign-out, CSRF protection and server-side record ownership checks on every request.
 - Display own membership status, permanent Membership ID, section, member since, start and expiry dates. Derive expiry and status according to REQ-010; do not activate or renew via sign-in.
 - Show a responsive club-branded virtual card for active, unexpired membership, including name, ID, section, status and expiry. Support an optional approved photograph with a usable no-photo layout, private storage and controlled access.
 - Permit validated updates to personal, contact, emergency-contact, health and preference fields, with explicit Save/Cancel, stale-edit protection and attributable audit entries. Identity and registered email changes require additional verification or administrator review.
+- Extend passwordless self-service to verified Visiting Players without requiring a permanent Membership ID. Use the existing internal record identifier, uniqueness checks, session isolation and deliberate confirmation. Show Visiting Player (not an HWFC member), optional Home Club and their own permitted personal/safety details and declaration status; never display a membership card, membership dates or payment instructions for visitors. Permit Home Club and other allowed detail updates under the same validation/audit controls. No self-activation or self-reclassification. Visitor access must pass dedicated security tests before enabling it; until then existing portal eligibility remains unchanged.
 - Never allow members to modify status, ID, membership dates, internal notes, audit records or another member's data.
 - Show missing fields without inventing values or assuming health or photography consent. Preserve explicit unknown states.
 - Display the current Code of Conduct and record explicit version-specific acceptance without changing membership status. Preserve prior acceptance evidence.
@@ -51,6 +52,8 @@ The membership register and administrative workflows remain governed by [REQ-004
 12. Given a subject-access or deletion request, authorised operations include relevant portal data without retaining unnecessary secrets or personal data.
 13. Given staging acceptance and approved migration, the existing-member update route points to the portal, with protected import/export retained.
 
+14. Given a uniquely verified eligible Visiting Player, the portal allows access to their own permitted details and declarations with explicit non-member labelling, without an HWFC Membership ID, dates, payment instructions or card. Ambiguous addresses, cross-record access and protected-field tampering remain denied. Conversion to membership requires the authorised administrative workflow.
+
 ## Dependencies and decisions
 
 - REQ-004 and REQ-006 for record maintenance, declarations and identity review; REQ-003 for administrator protection; REQ-005 for privacy; REQ-010 for membership status and financial exclusions.
@@ -59,12 +62,16 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Verification
 
+- Verify visitor-specific eligibility without permanent ID, ownership, email ambiguity, session revocation on eligibility changes, visitor labelling, permitted edits and no membership card or activation.
+
 - Production-path HTTP tests using temporary SQLite and controlled test mail: token issuance/consumption, expiry, race/replay, rate limits, generic responses, BCC exclusion and session isolation.
 - Test unauthorised access, CSRF, IDOR, protected-field tampering, validation, stale edits, audit attribution and retention/deletion.
 - Test active, lapsed and incomplete records, card expiry, optional photo access, declaration versioning and mobile/desktop layouts.
 - Run existing PHP syntax and HTTP regression suites, OMP checks and staging acceptance with synthetic data before production.
 
 ## Change history
+
+- 2026-12-14: add Visiting Player self-service to 0.7 scope, following implementation of REQ-004/006 visitor classification; implementation and security verification pending.
 
 - 2026-12-12: 0.7a4 read-only dashboard and virtual card (criterion 6) on `feature/012-myMembershipDashboard`. Shows Membership ID, status, Member Since, start and expiry dates; card only for Active records with a valid expiry on or after today (Europe/London); missing or invalid expiry never shows a card; viewing never changes status. Not yet delivered from the scope above, by decision: **section** (the register holds no section field; REQ-004 forbids inferring it, so it waits for an agreed way to record it) and the **optional photograph** (upload, approval, private storage and access control deferred to a later increment). Tests: `tests/test_memberPortalHttp.py`.
 
