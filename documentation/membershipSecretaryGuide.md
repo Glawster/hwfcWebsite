@@ -10,7 +10,7 @@ See [using the admin area](adminUserGuide.md) for signing in, choosing your pass
 
 Click **Members** on the dashboard. The cards at the top count members by status, and the list shows every member with their status and Membership ID.
 
-Type in the search box to find someone by name, email, telephone number or Membership ID.
+Type in the search box to find someone by name, email, telephone number or Membership ID. Click any column heading to sort the list; click the same heading again to reverse the order. The arrow indicates the active direction. The search and Code of Conduct filter continue to apply.
 
 | Status | Meaning |
 |---|---|
