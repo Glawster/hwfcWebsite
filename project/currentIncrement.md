@@ -1,5 +1,9 @@
 # Current increment
 
+## Sortable admin member records — 0.7
+
+- All eight Members table columns support ascending/descending sorting through keyboard-accessible headings, with active direction indicators. Default remains newest submissions first. Dates sort chronologically, text case-insensitively, IDs naturally, and missing values last. Search, Code of Conduct filtering and row navigation are retained. REQ-006 and membership secretary guide updated; browser regression verification outstanding.
+
 ## Membership dates on application acceptance
 
 - Add editable Member Since and Membership Start Date to Pending Application Actions. New applications default to today (UK); imported and declaration-origin records retain dates or leave unknown dates blank. Expiry is derived on save; invalid dates are rejected; expired periods become Lapsed. Status, Membership ID and dates are saved atomically and audited. New applications with current dates open the manual email preview; existing-member records do not. No retrospective date updates.
