@@ -19,6 +19,8 @@ from test_adminAuthHttp import Browser, PHP, ROOT
 class MemberHttpBase(unittest.TestCase):
     """PHP server, temporary member database and sign-in helpers shared by the member suites."""
 
+    extraEnv = {}
+
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix="hwfc-member-auth-")
@@ -35,6 +37,7 @@ class MemberHttpBase(unittest.TestCase):
             HWFC_SITE_URL="https://example.invalid",
         )
         env.pop("HWFC_ADMIN_DEV_MODE", None)
+        env.update(cls.extraEnv)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]

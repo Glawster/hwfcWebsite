@@ -62,6 +62,8 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Verification
 
+- Identity requests: test pending/rejected/approved decisions, invalid dates/email, stale records, duplicate email across statuses, independent verification attestation, one-pending/hourly limit, authentication/CSRF/ownership, token and session invalidation, audit and request-data retention.
+
 - Verify visitor-specific eligibility without permanent ID, ownership, email ambiguity, session revocation on eligibility changes, visitor labelling, permitted edits and no membership card or activation.
 
 - Production-path HTTP tests using temporary SQLite and controlled test mail: token issuance/consumption, expiry, race/replay, rate limits, generic responses, BCC exclusion and session isolation.
@@ -70,6 +72,12 @@ The membership register and administrative workflows remain governed by [REQ-004
 - Run existing PHP syntax and HTTP regression suites, OMP checks and staging acceptance with synthetic data before production.
 
 ## Change history
+
+- 2026-12-15: criterion 9 identity request and administrator review implemented on 0.7a5. New email requires independent verification by the administrator before approval, not an automated email challenge. Reject stale or duplicate-email approvals, revoke outstanding tokens on email change and recheck session identity. Additive request storage; identity-specific tests and privacy/retention integration outstanding. Integrated self-service tests were reported passing before this addition. Requirement remains InProgress.
+
+- 2026-12-12: 0.7a5 self-service details (criteria 7, 8 and 10) on `feature/012-myMemberSelfService`. Members edit preferred name, address, postcode, telephone, preferred contact, emergency contacts, health and photography consent with Save/Cancel, CSRF and stale-edit protection; a field allowlist ignores every other request value; History records `member_details_updated` with field names only. Missing required fields are listed; a missing or placeholder date of birth is left for the club. Name, date of birth and email changes (criterion 9) stay with the membership secretary until the verified workflow in the next 0.7a5 part. The schema still stores health and photography answers as yes/no, so imported records have no explicit unknown state; recording one needs a schema change (coordinate with REQ-011). Administrators also gained an Edit Details form (`/admin/memberEdit.php`) with the same validation, adding name, date of birth and email; this is the controlled administrator route for identity changes until the criterion 9 workflow exists. Tests: `tests/test_memberSelfServiceHttp.py`.
+
+- 2026-12-15: integrate existing 0.7a5 feature into current 0.7 development baseline; retesting required. Pending/visitor access remains a separate increment.
 
 - 2026-12-14: add Visiting Player self-service to 0.7 scope, following implementation of REQ-004/006 visitor classification; implementation and security verification pending.
 
