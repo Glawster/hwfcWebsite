@@ -82,6 +82,7 @@ $notRecorded = 'Not recorded';
                         <h2>Your Contact Details</h2>
                         <p>Check your address, telephone number, emergency contacts, health information and photography choice, and change them when they are out of date.</p>
                         <p><a class="button buttonPrimary" href="/my-membership/details.php">Update My Details</a></p>
+                        <p><a class="textLink" href="/my-membership/identity.php">Request Identity Change</a></p>
                     </div>
                     <?php if ($summary['cardValid']): ?>
                     <div class="memberCardColumn">
