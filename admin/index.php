@@ -7,11 +7,16 @@ require_once __DIR__ . '/lib/adminGuides.php';
 
 hwfcRequireAdmin();
 
+require_once __DIR__ . '/../members/lib/memberIdentity.php';
+
+$identityPending = null;
 $pending = null;
 $memberTotal = null;
 try {
     $db = hwfcMemberDb();
     hwfcMembershipLapsesApply($db);
+    memberIdentitySchema($db);
+    $identityPending = (int) $db->query("SELECT COUNT(*) FROM member_identity_requests WHERE status = 'Pending'")->fetchColumn();
     $memberTotal = (int) $db->query('SELECT COUNT(*) FROM membership_applications')->fetchColumn();
     $pending = (int) $db->query("SELECT COUNT(*) FROM membership_applications WHERE status = 'Pending'")->fetchColumn();
 } catch (Throwable $e) {
@@ -77,6 +82,7 @@ $plural = fn (int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
                         'Open Kit Orders',
                         $openKitOrders !== null ? $plural($openKitOrders, 'open order') : null
                     ) ?>
+                    <?= adminTile('Identity Change Requests', 'Review member identity corrections and email changes.', '/admin/identityRequests.php', 'Review Requests', $identityPending !== null ? $identityPending . ' pending' : null) ?>
                     <?= adminTile('Member Import/Export', 'Import from the member responses Google Form, update from an edited export, or export the register as CSV.', '/admin/memberImport.php', 'Open Member Import/Export') ?>
                 </div>
             </section>
