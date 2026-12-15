@@ -69,7 +69,28 @@ After signing in, a member sees only their own record:
 - **Membership Details:** Membership ID, status, Member Since, Membership Start Date and Expiry Date, with a line explaining where their membership stands. A date that hasn't been recorded shows as "Not recorded"; nothing is guessed.
 - **Virtual Membership Card:** a club card with their first and last name, Membership ID, status and the date it is valid until. The card only appears while the member is **Active** and their expiry date is today or later. It doesn't show their section or a photograph yet.
 
-They never see health details, emergency contacts, notes, History or anyone else's record. Looking at My Membership never changes a record: it doesn't lapse, renew or activate anyone.
+They never see notes, History or anyone else's record. Looking at My Membership never changes a record: it doesn't lapse, renew or activate anyone.
+
+### Members updating their own details
+
+From the dashboard, **Update My Details** opens a form with the member's own:
+
+- preferred name;
+- home address and postcode;
+- telephone number and preferred contact method;
+- first and second emergency contacts;
+- health and participation answer and details;
+- photography and publicity consent.
+
+They select **Save Changes** or **Cancel**. The same rules as the application form apply: the address, postcode, telephone number, contact method and first emergency contact are required, a second emergency contact needs all three of its details or none, and health details are required when they answer Yes. Answering No removes the health details the club held. Nothing is saved if anything is wrong.
+
+Members **can't** change their name, date of birth, registered email address, Membership ID, status, membership dates, notes or History. The form shows the name, date of birth and email read-only and asks them to contact you to change them; change those with **Edit Details** (see **Correcting member details**).
+
+Each save adds a **Member Details Updated** entry to the member's History, with the actor "member (My Membership)" and the names of the fields that changed, but not the old or new values. A change to photography consent also shows Yes or No before and after.
+
+If a record is missing required details (for example after an import), the dashboard and the form list them and ask the member to add them. A missing date of birth (or the import's 01/01/1970 placeholder) is shown as "Not recorded"; set it with **Edit Details**.
+
+If you change a member's contact details while they have the form open, their save is refused with a message, and the form reloads showing your change so they can check it and save again. Nothing you entered is overwritten.
 
 | What the record shows | What the member sees |
 |---|---|
@@ -149,18 +170,38 @@ Keep notes factual and brief. Don't record health or other sensitive details her
 
 ## Photography consent
 
-On the **Data Protection** tab, set **Photography / Publicity Consent** to Yes or No and choose **Update Consent** when a member tells you they have changed their mind. Only record Yes if they clearly agreed.
+On the **Data Protection** tab, set **Photography / Publicity Consent** to Yes or No and choose **Update Consent** when a member tells you they have changed their mind. Only record Yes if they clearly agreed. Members can also change it themselves under **Update My Details** in My Membership; their change appears in History.
 
 ## Correcting member details
 
-Member details can't be typed straight into the record. To correct them:
+Members can correct their own contact, emergency-contact, health and photography details in My Membership (see **Members updating their own details**), so you can point them there. Their name, date of birth and email address need you.
+
+### Edit Details
+
+On the member's **Member Details** tab, select **Edit Details**. The form has:
+
+- first name, last name, preferred name and date of birth;
+- home address, postcode, email address, telephone number and preferred contact method;
+- both emergency contacts;
+- health and participation answer and details;
+- photography and publicity consent.
+
+Change what you need and select **Save Changes**, or **Cancel** to leave the record as it was. The same checks as the application form apply, and nothing is saved if anything is wrong. Status, Membership ID and dates aren't on this form: use the Member Details actions and the **Date Details** tab.
+
+- **History:** each save adds a **Member Details Updated** entry under your name, showing each changed field's old and new value. Health details are shown only as "Changed", never what they say.
+- **Email address:** changing it changes where My Membership sign-in links go, and signs the member out if they are signed in. If another record has the same address, the message after saving says so, because neither member can sign in to My Membership until one address is changed. Changing only capitals or spaces in an address keeps the stored address as it is.
+- **Changes made at the same time:** if the member, an import or another administrator changes the record while you have the form open, your save is refused. The form reloads with the current details so you can make your changes again.
+
+### Many corrections at once
+
+For corrections to many records, use the import:
 
 1. On **Member Import/Export**, use **Export Member Responses** to download the register as a CSV file.
 2. Correct the details in the file, keeping the **Membership ID** column as it is.
 3. Upload the edited file under **Upload Member Responses** with **update mode** ticked.
 4. The preview lists each change. Tick only the rows you mean to change and confirm.
 
-Blank cells leave the existing value unchanged. Status and Membership ID can't be changed this way. For a single small correction, you can instead ask the website administrator to make it.
+Blank cells leave the existing value unchanged. Status and Membership ID can't be changed this way. Export a fresh file just before you edit it. If a member has changed their details in My Membership since your export, the preview shows their newer details being changed back; untick those rows.
 
 ## Adding members from the Google Form
 
