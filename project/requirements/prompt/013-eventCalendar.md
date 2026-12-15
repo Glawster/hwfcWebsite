@@ -1,0 +1,3 @@
+# 013: Event calendar implementation prompt
+
+Implement [REQ-013](../features/013-eventCalendar.md) on release/0.7 in reviewable increments after My Membership. Use NIWFF only as a functional reference; keep event data, publication, submissions and approvals completely independent. Reuse existing HWFC admin authentication, protected storage, styles and audit controls. Deliver calendar/list/archive, pending submissions, admin review and maintenance, then secure amendments. Test all publication and privacy boundaries, dates, mobile and keyboard usability using synthetic data. Follow OMP, formatting and PHP/HTTP verification requirements; document migrations, staging acceptance and rollback. Do not deploy or mark Completed until verified.
