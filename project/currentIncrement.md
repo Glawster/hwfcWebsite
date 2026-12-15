@@ -1,5 +1,9 @@
 # Current increment
 
+## Planned 0.7 — Independent HWFC event calendar
+
+- REQ-013 (ToDo): independent HWFC monthly calendar, upcoming list, Past Events archive, event proposals and approval via existing HWFC admin. NIWFF is only a design reference; no shared data, synchronisation or cross-site publication. Implement after current My Membership work; alpha allocation pending.
+
 ## Planned 0.7 — Visiting Players
 
 - Approved scope: distinguish Visiting Players from Pending, Active, Lapsed and Rejected records. Add optional Home Club independent of membership status; preserve Code of Conduct acceptance, personal/safety details and History.

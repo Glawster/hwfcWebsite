@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 013
+Next available number: 014
 
 | Req ID | Requirement | Description | Status | Agent Prompt | Architecture Decisions |
 | --- | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Next available number: 013
 | 010 | [Remove membership and session financial tracking](features/010-removeFinancialTracking.md) | Stop recording membership payments and session income, delete the stored financial data with a backed-up command, and keep fee and bank details in member emails. | Completed | [Prompt](prompt/010-removeFinancialTracking.md) | — |
 | 011 | [camelCase naming conversion](features/011-camelCaseNamingConversion.md) | Convert existing code, the member database schema and stored event names to the OMP Naming Standard, with a backed-up migration. | ToDo | — | — |
 | 012 | [My Membership portal](features/012-myMembershipPortal.md) | Secure member sign-in, self-service and virtual membership card. | InProgress | [Prompt](prompt/012-myMembershipPortal.md) | [004](../adr/004-memberEmailSignIn.md) |
+| 013 | [HWFC event calendar and approval](features/013-eventCalendar.md) | Independent HWFC calendar, event submissions and administrator approval. | ToDo | [Prompt](prompt/013-eventCalendar.md) | — |
 
 ## Prompt index
 
@@ -25,4 +26,5 @@ Next available number: 013
 - [003-adminAuthentication](prompt/003-adminAuthentication.md)
 - [010-removeFinancialTracking](prompt/010-removeFinancialTracking.md)
 - [012-myMembershipPortal](prompt/012-myMembershipPortal.md)
+- [013-eventCalendar](prompt/013-eventCalendar.md)
 <!-- OMP-PROMPT-INDEX-END -->
