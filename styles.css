@@ -80,6 +80,13 @@ h3 {
 .memberCardFacts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
 .memberCardFacts dd { margin: .1rem 0 0; font-weight: 700; }
 .memberSignOut { margin-top: 2rem; }
+/* My Membership self-service details (0.7a5) */
+.memberMissing { background: #fff7e6; border-color: #e0b664; }
+.memberDetailsForm h2 { margin-top: 2rem; }
+.memberDetailsForm h2:first-of-type { margin-top: 0; }
+.memberDetailsForm .formGrid, .memberDetailsForm fieldset, .memberDetailsForm > .field { margin-bottom: 1rem; }
+.memberDetailsForm [aria-invalid="true"] { border-color: var(--hwfcRed); }
+.fieldError { color: var(--hwfcRedDark); font-weight: 700; }
 @media (max-width: 850px) {
     .memberDashboard { grid-template-columns: 1fr; }
     .memberCardColumn { order: -1; }
