@@ -96,6 +96,8 @@ For the first 0.6a2 slice:
 
 ## Verification
 
+- Verify Identity Change Requests dashboard count, protected review, independent new-mailbox confirmation, approval/rejection, stale and duplicate checks, token revocation, History and member-visible statuses.
+
 - Verify visitor classification and conversion, separate counts and filters, optional Home Club, CSRF/authorisation, invalid transitions, preservation of history and absence of membership ID/dates/payment email.
 
 - Check sorting every Members column in both directions, including chronological submitted dates, numeric IDs, blanks, equal values, search and Code of Conduct filters, keyboard activation and row navigation.
@@ -114,6 +116,8 @@ For the first 0.6a2 slice:
 - Follow the [member-page retest checklist](../../../documentation/membershipOperations.md#member-page-retest), including Notes, Data Protection, consent-save navigation and responsive tab use.
 
 ## Change history
+
+- 2026-12-15: 0.7a5 adds direct Edit Details and Identity Change Requests dashboard/review with audited decisions. New-email verification is an independent administrator check. Identity-specific tests remain outstanding.
 
 - 2026-12-14: add Visiting Player classification and administration for 0.7; implementation pending.
 
