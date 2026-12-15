@@ -112,7 +112,7 @@ $textField = static function (string $column, string $label, string $attributes 
                             <dd><?= $esc((string) $record['membership_id']) ?></dd>
                         </div>
                     </dl>
-                    <p class="formNote">To change your name, date of birth or registered email address, please <a class="textLink" href="/contact/">contact the membership secretary</a>.<?= $dateOfBirthMissing ? ' The club does not have your date of birth yet.' : '' ?></p>
+                    <p class="formNote">To change your name, date of birth or registered email address, please <a class="textLink" href="/my-membership/identity.php">request an identity change</a>.<?= $dateOfBirthMissing ? ' The club does not have your date of birth yet.' : '' ?></p>
                     <div class="formGrid">
                         <?= $textField('preferred_name', 'Preferred Name', ' autocomplete="nickname"', true) ?>
                         <div class="field fieldFull"><label for="address">Home Address</label><textarea id="address" name="address" rows="3" maxlength="300" autocomplete="street-address" <?= $invalid('address') ?>><?= $value('address') ?></textarea><?= $errorFor('address') ?></div>
