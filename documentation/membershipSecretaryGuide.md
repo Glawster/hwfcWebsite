@@ -37,14 +37,14 @@ On the Members list, use the Code of Conduct filter to find Accepted or Outstand
 - A declaration from someone not found in the register can create a Pending record containing their name and email. Check that the person is genuinely a member before approval and arrange to collect the missing details. Do not treat blank details or default health/photography flags as answers.
 - Open Review Code of Conduct declarations for uncertain matches. Verify the person's identity before selecting the correct record and recording agreement, or dismiss a declaration that should not be attached. This does not approve membership.
 
-Direct editing of member details, explicit unknown consent/health states and paper declaration recording are still being developed. Until these are available, follow the existing protected correction process below. Member self-service is being built as **My Membership**; see below.
+Direct editing of member details is available in 0.7a5. Explicit unknown consent/health states and paper declaration recording are still being developed. Member self-service is available in **My Membership** for eligible Active and Lapsed members; Pending and Visiting Player access remains planned.
 
 ## My Membership (members signing in)
 
 **My Membership** is the part of the public website where members sign in to see their own membership. It is being built in stages:
 
-- **Now (0.7a4):** members can sign in, see their own membership details and, while their membership is current, a virtual membership card. They can't change anything yet.
-- **Next:** updating their own details and recording declarations.
+- **Now (0.7a5):** eligible members can sign in, see their membership details and virtual card if current, and update permitted personal and safety information.
+- **Next:** controlled member-initiated identity/email changes, Pending and Visiting Player access, and recording declarations.
 
 It stays switched off until the website administrator has finished the security checks. While it is off, the **My Membership** link does not appear in the website menu and members cannot use it. Don't direct members to it until you are told it is live.
 
