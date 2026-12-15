@@ -1,5 +1,23 @@
 # Current increment
 
+- 2026-12-15: website administrator reports integrated 0.7a5 tests passed. Proceed with REQ-012 criterion 9. No independent test execution or production approval inferred.
+
+## 0.7a5 — My Membership self-service details (2026-12-12)
+
+- Branch `feature/012-myMemberSelfService` from release/0.7 after #13 was merged and tagged `v0.7a4`; version 0.7a5 checked unused on all branches and tags.
+- REQ-012 criteria 7, 8 and 10: `/my-membership/details.php` edits the fields in `HWFC_MEMBER_SELF_SERVICE_FIELDS` (`members/lib/memberSelfService.php`) with validation matching the application form, Save/Cancel, CSRF, and a fingerprint of the editable fields to refuse stale edits (HTTP 409). Invalid saves return 422 and change nothing. History entry `member_details_updated` names changed fields, never values; photography consent also records before and after.
+- The dashboard links to the form, shows a saved message, and lists missing required details. Date of birth is shown read-only ("Not recorded" when blank or the 1970-01-01 placeholder).
+- Session idle (30 minutes) and absolute (8 hours) expiry were already in place from 0.7a3.
+- Criterion 9 added in the second part: `/my-membership/identity.php` submits corrections; `/admin/identityRequests.php` reviews them with a dashboard pending count. Independent administrator confirmation of new mailbox control is mandatory (no automated verification email). Duplicate and stale approval blocked; email change revokes outstanding tokens and old sessions fail their next check. New additive request table, CSRF, one pending request per member and audited decisions. Explicit unknown health and photography states need a schema change; recorded in REQ-012.
+- Admin **Edit Details** (`/admin/memberEdit.php`, requested at staging review): same validation and stale check with first name, last name, date of birth and email added; History records `fromX`/`toX` values per field under the administrator (health details as "Changed"); case-only email differences keep the stored address; a shared email is flagged after saving. The Member Details tab links to it, and its outdated notice about emergency and health information was replaced.
+- Admin History: each event's From and To values now line up row by row; Membership ID shown only on `application_accepted` or when changed; null values read "Not set".
+- Hosting PHP has no `mbstring`; the first staging run failed on `mb_strlen` and was fixed (recorded in `.github/additional-instructions.md`).
+- Tests: new `tests/test_memberSelfServiceHttp.py` (13 tests: 9 member, 4 admin edit); all six existing HTTP suites pass locally and on the hosting Python 3.6.8 / PHP 8.4. Screenshots checked at 1280, 820 and 375 px.
+
+
+- 2026-12-15 integration: existing feature branch was five commits ahead and 22 behind release/0.7. Ported its changes onto `feature/012-myMembershipSelfService` from the current release baseline, preserving sortable records, acceptance dates and new backlog requirements. Historical test results above apply to the original branch; the website administrator subsequently reported integrated self-service tests passed before identity requests were added. The identity-specific regression tests and staging retest remain outstanding. No production deployment. Explicit unknown health/photo state, Pending and Visiting Player access remain outstanding. The development integration is requested via squash PR #14; no production approval inferred.
+
+
 ## Planned 0.7 — Independent HWFC event calendar
 
 - REQ-013 (ToDo): independent HWFC monthly calendar, upcoming list, Past Events archive, event proposals and approval via existing HWFC admin. NIWFF is only a design reference; no shared data, synchronisation or cross-site publication. Implement after current My Membership work; alpha allocation pending.
