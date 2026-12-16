@@ -27,9 +27,9 @@ try {
     }
     $requests = $db->query("SELECT r.*, m.membership_id FROM member_identity_requests r JOIN membership_applications m ON m.application_uuid = r.member_uuid WHERE r.status = 'Pending' ORDER BY r.id")->fetchAll();
 } catch (Throwable $e) {
-    error_log('Identity review unavailable.');
+    error_log('Membership details change review unavailable.');
     http_response_code(500);
-    exit('Identity review unavailable.');
+    exit('Membership details change review unavailable.');
 }
 $esc = 'memberAuthEscape';
 $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_birth' => 'Date Of Birth', 'email' => 'Registered Email Address'];
@@ -39,30 +39,45 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Identity Change Requests | HWFC Administration</title>
+    <title>Membership Details Change Requests | HWFC Administration</title>
     <meta name="robots" content="noindex,nofollow,noarchive">
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-    <header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?>
+        </div>
+    </header>
     <main class="adminMain">
         <div class="adminShell">
             <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
-            <h1>Identity Change Requests</h1>
+            <h1>Membership Details Change Requests</h1>
             <?php if ($error !== ''): ?><p class="adminError" role="alert"><?= $esc($error) ?></p><?php endif; ?>
             <?php if (!$requests): ?><p>No pending requests.</p><?php endif; ?>
             <?php foreach ($requests as $request): ?>
-            <?php $old = json_decode($request['original'], true, 512, JSON_THROW_ON_ERROR); $new = json_decode($request['proposed'], true, 512, JSON_THROW_ON_ERROR); ?>
+            <?php $old = json_decode($request['original'], true, 512, JSON_THROW_ON_ERROR);
+                $new = json_decode($request['proposed'], true, 512, JSON_THROW_ON_ERROR); ?>
             <section class="adminDetailPanel">
                 <h2><a class="textLink" href="/admin/member.php?id=<?= $esc(rawurlencode($request['member_uuid'])) ?>"><?= $esc((string) $request['membership_id']) ?></a></h2>
                 <p>Request <?= (int) $request['id'] ?> · <?= $esc($request['created_at']) ?></p>
                 <div class="adminTableWrap">
                     <table class="adminTable">
-                        <thead><tr><th>Field</th><th>Original Value</th><th>Requested Value</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th>Original Value</th>
+                                <th>Requested Value</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <?php foreach ($labels as $field => $label): ?>
-                            <tr><th scope="row"><?= $esc($label) ?></th><td><?= $esc((string) $old[$field]) ?></td><td><?= $esc((string) $new[$field]) ?></td></tr>
+                            <tr>
+                                <th scope="row"><?= $esc($label) ?></th>
+                                <td><?= $esc((string) $old[$field]) ?></td>
+                                <td><?= $esc((string) $new[$field]) ?></td>
+                            </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>

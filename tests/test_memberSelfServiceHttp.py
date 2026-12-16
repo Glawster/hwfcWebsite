@@ -120,6 +120,35 @@ class MemberSelfServiceHttpTest(MemberHttpBase):
         page = browser.open(headers["Location"])[1]
         self.assertNotIn("Your details have been saved.", page)
 
+    def testPendingApplicantCanCompleteDetailsWithoutApproval(self):
+        browser = self.signIn("pending@example.invalid")
+        page, _, _ = self.openForm(browser)
+        for field in ("health_relevant", "photo_consent"):
+            self.assertNotRegex(page, r'name="%s"[^>]*checked' % field)
+        before = self.record("pending-one")
+        other = self.record("member-two")
+        self.assertEqual(
+            422, self.save(browser, {"health_relevant": "", "photo_consent": ""})[0]
+        )
+        self.assertEqual(before, self.record("pending-one"))
+        self.assertEqual(
+            303,
+            self.save(
+                browser,
+                {
+                    "status": "Active",
+                    "membership_id": "HWFC-999999",
+                    "uuid": "member-two",
+                },
+            )[0],
+        )
+        after = self.record("pending-one")
+        self.assertEqual("Pending", after["status"])
+        self.assertIsNone(after["membership_id"])
+        self.assertEqual("07000 000111", after["phone"])
+        self.assertEqual(other, self.record("member-two"))
+        self.assertEqual(["pending-one"], [row[0] for row in self.audit()])
+
     def testFormShowsOwnDetailsEscapedWithCancel(self):
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
             db.execute(

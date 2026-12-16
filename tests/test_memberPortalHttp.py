@@ -103,6 +103,25 @@ class MemberPortalHttpTest(MemberHttpBase):
                 self.assertIn("expiry date has not been recorded", page)
                 self.assertEqual(3, page.count("Not recorded"))
 
+    def testPendingApplicationHasNoMembershipEntitlements(self):
+        page = self.dashboard("pending@example.invalid")
+        self.assertRegex(page, r"<dd>\s*Pending\s*</dd>")
+        self.assertIn("Your application is awaiting approval", page)
+        self.assertIn("Request a membership details change", page)
+        self.assertIn("Request Membership Details Change", page)
+        self.assertIn("Update My Details", page)
+        self.assertNotIn(CARD, page)
+        self.assertNotIn("Membership ID</dt>", page)
+        self.assertNotIn("Membership Start Date</dt>", page)
+        self.assertEqual("Pending", self.memberStatus("pending-one"))
+
+    def testMembershipDetailsChangePageUsesNewName(self):
+        browser = self.signIn("one@example.invalid")
+        status, page, _ = browser.open("/my-membership/identity.php")
+        self.assertEqual(200, status)
+        self.assertRegex(page, r"<h1>\s*Request Membership Details Change\s*</h1>")
+        self.assertNotIn("Request Identity Change", page)
+
     def testLapsedMemberHasNoCard(self):
         self.updateMember("member-two", membership_expiry_date="2025-06-30")
         page = self.dashboard("two@example.invalid")

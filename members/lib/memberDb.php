@@ -168,6 +168,17 @@ function hwfcNextMembershipId(PDO $db): string
     return sprintf('HWFC-%06d', $next);
 }
 
+/** Map legacy audit keys to the current user-facing terminology without rewriting History. */
+function memberAuditDisplayKey(string $event): string
+{
+    return match ($event) {
+        'identity_change_requested' => 'membership_details_change_requested',
+        'identity_change_approved' => 'membership_details_change_approved',
+        'identity_change_rejected' => 'membership_details_change_rejected',
+        default => $event,
+    };
+}
+
 function hwfcAudit(PDO $db, string $uuid, string $event, array $details = []): void
 {
     $stmt = $db->prepare('INSERT INTO membership_audit (application_uuid, event_type, event_at, details) VALUES (:uuid, :event, :at, :details)');

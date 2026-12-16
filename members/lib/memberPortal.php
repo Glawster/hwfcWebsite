@@ -64,6 +64,9 @@ function memberPortalStandingDescribe(array $record, string $today): array
     if ($status === 'Active') {
         return ['status' => 'Active', 'cardValid' => false, 'message' => 'Your membership expiry date has not been recorded yet, so your virtual card is not available. Please contact the membership secretary.'];
     }
+    if ($status === 'Pending') {
+        return ['status' => 'Pending', 'cardValid' => false, 'message' => 'Your application is awaiting approval. Please complete your details. Signing in does not make you an approved member.'];
+    }
     if ($status === 'Lapsed') {
         $when = $expiryText !== null ? " on {$expiryText}" : '';
         return ['status' => 'Lapsed', 'cardValid' => false, 'message' => "Your membership lapsed{$when}. Please contact the membership secretary to renew."];
