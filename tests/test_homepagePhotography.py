@@ -1,4 +1,5 @@
 """Static checks for the homepage's approved, locally served club photography."""
+
 import hashlib
 from html.parser import HTMLParser
 from pathlib import Path
@@ -22,10 +23,13 @@ class HomePhotoParser(HTMLParser):
         super().__init__()
         self.photos = []
 
-    def handle_starttag(self, tag, attrs):
+    def photoCollect(self, tag, attrs):
         values = dict(attrs)
         if tag == "img" and "homePhoto" in values.get("class", "").split():
             self.photos.append(values)
+
+    # HTMLParser dispatches on this exact name, so it stays as an alias.
+    handle_starttag = photoCollect
 
 
 class HomepagePhotographyTest(unittest.TestCase):
@@ -59,10 +63,10 @@ class HomepagePhotographyTest(unittest.TestCase):
         self.assertRegex(
             homepage,
             r'homeNewsGrid homeSocialGrid"[^>]*>\s*<div[^>]*>\s*'
-            r'<p[^>]*>[^<]*</p>\s*<h2>New Over 65s',
+            r"<p[^>]*>[^<]*</p>\s*<h2>New Over 65s",
         )
         self.assertIn('grid-template-areas: "photo heading" "photo copy";', stylesheet)
-        self.assertRegex(stylesheet, r"\.homePhoto\s*\{[^}]*width: 50%;")
+        self.assertRegex(stylesheet, r"\.homePhoto\s*\{[^}]*width: 75%;")
         self.assertRegex(
             stylesheet,
             r"\.homeTeamPhoto\s*\{[^}]*width: 100%;[^}]*height: auto;"
