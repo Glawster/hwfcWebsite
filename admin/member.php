@@ -503,7 +503,7 @@ function memberTabUrl(string $uuid, string $tab): string
                                 <tr>
                                     <?php if ($index === 0): ?>
                                     <td rowspan="<?= count($parts) ?>"><?= adminEsc(adminDate((string) $event['event_at'])) ?></td>
-                                    <td rowspan="<?= count($parts) ?>"><?= adminEsc(ucwords(str_replace('_', ' ', (string) $event['event_type']))) ?></td>
+                                    <td rowspan="<?= count($parts) ?>"><?= adminEsc(ucwords(str_replace('_', ' ', memberAuditDisplayKey((string) $event['event_type'])))) ?></td>
                                     <?php endif; ?>
                                     <?php foreach (['from', 'to'] as $column): ?>
                                     <td>

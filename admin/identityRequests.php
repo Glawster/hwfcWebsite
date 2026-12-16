@@ -27,9 +27,9 @@ try {
     }
     $requests = $db->query("SELECT r.*, m.membership_id FROM member_identity_requests r JOIN membership_applications m ON m.application_uuid = r.member_uuid WHERE r.status = 'Pending' ORDER BY r.id")->fetchAll();
 } catch (Throwable $e) {
-    error_log('Identity review unavailable.');
+    error_log('Membership details change review unavailable.');
     http_response_code(500);
-    exit('Identity review unavailable.');
+    exit('Membership details change review unavailable.');
 }
 $esc = 'memberAuthEscape';
 $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_birth' => 'Date Of Birth', 'email' => 'Registered Email Address'];
@@ -39,7 +39,7 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Identity Change Requests | HWFC Administration</title>
+    <title>Membership Details Change Requests | HWFC Administration</title>
     <meta name="robots" content="noindex,nofollow,noarchive">
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/admin/admin.css">
@@ -49,7 +49,7 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
     <main class="adminMain">
         <div class="adminShell">
             <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
-            <h1>Identity Change Requests</h1>
+            <h1>Membership Details Change Requests</h1>
             <?php if ($error !== ''): ?><p class="adminError" role="alert"><?= $esc($error) ?></p><?php endif; ?>
             <?php if (!$requests): ?><p>No pending requests.</p><?php endif; ?>
             <?php foreach ($requests as $request): ?>

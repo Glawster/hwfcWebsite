@@ -26,7 +26,7 @@ try {
     $q->execute([$uuid]);
     $requests = $q->fetchAll();
 } catch (Throwable $e) {
-    error_log('Member identity request unavailable.');
+    error_log('Membership details change request unavailable.');
     http_response_code(503);
     exit('My Membership is temporarily unavailable.');
 }
@@ -39,20 +39,20 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Request Identity Change | HWFC</title>
+    <title>Request Membership Details Change | HWFC</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
     <?php require __DIR__ . '/../includes/site-header.php'; ?>
     <main id="mainContent">
-        <section class="pageHero"><div class="shell"><h1>Request Identity Change</h1></div></section>
+        <section class="pageHero"><div class="shell"><h1>Request Membership Details Change</h1></div></section>
         <section class="section">
             <div class="shell">
                 <p><a class="textLink" href="/my-membership/account.php">← My Membership</a></p>
                 <p>Your current details remain in use until the membership secretary approves the request. A new email address must be independently verified by the secretary before approval.</p>
                 <?php if ($error !== ''): ?><p role="alert" class="notice noticeError"><?= $esc($error) ?></p><?php endif; ?>
                 <?php if (($requests[0]['status'] ?? '') === 'Pending'): ?>
-                <p class="notice" role="status">Your identity change request is pending administrator review.</p>
+                <p class="notice" role="status">Your membership details change request is pending administrator review.</p>
                 <?php else: ?>
                 <form method="post" action="/my-membership/identity.php" class="memberDetailsForm">
                     <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">

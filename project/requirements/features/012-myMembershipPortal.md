@@ -21,7 +21,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 - Use separate member and administrator authorisation boundaries, secure session cookies, session rotation, idle and absolute expiry, sign-out, CSRF protection and server-side record ownership checks on every request.
 - Display own membership status, permanent Membership ID, section, member since, start and expiry dates. Derive expiry and status according to REQ-010; do not activate or renew via sign-in.
 - Show a responsive club-branded virtual card for active, unexpired membership, including name, ID, section, status and expiry. Support an optional approved photograph with a usable no-photo layout, private storage and controlled access.
-- Permit validated updates to personal, contact, emergency-contact, health and preference fields, with explicit Save/Cancel, stale-edit protection and attributable audit entries. Identity and registered email changes require additional verification or administrator review.
+- Permit validated updates to personal, contact, emergency-contact, health and preference fields, with explicit Save/Cancel, stale-edit protection and attributable audit entries. Changes to name, date of birth and registered email require additional verification or administrator review.
 - Extend passwordless self-service to verified Visiting Players without requiring a permanent Membership ID. Use the existing internal record identifier, uniqueness checks, session isolation and deliberate confirmation. Show Visiting Player (not an HWFC member), optional Home Club and their own permitted personal/safety details and declaration status; never display a membership card, membership dates or payment instructions for visitors. Permit Home Club and other allowed detail updates under the same validation/audit controls. No self-activation or self-reclassification. Visitor access must pass dedicated security tests before enabling it; until then existing portal eligibility remains unchanged.
 - Never allow members to modify status, ID, membership dates, internal notes, audit records or another member's data.
 - Show missing fields without inventing values or assuming health or photography consent. Preserve explicit unknown states.
@@ -46,7 +46,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 6. Given a verified member, the dashboard shows their own authoritative details and an accurate mobile-friendly card only if active and unexpired; missing expiry must not imply valid card status.
 7. Given a permitted edit, valid changes persist with attributable audit evidence; invalid, cancelled, stale or CSRF-invalid edits do not mutate the record.
 8. Given tampered requests for protected fields or another record, no unauthorised change or disclosure occurs.
-9. Given an identity or registered email change, the controlled verification/review workflow is required before the change takes effect.
+9. Given a change to name, date of birth or registered email, the controlled verification/review workflow is required before the change takes effect.
 10. Given an incomplete record, missing values are identified and can be completed without inventing data or consent. Given a unique eligible Pending applicant, verified sign-in and self-service do not assign an ID, change status, or show a membership card or membership dates.
 11. Given a current Code of Conduct declaration, explicit agreement records version, timestamp and method without approving or renewing membership.
 12. Given a subject-access or deletion request, authorised operations include relevant portal data without retaining unnecessary secrets or personal data.
@@ -56,13 +56,13 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Dependencies and decisions
 
-- REQ-004 and REQ-006 for record maintenance, declarations and identity review; REQ-003 for administrator protection; REQ-005 for privacy; REQ-010 for membership status and financial exclusions.
+- REQ-004 and REQ-006 for record maintenance, declarations and membership details change review; REQ-003 for administrator protection; REQ-005 for privacy; REQ-010 for membership status and financial exclusions.
 - [ADR-004](../../adr/004-memberEmailSignIn.md) defines the authentication/session architecture and token delivery decisions.
 - REQ-011 schema conversion is separate; coordinate migrations and avoid incompatible concurrent changes.
 
 ## Verification
 
-- Identity requests: test pending/rejected/approved decisions, invalid dates/email, stale records, duplicate email across statuses, independent verification attestation, one-pending/hourly limit, authentication/CSRF/ownership, token and session invalidation, audit and request-data retention.
+- Membership details change requests: test pending/rejected/approved decisions, invalid dates/email, stale records, duplicate email across statuses, independent verification attestation, one-pending/hourly limit, authentication/CSRF/ownership, token and session invalidation, audit and request-data retention.
 
 - Verify visitor-specific eligibility without permanent ID, ownership, email ambiguity, session revocation on eligibility changes, visitor labelling, permitted edits and no membership card or activation.
 
@@ -73,9 +73,9 @@ The membership register and administrative workflows remain governed by [REQ-004
 
 ## Change history
 
-- 2026-12-15: criterion 9 identity request and administrator review implemented on 0.7a5. New email requires independent verification by the administrator before approval, not an automated email challenge. Reject stale or duplicate-email approvals, revoke outstanding tokens on email change and recheck session identity. Additive request storage; identity-specific tests and privacy/retention integration outstanding. Integrated self-service tests were reported passing before this addition. Requirement remains InProgress.
+- 2026-12-15: criterion 9 membership details change request and administrator review implemented on 0.7a5. New email requires independent verification by the administrator before approval, not an automated email challenge. Reject stale or duplicate-email approvals, revoke outstanding tokens on email change and recheck session identity. Additive request storage; membership details change tests and privacy/retention integration outstanding. Integrated self-service tests were reported passing before this addition. Requirement remains InProgress.
 
-- 2026-12-12: 0.7a5 self-service details (criteria 7, 8 and 10) on `feature/012-myMemberSelfService`. Members edit preferred name, address, postcode, telephone, preferred contact, emergency contacts, health and photography consent with Save/Cancel, CSRF and stale-edit protection; a field allowlist ignores every other request value; History records `member_details_updated` with field names only. Missing required fields are listed; a missing or placeholder date of birth is left for the club. Name, date of birth and email changes (criterion 9) stay with the membership secretary until the verified workflow in the next 0.7a5 part. The schema still stores health and photography answers as yes/no, so imported records have no explicit unknown state; recording one needs a schema change (coordinate with REQ-011). Administrators also gained an Edit Details form (`/admin/memberEdit.php`) with the same validation, adding name, date of birth and email; this is the controlled administrator route for identity changes until the criterion 9 workflow exists. Tests: `tests/test_memberSelfServiceHttp.py`.
+- 2026-12-12: 0.7a5 self-service details (criteria 7, 8 and 10) on `feature/012-myMemberSelfService`. Members edit preferred name, address, postcode, telephone, preferred contact, emergency contacts, health and photography consent with Save/Cancel, CSRF and stale-edit protection; a field allowlist ignores every other request value; History records `member_details_updated` with field names only. Missing required fields are listed; a missing or placeholder date of birth is left for the club. Name, date of birth and email changes (criterion 9) stay with the membership secretary until the verified workflow in the next 0.7a5 part. The schema still stores health and photography answers as yes/no, so imported records have no explicit unknown state; recording one needs a schema change (coordinate with REQ-011). Administrators also gained an Edit Details form (`/admin/memberEdit.php`) with the same validation, adding name, date of birth and email; this is the controlled administrator route for membership details changes until the criterion 9 workflow exists. Tests: `tests/test_memberSelfServiceHttp.py`.
 
 - 2026-12-15: integrate existing 0.7a5 feature into current 0.7 development baseline; retesting required. Pending/visitor access remains a separate increment.
 

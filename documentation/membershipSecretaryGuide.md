@@ -45,7 +45,7 @@ Direct editing of member details is available in 0.7a5. Explicit unknown consent
 
 - **Now (0.7a5):** eligible members can sign in, see their membership details and virtual card if current, and update permitted personal and safety information.
 - **Now also:** members can submit identity-change requests for administrator approval.
-- **Pending applicants:** can sign in with a unique registered email, complete their details and request identity corrections without gaining membership rights. The dashboard shows Pending, not a membership card or membership dates. Health and photography choices must be confirmed explicitly when saving; the legacy database still cannot distinguish unknown from No.
+- **Pending applicants:** can sign in with a unique registered email, complete their details and request membership details corrections without gaining membership rights. The dashboard shows Pending, not a membership card or membership dates. Health and photography choices must be confirmed explicitly when saving; the legacy database still cannot distinguish unknown from No.
 
 It stays switched off until the website administrator has finished the security checks. While it is off, the **My Membership** link does not appear in the website menu and members cannot use it. Don't direct members to it until you are told it is live.
 
@@ -85,7 +85,7 @@ From the dashboard, **Update My Details** opens a form with the member's own:
 
 They select **Save Changes** or **Cancel**. The same rules as the application form apply: the address, postcode, telephone number, contact method and first emergency contact are required, a second emergency contact needs all three of its details or none, and health details are required when they answer Yes. Answering No removes the health details the club held. Nothing is saved if anything is wrong.
 
-Members **can't** change their name, date of birth, registered email address, Membership ID, status, membership dates, notes or History. The form shows name, date of birth and email read-only. Members can select **Request Identity Change** to submit corrections for your approval. You can still use **Edit Details** for independently verified corrections.
+Members **can't** change their name, date of birth, registered email address, Membership ID, status, membership dates, notes or History. The form shows name, date of birth and email read-only. Members can select **Request Membership Details Change** to submit corrections for your approval. You can still use **Edit Details** for independently verified corrections.
 
 Each save adds a **Member Details Updated** entry to the member's History, with the actor "member (My Membership)" and the names of the fields that changed, but not the old or new values. A change to photography consent also shows Yes or No before and after.
 
@@ -173,9 +173,9 @@ Keep notes factual and brief. Don't record health or other sensitive details her
 
 On the **Data Protection** tab, set **Photography / Publicity Consent** to Yes or No and choose **Update Consent** when a member tells you they have changed their mind. Only record Yes if they clearly agreed. Members can also change it themselves under **Update My Details** in My Membership; their change appears in History.
 
-## Identity Change Requests
+## Membership Details Change Requests
 
-Open **Identity Change Requests** on the administration dashboard; the tile shows the number awaiting review. Members submit proposed first name, last name, date of birth and registered email from My Membership. Nothing changes until approval. Compare the original and requested values and confirm the person's identity through a trusted contact route. For an email change, independently verify control of the new mailbox before ticking the verification checkbox; the website does not send an automated verification email. Do not rely solely on the proposed address or the member's request. Select **Approve** or **Reject**. Duplicate email addresses and stale records cannot be approved; resolve the conflict or reject and request a fresh submission. Members can see recent request statuses. Approval of a new email invalidates outstanding sign-in links and the old session at its next check. Decisions appear in History. No automatic decision notification is sent.
+Open **Membership Details Change Requests** on the administration dashboard; the tile shows the number awaiting review. Members submit proposed first name, last name, date of birth and registered email from My Membership. Nothing changes until approval. Compare the original and requested values and confirm the person's identity through a trusted contact route. For an email change, independently verify control of the new mailbox before ticking the verification checkbox; the website does not send an automated verification email. Do not rely solely on the proposed address or the member's request. Select **Approve** or **Reject**. Duplicate email addresses and stale records cannot be approved; resolve the conflict or reject and request a fresh submission. Members can see recent request statuses. Approval of a new email invalidates outstanding sign-in links and the old session at its next check. Decisions appear in History. No automatic decision notification is sent.
 
 ## Correcting member details
 
