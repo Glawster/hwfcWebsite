@@ -16,6 +16,13 @@ try {
         throw new RuntimeException('Signed-in member record not found.');
     }
     $values = memberSelfServiceFormValues($record);
+    $pending = $identity['status'] === 'Pending';
+    // Legacy flags can default to No even when an applicant never answered.
+    // Require applicants to actively confirm both choices rather than assume.
+    if ($pending) {
+        $values['health_relevant'] = '';
+        $values['photo_consent'] = '';
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         memberAuthCsrfCheck($_POST);
         $outcome = memberSelfServiceSave($db, $uuid, $_POST, is_string($_POST['version'] ?? null) ? $_POST['version'] : '');
@@ -26,11 +33,19 @@ try {
             header('Location: /my-membership/account.php', true, 303);
             exit;
         }
+        if ($outcome['result'] === 'forbidden') {
+            http_response_code(403);
+            exit('Member sign-in required.');
+        }
         if ($outcome['result'] === 'stale') {
             // Show the record as it is now; the member checks it and saves again.
             http_response_code(409);
             $record = memberSelfServiceRecord($db, $uuid) ?? $record;
             $values = memberSelfServiceFormValues($record);
+            if ($pending) {
+                $values['health_relevant'] = '';
+                $values['photo_consent'] = '';
+            }
             $notice = 'Your details were changed by someone else after you opened this page, so nothing was saved. Please check the details below and make your changes again.';
         } else {
             http_response_code(422);
@@ -109,10 +124,10 @@ $textField = static function (string $column, string $label, string $attributes 
                         </div>
                         <div>
                             <dt>Membership ID</dt>
-                            <dd><?= $esc((string) $record['membership_id']) ?></dd>
+                            <dd><?= $pending ? 'Not allocated' : $esc((string) $record['membership_id']) ?></dd>
                         </div>
                     </dl>
-                    <p class="formNote">To change your name, date of birth or registered email address, please <a class="textLink" href="/my-membership/identity.php">request an identity change</a>.<?= $dateOfBirthMissing ? ' The club does not have your date of birth yet.' : '' ?></p>
+                    <p class="formNote">To change your name, date of birth or registered email address, please <a class="textLink" href="/my-membership/identity.php">request a membership details change</a>.<?= $dateOfBirthMissing ? ' The club does not have your date of birth yet.' : '' ?></p>
                     <div class="formGrid">
                         <?= $textField('preferred_name', 'Preferred Name', ' autocomplete="nickname"', true) ?>
                         <div class="field fieldFull"><label for="address">Home Address</label><textarea id="address" name="address" rows="3" maxlength="300" autocomplete="street-address" <?= $invalid('address') ?>><?= $value('address') ?></textarea><?= $errorFor('address') ?></div>
@@ -139,6 +154,9 @@ $textField = static function (string $column, string $label, string $attributes 
                         <?= $textField('second_emergency_relationship', 'Relationship To You') ?>
                         <?= $textField('second_emergency_phone', 'Telephone Number', ' inputmode="tel"') ?>
                     </div>
+                    <?php if ($pending): ?>
+                    <p class="formNote">Please explicitly confirm your health and photography answers each time you save while your application is pending.</p>
+                    <?php endif; ?>
                     <h2>Health And Participation</h2>
                     <fieldset class="kitFulfilment">
                         <legend class="sentenceCase">Do you have any health conditions, allergies, medication, mobility needs or other information relevant to your safety or participation in walking football?</legend>

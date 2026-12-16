@@ -33,7 +33,7 @@ $signInEvents = [
 /** Turn stored event names such as admin_notes_updated into "Admin notes updated". */
 function adminAuditLabel(string $event): string
 {
-    return ucfirst(str_replace('_', ' ', $event));
+    return ucfirst(str_replace('_', ' ', memberAuditDisplayKey($event)));
 }
 
 function adminAuditUrl(string $tab, string $who = ''): string

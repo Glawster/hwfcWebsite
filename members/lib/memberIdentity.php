@@ -37,7 +37,7 @@ function memberIdentityRequest(PDO $db, string $uuid, array $input): void
     foreach (HWFC_IDENTITY_FIELDS as $field) {
         $value = memberSelfServiceText($input[$field] ?? null);
         if ($value === null || $value === '' || strlen($value) > ($field === 'email' ? 254 : 100)) {
-            throw new DomainException('Enter valid values for all identity fields.');
+            throw new DomainException('Enter valid values for all membership details fields.');
         }
         $proposed[$field] = $value;
     }
@@ -54,13 +54,13 @@ function memberIdentityRequest(PDO $db, string $uuid, array $input): void
         $record = memberIdentityRecord($db, $uuid);
         if (!$identity || $identity['application_uuid'] !== $uuid || !$record
             || !is_string($input['version'] ?? null) || !hash_equals(memberIdentityVersion($record), $input['version'])) {
-            throw new DomainException('Your identity details changed. Reload the page and try again.');
+            throw new DomainException('Your membership details changed. Reload the page and try again.');
         }
         if (memberAuthEmailNormalize($record['email']) === $proposed['email']) {
             $proposed['email'] = $record['email'];
         }
         if ($record === $proposed) {
-            throw new DomainException('No identity changes were requested.');
+            throw new DomainException('No membership details changes were requested.');
         }
         $q = $db->prepare("SELECT COUNT(*) FROM member_identity_requests WHERE member_uuid = ? AND (status = 'Pending' OR created_at >= ?)");
         $q->execute([$uuid, gmdate('c', time() - 3600)]);
