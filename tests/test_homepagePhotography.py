@@ -52,7 +52,6 @@ class HomepagePhotographyTest(unittest.TestCase):
             all(photo.get("loading") == "lazy" for photo in parser.photos[1:])
         )
 
-
     def testPhotographyLayoutRules(self):
         """Guard the approved image framing and responsive layout selectors."""
         homepage = (ROOT / "index.php").read_text(encoding="utf-8")
@@ -66,10 +65,11 @@ class HomepagePhotographyTest(unittest.TestCase):
         self.assertRegex(stylesheet, r"\.homePhoto\s*\{[^}]*width: 50%;")
         self.assertRegex(
             stylesheet,
-            r"\.homeTeamPhoto\s*\{[^}]*height: clamp\([^}]*object-fit: cover;",
+            r"\.homeTeamPhoto\s*\{[^}]*width: 100%;[^}]*height: auto;"
+            r"[^}]*aspect-ratio: 4 / 3;[^}]*object-fit: cover;",
         )
         self.assertRegex(
-            stylesheet, r"\.homeMensTeamPhoto\s*\{\s*aspect-ratio: 4 / 3;"
+            stylesheet, r"\.homeLadiesTeamPhoto\s*\{[^}]*object-position: center 55%;"
         )
 
 

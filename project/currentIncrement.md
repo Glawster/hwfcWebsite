@@ -2,7 +2,7 @@
 
 ## 0.7a7 — Homepage photography (2026-12-16)
 
-- [REQ-014](requirements/features/014-homepagePhotography.md) on `feature/014-homepagePhotography`, based on `release/0.7`. Five supplied club photos integrated into recruitment news, social football, team cards and club life; the minibus selfie is excluded. Women's recruitment remains first. Preview review approved cartoon replacements for the two purple-kit opponents in the action photo, preserving Hillsborough players. Other four source images are unchanged. Photo framing is smaller, the vertically cropped Over-65s photo is left of its text on desktop, and team images have equal heights without men’s letterboxing.
+- [REQ-014](requirements/features/014-homepagePhotography.md) on `feature/014-homepagePhotography`, based on `release/0.7`. Five supplied club photos integrated into recruitment news, social football, team cards and club life; the minibus selfie is excluded. Women's recruitment remains first. Preview review approved cartoon replacements for the two purple-kit opponents in the action photo, preserving Hillsborough players. Other four source images are unchanged. Photo framing is smaller, the vertically cropped Over-65s photo is left of its text on desktop, and team images fill their cards at a matching 4:3 aspect ratio without letterboxing.
 - Static photo and layout regression checks and link verification complete. PHP lint and desktop/mobile rendered review are outstanding because PHP and a working local Chromium binary are unavailable in this environment. Next: stage and review 1280, 820 and 375 px, confirm publication permissions and integrate through a feature PR. No production deployment.
 
 

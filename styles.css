@@ -140,21 +140,20 @@ h3 {
     overflow: hidden;
 }
 .homePage .homeTeamPhoto {
-    /* Equal heights without letterboxing the landscape men's team photo. */
-    margin: 1.25rem auto 0;
-    border-radius: var(--radius);
-    height: clamp(140px, 19vw, 260px);
-    width: auto;
-    max-width: 100%;
+    /* Equal-width cards use the same landscape frame at every viewport. */
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    margin: 0;
+    border-radius: 0;
     object-fit: cover;
 }
 .homePage .homeLadiesTeamPhoto {
-    /* The portrait source has empty sky and black framing above the team. */
-    object-fit: cover;
-    object-position: center 67%;
-    aspect-ratio: 1 / 1;
+    /* Crop the portrait to the team, retaining the standing and kneeling faces. */
+    object-position: center 55%;
 }
-.homePage .homeMensTeamPhoto { aspect-ratio: 4 / 3; object-position: center; }
+.homePage .homeMensTeamPhoto { object-position: center; }
 .homeTeamCopy {
     display: flex;
     flex: 1;
@@ -176,6 +175,5 @@ h3 {
         row-gap: 1rem;
     }
     .homePage .homeNewsPhoto { max-width: 14rem; }
-    .homePage .homeTeamPhoto { height: clamp(140px, 29vw, 220px); }
     .homeClubLife { grid-template-columns: minmax(0, 1fr); }
 }
