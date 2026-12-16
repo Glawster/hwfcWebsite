@@ -99,3 +99,81 @@ h3 {
 @media print {
     .memberCard { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Homepage photography: preserve club players and frame the photos responsively. */
+.homeNewsGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-areas: "heading photo" "copy photo";
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+}
+/* Keep the social-session photograph to the left of its heading and copy. */
+.homePage .homeSocialGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    grid-template-areas: "photo heading" "photo copy";
+}
+.homeNewsHeading { grid-area: heading; }
+.homeNewsCopy { grid-area: copy; }
+.homeNewsCopy .lead { margin-top: 0; }
+.homePage .homePhoto {
+    display: block;
+    width: 75%;
+    height: auto;
+    border-radius: var(--radius);
+    justify-self: center;
+    align-self: center;
+}
+.homePage .homeNewsPhoto {
+    grid-area: photo;
+    align-self: center;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+}
+.homeActionPhoto { object-position: center 53%; }
+.homeFriendshipPhoto { object-position: center 87%; }
+
+.homePage .homeTeamCard {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+.homePage .homeTeamPhoto {
+    /* Equal-width cards use the same landscape frame at every viewport. */
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+}
+.homePage .homeLadiesTeamPhoto {
+    /* Crop the portrait to the team, retaining the standing and kneeling faces. */
+    object-position: center 55%;
+}
+.homePage .homeMensTeamPhoto { object-position: center; }
+.homeTeamCopy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.7rem, 4vw, 3rem);
+}
+.homeTeamCopy .button { margin-top: auto; }
+.homeClubLife {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: center;
+}
+@media (max-width: 850px) {
+    .homeNewsGrid, .homePage .homeSocialGrid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "heading" "photo" "copy";
+        row-gap: 1rem;
+    }
+    .homePage .homeNewsPhoto { max-width: 14rem; }
+    .homeClubLife { grid-template-columns: minmax(0, 1fr); }
+}

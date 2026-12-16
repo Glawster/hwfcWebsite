@@ -13,32 +13,42 @@ $activeNav = 'home';
 </head>
 <body>
     <?php require __DIR__ . '/includes/site-header.php'; ?>
-    <main id="mainContent">
+    <main id="mainContent" class="homePage">
         <section class="section sectionSoft" aria-labelledby="latestNewsTitle">
-            <div class="shell">
-                <p class="eyebrow">Latest news · November 2026</p>
-                <h2 id="latestNewsTitle">Northern Ireland Women's Walking Football Team – Players Wanted!</h2>
-                <p class="lead">Could you one day pull on the green jersey for Northern Ireland?</p>
-                <p>The Northern Ireland Walking Football Federation, in association with the Irish Football Association (IFA), intends to begin trials in <strong>2027</strong> for a Northern Ireland women's international walking football team.</p>
-                <p>Hillsborough Walking Football Club aims to be a major feeder club for the selection process, just as we already are for the Northern Ireland men's teams.</p>
-                <p>We're looking to recruit <strong>more female players aged 35 and over, of all abilities and levels of experience</strong>.</p>
-                <p>Whether you're simply looking for a kickabout, some exercise and plenty of craic, or have ambitions of one day pulling on the green jersey, we'd love to hear from you!</p>
-                <p>Come along, give walking football a try and see where it might take you.</p>
-                <div class="buttonRow">
-                    <a class="button buttonPrimary" href="/contact/?topic=ladies">Join Our Ladies' Sessions / Contact Us</a>
-                    <a class="button buttonSecondary" href="/ladies/">View Ladies' Session Details</a>
+            <div class="shell homeNewsGrid">
+                <div class="homeNewsHeading">
+                    <p class="eyebrow">Latest news · November 2026</p>
+                    <h2 id="latestNewsTitle">Northern Ireland Women's Walking Football Team – Players Wanted!</h2>
                 </div>
+                <div class="homeNewsCopy">
+                    <p class="lead">Could you one day pull on the green jersey for Northern Ireland?</p>
+                    <p>The Northern Ireland Walking Football Federation, in association with the Irish Football Association (IFA), intends to begin trials in <strong>2027</strong> for a Northern Ireland women's international walking football team.</p>
+                    <p>Hillsborough Walking Football Club aims to be a major feeder club for the selection process, just as we already are for the Northern Ireland men's teams.</p>
+                    <p>We're looking to recruit <strong>more female players aged 35 and over, of all abilities and levels of experience</strong>.</p>
+                    <p>Whether you're simply looking for a kickabout, some exercise and plenty of craic, or have ambitions of one day pulling on the green jersey, we'd love to hear from you!</p>
+                    <p>Come along, give walking football a try and see where it might take you.</p>
+                    <div class="buttonRow">
+                        <a class="button buttonPrimary" href="/contact/?topic=ladies">Join Our Ladies' Sessions / Contact Us</a>
+                        <a class="button buttonSecondary" href="/ladies/">View Ladies' Session Details</a>
+                    </div>
+                </div>
+                <img class="homePhoto homeNewsPhoto homeActionPhoto" src="/assets/homeLadiesAction.webp" alt="Hillsborough women playing walking football against illustrated opponents on a grass pitch" width="738" height="1600" decoding="async">
             </div>
         </section>
 
         <section class="section sectionSoft">
-            <div class="shell">
-                <p class="eyebrow">Latest news · November 2026</p>
-                <h2>New Over 65s Social Walking Football Session</h2>
-                <p class="lead">Fancy a kickabout, a bit of exercise and some craic?</p>
-                <p>Our new Tuesday session is aimed at players aged 65 and over who want a relaxed game, with enjoyment rather than competition the priority. It runs alongside our existing Tuesday session, 10:30–11:30 at Lisburn Leisure Centre.</p>
-                <p>All abilities are welcome, including existing members and those returning to football.</p>
-                <div class="buttonRow"><a class="button buttonPrimary" href="/play/#sessions">View session details</a><a class="button buttonSecondary" href="/contact/?topic=try">Contact us</a></div>
+            <div class="shell homeNewsGrid homeSocialGrid">
+                <div class="homeNewsHeading">
+                    <p class="eyebrow">Latest news · November 2026</p>
+                    <h2>New Over 65s Social Walking Football Session</h2>
+                </div>
+                <div class="homeNewsCopy">
+                    <p class="lead">Fancy a kickabout, a bit of exercise and some craic?</p>
+                    <p>Our new Tuesday session is aimed at players aged 65 and over who want a relaxed game, with enjoyment rather than competition the priority. It runs alongside our existing Tuesday session, 10:30–11:30 at Lisburn Leisure Centre.</p>
+                    <p>All abilities are welcome, including existing members and those returning to football.</p>
+                    <div class="buttonRow"><a class="button buttonPrimary" href="/play/#sessions">View session details</a><a class="button buttonSecondary" href="/contact/?topic=try">Contact us</a></div>
+                </div>
+                <img class="homePhoto homeNewsPhoto homeFriendshipPhoto" src="/assets/homeFriendship.webp" alt="Two Hillsborough players walking off the indoor pitch with arms around each other" width="912" height="1586" loading="lazy" decoding="async">
             </div>
         </section>
         <section class="hero">
@@ -58,12 +68,12 @@ $activeNav = 'home';
                     <p>You do not need to be an experienced footballer or exceptionally fit.</p>
                     <dl class="eligibility">
                         <div>
-                            <dt>Men's</dt>
-                            <dd>Generally 50+</dd>
-                        </div>
-                        <div>
                             <dt>Ladies'</dt>
                             <dd>35+</dd>
+                        </div>
+                        <div>
+                            <dt>Men's</dt>
+                            <dd>Generally 50+</dd>
                         </div>
                     </dl>
                     <p>Beginners, returning players and experienced players are all welcome.</p>
@@ -131,17 +141,23 @@ $activeNav = 'home';
 
         <section class="section">
             <div class="shell splitCards">
-                <article class="featureCard">
-                    <p class="eyebrow">Men's football</p>
-                    <h2>Keep playing the game</h2>
-                    <p>Weekly sessions, competitive opportunities, fixtures, events, squad information and match reports.</p>
-                    <a class="button buttonSecondary" href="/mens/">Men's Football</a>
+                <article class="featureCard featureCardRed homeTeamCard">
+                    <img class="homePhoto homeTeamPhoto homeLadiesTeamPhoto" src="/assets/homeLadiesTeam.webp" alt="Hillsborough ladies' walking football team in club kit in front of a goal" width="945" height="2048" loading="lazy" decoding="async">
+                    <div class="homeTeamCopy">
+                        <p class="eyebrow">Ladies' football</p>
+                        <h2>Start, return or keep playing</h2>
+                        <p>Walking football for women aged 35 and over. No previous football experience is required.</p>
+                        <a class="button buttonLight" href="/ladies/">Ladies' Football</a>
+                    </div>
                 </article>
-                <article class="featureCard featureCardRed">
-                    <p class="eyebrow">Ladies' football</p>
-                    <h2>Start, return or keep playing</h2>
-                    <p>Walking football for women aged 35 and over. No previous football experience is required.</p>
-                    <a class="button buttonLight" href="/ladies/">Ladies' Football</a>
+                <article class="featureCard homeTeamCard">
+                    <img class="homePhoto homeTeamPhoto homeMensTeamPhoto" src="/assets/homeMensTeam.jpeg" alt="Hillsborough men's walking football team on an outdoor pitch" width="1600" height="1200" loading="lazy" decoding="async">
+                    <div class="homeTeamCopy">
+                        <p class="eyebrow">Men's football</p>
+                        <h2>Keep playing the game</h2>
+                        <p>Weekly sessions, competitive opportunities, fixtures, events, squad information and match reports.</p>
+                        <a class="button buttonSecondary" href="/mens/">Men's Football</a>
+                    </div>
                 </article>
             </div>
         </section>
@@ -161,15 +177,16 @@ $activeNav = 'home';
         </section>
 
         <section class="section">
-            <div class="shell socialBar">
+            <div class="shell homeClubLife">
+                <img class="homePhoto homeClubPhoto" src="/assets/homeClubCommunity.webp" alt="Hillsborough club members together holding a framed certificate" width="2048" height="1536" loading="lazy" decoding="async">
                 <div>
                     <p class="eyebrow">Club life</p>
                     <h2>Keep up with HWFC</h2>
                     <p>Training photographs, tournament updates, social events and regular club news are published on Facebook. Match and club videos can also be found on our YouTube channel.</p>
-                </div>
-                <div class="buttonStack">
-                    <a class="button buttonSecondary" href="https://www.facebook.com/profile.php?id=100082995559544" target="_blank" rel="noopener">Follow HWFC on Facebook</a>
-                    <a class="button buttonPrimary" href="https://www.youtube.com/@HillsboroughWalkingFootball" target="_blank" rel="noopener">Watch HWFC on YouTube</a>
+                    <div class="buttonRow">
+                        <a class="button buttonSecondary" href="https://www.facebook.com/profile.php?id=100082995559544" target="_blank" rel="noopener">Follow HWFC on Facebook</a>
+                        <a class="button buttonPrimary" href="https://www.youtube.com/@HillsboroughWalkingFootball" target="_blank" rel="noopener">Watch HWFC on YouTube</a>
+                    </div>
                 </div>
             </div>
         </section>
