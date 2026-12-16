@@ -32,12 +32,12 @@ $activeNav = 'home';
                         <a class="button buttonSecondary" href="/ladies/">View Ladies' Session Details</a>
                     </div>
                 </div>
-                <img class="homePhoto homeNewsPhoto homeActionPhoto" src="/assets/homeLadiesAction.webp" alt="Hillsborough women playing walking football on a grass pitch" width="738" height="1600" decoding="async">
+                <img class="homePhoto homeNewsPhoto homeActionPhoto" src="/assets/homeLadiesAction.webp" alt="Hillsborough women playing walking football against illustrated opponents on a grass pitch" width="738" height="1600" decoding="async">
             </div>
         </section>
 
         <section class="section sectionSoft">
-            <div class="shell homeNewsGrid">
+            <div class="shell homeNewsGrid homeSocialGrid">
                 <div class="homeNewsHeading">
                     <p class="eyebrow">Latest news · November 2026</p>
                     <h2>New Over 65s Social Walking Football Session</h2>

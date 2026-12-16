@@ -1,4 +1,4 @@
-"""Static checks for the homepage's original, locally served club photography."""
+"""Static checks for the homepage's approved, locally served club photography."""
 import hashlib
 from html.parser import HTMLParser
 from pathlib import Path
@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PHOTO_DIGESTS = {
-    "homeLadiesAction.webp": "736d217228333646fb688e1e1c57fbfd16093d9f48510f5d776009ed5a0ffe8a",
+    "homeLadiesAction.webp": "3c9f31fa6ac23686ae0a670035e4574a57ab212f50e8b368a19dc3369a96646d",
     "homeFriendship.webp": "5b57884b6f284584bf2f78977739664de9e45cde5c0937de16ad2cfdf705efcf",
     "homeLadiesTeam.webp": "1356019e13615f4f5f912da1b1a9eb7f012fb96ddbd8cc72f6da3ff275ceddb8",
     "homeMensTeam.jpeg": "67c30f19b52c547fba5ee34300f44dfb30f73344bacea07f86886712bcfbf0ba",
@@ -29,7 +29,7 @@ class HomePhotoParser(HTMLParser):
 
 
 class HomepagePhotographyTest(unittest.TestCase):
-    def testPhotosAreOriginalAndAccessible(self):
+    def testPhotosAreApprovedAndAccessible(self):
         parser = HomePhotoParser()
         parser.feed((ROOT / "index.php").read_text(encoding="utf-8"))
         expected = ["/assets/" + name for name in PHOTO_DIGESTS]
@@ -46,9 +46,30 @@ class HomepagePhotographyTest(unittest.TestCase):
                     hashlib.sha256(path.read_bytes()).hexdigest(),
                 )
 
+        self.assertIn("illustrated opponents", parser.photos[0]["alt"])
         self.assertNotEqual("lazy", parser.photos[0].get("loading"))
         self.assertTrue(
             all(photo.get("loading") == "lazy" for photo in parser.photos[1:])
+        )
+
+
+    def testPhotographyLayoutRules(self):
+        """Guard the approved image framing and responsive layout selectors."""
+        homepage = (ROOT / "index.php").read_text(encoding="utf-8")
+        stylesheet = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertRegex(
+            homepage,
+            r'homeNewsGrid homeSocialGrid"[^>]*>\s*<div[^>]*>\s*'
+            r'<p[^>]*>[^<]*</p>\s*<h2>New Over 65s',
+        )
+        self.assertIn('grid-template-areas: "photo heading" "photo copy";', stylesheet)
+        self.assertRegex(stylesheet, r"\.homePhoto\s*\{[^}]*width: 50%;")
+        self.assertRegex(
+            stylesheet,
+            r"\.homeTeamPhoto\s*\{[^}]*height: clamp\([^}]*object-fit: cover;",
+        )
+        self.assertRegex(
+            stylesheet, r"\.homeMensTeamPhoto\s*\{\s*aspect-ratio: 4 / 3;"
         )
 
 

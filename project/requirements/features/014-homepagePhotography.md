@@ -10,7 +10,7 @@ As a prospective club member, I need to see authentic photographs of Hillsboroug
 
 ## Context
 
-The club supplied six photographs on 2026-12-16 and requested a more visual front page while retaining the existing style and leaving the people unmodified.
+The club supplied six photographs on 2026-12-16 and requested a more visual front page while retaining the existing style and preserving Hillsborough players. During preview review, the club requested privacy-preserving cartoon replacements for the two non-HWFC players in purple kit, and revised photograph framing.
 
 ## Scope
 
@@ -20,13 +20,13 @@ The club supplied six photographs on 2026-12-16 and requested a more visual fron
 
 ## Out of scope
 
-- Retouching, altering or generating people; replacing other pages or deploying to production.
+- Retouching or altering Hillsborough players, or altering other original club photographs; replacing other pages or deploying to production.
 
 ## Acceptance criteria
 
-1. The women's recruitment story remains first and uses an authentic action photograph.
+1. The women's recruitment story remains first and uses an authentic action photograph with the two purple-kit opponents replaced by anonymous cartoon figures of similar stance and size; Hillsborough players remain photographic.
 2. The homepage features relevant women's and men's team, friendship and community photographs; every published photograph has descriptive alternative text.
-3. The selected source files are unaltered; any framing is performed by CSS alone.
+3. Except for the approved opponent illustration in the action image, the selected source files are unaltered. The photos use smaller responsive framing; the Over-65s photo is cropped vertically and positioned to the left of its text on desktop. The team photos have equal displayed heights and the men's image has no letterboxing.
 4. Layout stays within the shared responsive shell on desktop and mobile, with existing links and content retained.
 5. Images below the first story load lazily and declare their intrinsic dimensions.
 
@@ -43,3 +43,4 @@ The club supplied six photographs on 2026-12-16 and requested a more visual fron
 ## Change history
 
 - 2026-12-16: created — club homepage photography request.
+- 2026-12-16: refined after preview review — anonymised opponents and revised layout.
