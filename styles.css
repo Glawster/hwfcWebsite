@@ -118,7 +118,7 @@ h3 {
 .homeNewsCopy .lead { margin-top: 0; }
 .homePage .homePhoto {
     display: block;
-    width: 50%;
+    width: 75%;
     height: auto;
     border-radius: var(--radius);
     justify-self: center;
