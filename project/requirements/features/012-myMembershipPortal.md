@@ -17,7 +17,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 - Provide a top-level My Membership entry point and responsive club-branded dashboard.
 - Use a registered email address to request an expiring, single-use sign-in link. Store only a token hash; enforce rate limits, generic responses, atomic consumption, replay prevention and revocation. Link destinations must use the configured trusted HTTPS origin.
 - Do not copy authentication or declaration verification links, tokens or sensitive member information to the global email BCC recipient. Do not expose tokens in application logs, audit records, analytics or referrers. Prevent mail link scanners from consuming sign-in links before deliberate user confirmation.
-- Resolve access to exactly one eligible membership or Visiting Player record. Shared or ambiguous email addresses require administrator resolution; name or Membership ID alone cannot authenticate a member.
+- Resolve access to exactly one eligible membership, Pending application or Visiting Player record. Pending applications without a permanent Membership ID may sign in and complete their own details without approving or renewing membership; an inconsistent Pending record with an ID is ineligible. Shared or ambiguous email addresses require administrator resolution; name or Membership ID alone cannot authenticate a member.
 - Use separate member and administrator authorisation boundaries, secure session cookies, session rotation, idle and absolute expiry, sign-out, CSRF protection and server-side record ownership checks on every request.
 - Display own membership status, permanent Membership ID, section, member since, start and expiry dates. Derive expiry and status according to REQ-010; do not activate or renew via sign-in.
 - Show a responsive club-branded virtual card for active, unexpired membership, including name, ID, section, status and expiry. Support an optional approved photograph with a usable no-photo layout, private storage and controlled access.
@@ -47,7 +47,7 @@ The membership register and administrative workflows remain governed by [REQ-004
 7. Given a permitted edit, valid changes persist with attributable audit evidence; invalid, cancelled, stale or CSRF-invalid edits do not mutate the record.
 8. Given tampered requests for protected fields or another record, no unauthorised change or disclosure occurs.
 9. Given an identity or registered email change, the controlled verification/review workflow is required before the change takes effect.
-10. Given an incomplete record, missing values are identified and can be completed without inventing data or consent.
+10. Given an incomplete record, missing values are identified and can be completed without inventing data or consent. Given a unique eligible Pending applicant, verified sign-in and self-service do not assign an ID, change status, or show a membership card or membership dates.
 11. Given a current Code of Conduct declaration, explicit agreement records version, timestamp and method without approving or renewing membership.
 12. Given a subject-access or deletion request, authorised operations include relevant portal data without retaining unnecessary secrets or personal data.
 13. Given staging acceptance and approved migration, the existing-member update route points to the portal, with protected import/export retained.

@@ -83,7 +83,8 @@ To switch it off again (rollback), remove `HWFC_MEMBER_AUTH_ENABLED`. Member rec
 
 ### How sign-in works
 
-- A member enters their email address. Only a record that is **Active or Lapsed, has a Membership ID, and whose email (ignoring case and surrounding spaces) appears on no other record of any status** is eligible. The response is the same whether or not the address is eligible.
+- A member or applicant enters their email address. The email (ignoring case and surrounding spaces) must appear on exactly one record across all statuses. Active and Lapsed records require a Membership ID; Pending records are eligible only without one. Rejected records and inconsistent status/ID combinations are ineligible. The response is the same whether or not the address is eligible.
+- Pending applicants see their status and may complete details and request identity corrections; they have no membership dates or card in the dashboard. Missing date of birth links to identity correction. On the Pending edit form, health and photography choices are unselected on opening and must be explicitly answered when saving. This is a form safeguard only: the legacy database flags still cannot distinguish unknown from No. Do not treat a saved application or sign-in as approval. A newly allocated Membership ID invalidates the previous applicant session.
 - The email contains a 256-bit random token in the link's `#` fragment, so it does not reach web server access logs. The confirmation page moves it into a CSRF-protected POST when the member selects **Confirm Sign-In**; opening the link alone (for example by a mail scanner) never signs anyone in. JavaScript is required.
 - Tokens last 30 minutes and work once. Issuing a new link cancels any links beyond the three newest for that member.
 - Sign-in emails are sent directly to the member, never copied to the `bccEmail` address.

@@ -37,7 +37,7 @@ On the Members list, use the Code of Conduct filter to find Accepted or Outstand
 - A declaration from someone not found in the register can create a Pending record containing their name and email. Check that the person is genuinely a member before approval and arrange to collect the missing details. Do not treat blank details or default health/photography flags as answers.
 - Open Review Code of Conduct declarations for uncertain matches. Verify the person's identity before selecting the correct record and recording agreement, or dismiss a declaration that should not be attached. This does not approve membership.
 
-Direct editing of member details is available in 0.7a5. Explicit unknown consent/health states and paper declaration recording are still being developed. Member self-service is available in **My Membership** for eligible Active and Lapsed members; Pending and Visiting Player access remains planned.
+Direct editing of member details is available in 0.7a5. Explicit unknown consent/health states and paper declaration recording are still being developed. Member self-service is available in **My Membership** for eligible Active and Lapsed members and Pending applicants without a Membership ID. Visiting Player access remains subject to its separate classification workflow.
 
 ## My Membership (members signing in)
 
@@ -45,7 +45,7 @@ Direct editing of member details is available in 0.7a5. Explicit unknown consent
 
 - **Now (0.7a5):** eligible members can sign in, see their membership details and virtual card if current, and update permitted personal and safety information.
 - **Now also:** members can submit identity-change requests for administrator approval.
-- **Next:** Pending and Visiting Player access, explicit unknown health/photography states and recording declarations.
+- **Pending applicants:** can sign in with a unique registered email, complete their details and request identity corrections without gaining membership rights. The dashboard shows Pending, not a membership card or membership dates. Health and photography choices must be confirmed explicitly when saving; the legacy database still cannot distinguish unknown from No.
 
 It stays switched off until the website administrator has finished the security checks. While it is off, the **My Membership** link does not appear in the website menu and members cannot use it. Don't direct members to it until you are told it is live.
 
@@ -111,13 +111,13 @@ A member can sign in only when all of these are true:
 - the email address they type matches the one on their record (capitals and spaces at either end don't matter);
 - no other record on the register, of any status, has the same email address.
 
-Pending and Rejected records cannot sign in.
+Pending applicants without a Membership ID may sign in; Rejected records and Pending records unexpectedly holding an ID cannot. Pending access does not approve an application. Once approved and allocated an ID, the applicant must sign in again.
 
 ### When a member can't sign in
 
 Work through these in order:
 
-1. **Check their record.** Make sure they are Active or Lapsed, have a Membership ID, and that the email on **Member Details** is the one they are using.
+1. **Check their record.** Make sure they are Active or Lapsed with a Membership ID, or Pending without an ID, and that the email on **Member Details** is the one they are using.
 2. **Search the Members list for their email address.** If more than one record has it (for example a couple sharing an address, or an old Pending or Rejected application), nobody with that address can sign in. Each person needs their own email address on their own record, or the duplicate record needs correcting.
 3. **Correct a wrong email** using **Correcting member details** below. Changing the email on a record signs the member out and cancels any sign-in links already sent.
 4. **Ask them to check their junk folder**, and to use the newest email if they asked more than once. Only the three most recent links work, and each only for 30 minutes and only once.

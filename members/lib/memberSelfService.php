@@ -19,6 +19,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/memberDb.php';
+require_once __DIR__ . '/memberAuth.php';
 
 /** Column => label for the fields a member may change. */
 const HWFC_MEMBER_SELF_SERVICE_FIELDS = [
@@ -229,7 +230,7 @@ function memberSelfServiceValidate(array $input, bool $admin = false): array
 /**
  * Saves the member's changes to their own record.
  *
- * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid', 'errors' => [...],
+ * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'forbidden', 'errors' => [...],
  * 'changed' => [labels]]. Nothing is written unless the result is 'saved'.
  */
 function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, string $version, ?string $adminActor = null): array
@@ -242,6 +243,15 @@ function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, s
 
     $db->exec('BEGIN IMMEDIATE');
     try {
+        if (!$admin) {
+            // Recheck ownership after acquiring the write lock: a concurrent
+            // rejection, email correction or approval must not permit a stale save.
+            $identity = memberAuthCurrent($db);
+            if ($identity === null || $identity['application_uuid'] !== $applicationUuid) {
+                $db->exec('COMMIT');
+                return ['result' => 'forbidden', 'errors' => [], 'changed' => []];
+            }
+        }
         $record = memberSelfServiceRecord($db, $applicationUuid);
         if ($record === null) {
             throw new RuntimeException('Member record not found.');

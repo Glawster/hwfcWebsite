@@ -14,6 +14,7 @@ try {
     }
     $selfServiceRecord = memberSelfServiceRecord($db, (string) $identity['application_uuid']);
     $missing = $selfServiceRecord !== null ? memberSelfServiceMissing($selfServiceRecord) : [];
+    $birthMissing = $selfServiceRecord !== null && memberSelfServiceDateOfBirthMissing($selfServiceRecord);
     $flash = is_string($_SESSION['memberFlash'] ?? null) ? $_SESSION['memberFlash'] : null;
     unset($_SESSION['memberFlash']);
 } catch (Throwable $e) {
@@ -52,19 +53,25 @@ $notRecorded = 'Not recorded';
                     <strong>Your record is missing some details:</strong> <?= $esc(implode(', ', $missing)) ?>. <a class="textLink" href="/my-membership/details.php">Add them now</a>.
                 </div>
                 <?php endif; ?>
+                <?php if ($birthMissing): ?>
+                <div class="notice memberMissing" role="status">Your date of birth is not recorded. <a class="textLink" href="/my-membership/identity.php">Request an identity correction</a>.</div>
+                <?php endif; ?>
                 <div class="memberDashboard">
                     <div class="memberDashboardDetails">
                         <h2>Membership Details</h2>
                         <p class="memberStanding<?= $summary['cardValid'] ? '' : ' memberStandingInactive' ?>" role="status"><?= $esc($summary['message']) ?></p>
                         <dl class="definitionList memberDetailList">
+                            <?php if ($summary['status'] !== 'Pending'): ?>
                             <div>
                                 <dt>Membership ID</dt>
                                 <dd><?= $esc($summary['membershipId'] !== '' ? $summary['membershipId'] : $notRecorded) ?></dd>
                             </div>
+                            <?php endif; ?>
                             <div>
                                 <dt>Status</dt>
                                 <dd><?= $esc($summary['status']) ?></dd>
                             </div>
+                            <?php if ($summary['status'] !== 'Pending'): ?>
                             <div>
                                 <dt>Member Since</dt>
                                 <dd><?= $esc($summary['memberSince'] ?? $notRecorded) ?></dd>
@@ -77,6 +84,7 @@ $notRecorded = 'Not recorded';
                                 <dt>Expiry Date</dt>
                                 <dd><?= $esc($summary['expiryDate'] ?? $notRecorded) ?></dd>
                             </div>
+                            <?php endif; ?>
                         </dl>
                         <p class="formNote">If your membership details are wrong, please <a class="textLink" href="/contact/">contact the membership secretary</a>.</p>
                         <h2>Your Contact Details</h2>
