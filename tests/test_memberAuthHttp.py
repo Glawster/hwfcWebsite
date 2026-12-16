@@ -147,13 +147,17 @@ class MemberAuthHttpTest(MemberHttpBase):
         browser = self.signIn("pending@example.invalid")
         self.assertEqual(200, browser.open("/my-membership/account.php")[0])
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
-            db.execute("UPDATE membership_applications SET status = 'Rejected' WHERE application_uuid = 'pending-one'")
+            db.execute(
+                "UPDATE membership_applications SET status = 'Rejected' WHERE application_uuid = 'pending-one'"
+            )
         self.assertEqual(303, browser.open("/my-membership/account.php")[0])
         self.mail.unlink()
         self.requestLink("pending@example.invalid")
         self.assertFalse(self.mail.exists())
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
-            db.execute("UPDATE membership_applications SET status = 'Pending', membership_id = 'HWFC-999999' WHERE application_uuid = 'pending-one'")
+            db.execute(
+                "UPDATE membership_applications SET status = 'Pending', membership_id = 'HWFC-999999' WHERE application_uuid = 'pending-one'"
+            )
         self.requestLink("pending@example.invalid")
         self.assertFalse(self.mail.exists())
 
@@ -162,7 +166,9 @@ class MemberAuthHttpTest(MemberHttpBase):
         self.requestLink("pending@example.invalid")
         token = self.token()
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
-            db.execute("UPDATE membership_applications SET email = 'pending@example.invalid' WHERE application_uuid = 'member-two'")
+            db.execute(
+                "UPDATE membership_applications SET email = 'pending@example.invalid' WHERE application_uuid = 'member-two'"
+            )
         self.assertEqual(303, browser.open("/my-membership/account.php")[0])
         self.assertIn(
             "invalid, expired or already used",
@@ -172,9 +178,16 @@ class MemberAuthHttpTest(MemberHttpBase):
     def testApprovalRequiresFreshSignIn(self):
         browser = self.signIn("pending@example.invalid")
         with closing(sqlite3.connect(str(self.dbPath))) as db, db:
-            db.execute("UPDATE membership_applications SET status = 'Active', membership_id = 'HWFC-999999' WHERE application_uuid = 'pending-one'")
+            db.execute(
+                "UPDATE membership_applications SET status = 'Active', membership_id = 'HWFC-999999' WHERE application_uuid = 'pending-one'"
+            )
         self.assertEqual(303, browser.open("/my-membership/account.php")[0])
-        self.assertEqual(200, self.signIn("pending@example.invalid").open("/my-membership/account.php")[0])
+        self.assertEqual(
+            200,
+            self.signIn("pending@example.invalid").open("/my-membership/account.php")[
+                0
+            ],
+        )
 
     def testHashOnlyAndExplicitConfirmation(self):
         self.requestLink("one@example.invalid")

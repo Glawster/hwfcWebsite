@@ -127,9 +127,21 @@ class MemberSelfServiceHttpTest(MemberHttpBase):
             self.assertNotRegex(page, r'name="%s"[^>]*checked' % field)
         before = self.record("pending-one")
         other = self.record("member-two")
-        self.assertEqual(422, self.save(browser, {"health_relevant": "", "photo_consent": ""})[0])
+        self.assertEqual(
+            422, self.save(browser, {"health_relevant": "", "photo_consent": ""})[0]
+        )
         self.assertEqual(before, self.record("pending-one"))
-        self.assertEqual(303, self.save(browser, {"status": "Active", "membership_id": "HWFC-999999", "uuid": "member-two"})[0])
+        self.assertEqual(
+            303,
+            self.save(
+                browser,
+                {
+                    "status": "Active",
+                    "membership_id": "HWFC-999999",
+                    "uuid": "member-two",
+                },
+            )[0],
+        )
         after = self.record("pending-one")
         self.assertEqual("Pending", after["status"])
         self.assertIsNone(after["membership_id"])

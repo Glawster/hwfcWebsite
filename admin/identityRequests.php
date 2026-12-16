@@ -45,7 +45,11 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-    <header class="adminHeader"><div class="adminShell adminHeaderInner"><p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?></div></header>
+    <header class="adminHeader">
+        <div class="adminShell adminHeaderInner">
+            <p class="adminBrand"><strong>HWFC Administration</strong></p><?= hwfcAdminHeaderStatus() ?>
+        </div>
+    </header>
     <main class="adminMain">
         <div class="adminShell">
             <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
@@ -53,16 +57,27 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
             <?php if ($error !== ''): ?><p class="adminError" role="alert"><?= $esc($error) ?></p><?php endif; ?>
             <?php if (!$requests): ?><p>No pending requests.</p><?php endif; ?>
             <?php foreach ($requests as $request): ?>
-            <?php $old = json_decode($request['original'], true, 512, JSON_THROW_ON_ERROR); $new = json_decode($request['proposed'], true, 512, JSON_THROW_ON_ERROR); ?>
+            <?php $old = json_decode($request['original'], true, 512, JSON_THROW_ON_ERROR);
+                $new = json_decode($request['proposed'], true, 512, JSON_THROW_ON_ERROR); ?>
             <section class="adminDetailPanel">
                 <h2><a class="textLink" href="/admin/member.php?id=<?= $esc(rawurlencode($request['member_uuid'])) ?>"><?= $esc((string) $request['membership_id']) ?></a></h2>
                 <p>Request <?= (int) $request['id'] ?> · <?= $esc($request['created_at']) ?></p>
                 <div class="adminTableWrap">
                     <table class="adminTable">
-                        <thead><tr><th>Field</th><th>Original Value</th><th>Requested Value</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th>Original Value</th>
+                                <th>Requested Value</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <?php foreach ($labels as $field => $label): ?>
-                            <tr><th scope="row"><?= $esc($label) ?></th><td><?= $esc((string) $old[$field]) ?></td><td><?= $esc((string) $new[$field]) ?></td></tr>
+                            <tr>
+                                <th scope="row"><?= $esc($label) ?></th>
+                                <td><?= $esc((string) $old[$field]) ?></td>
+                                <td><?= $esc((string) $new[$field]) ?></td>
+                            </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>

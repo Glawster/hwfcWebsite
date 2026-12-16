@@ -45,7 +45,11 @@ $labels = ['first_name' => 'First Name', 'last_name' => 'Last Name', 'date_of_bi
 <body>
     <?php require __DIR__ . '/../includes/site-header.php'; ?>
     <main id="mainContent">
-        <section class="pageHero"><div class="shell"><h1>Request Membership Details Change</h1></div></section>
+        <section class="pageHero">
+            <div class="shell">
+                <h1>Request Membership Details Change</h1>
+            </div>
+        </section>
         <section class="section">
             <div class="shell">
                 <p><a class="textLink" href="/my-membership/account.php">← My Membership</a></p>
