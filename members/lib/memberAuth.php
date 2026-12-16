@@ -100,10 +100,18 @@ function memberAuthIdentity(PDO $db, string $email): ?array
     $query = $db->prepare('SELECT application_uuid, membership_id, email, status FROM membership_applications WHERE lower(trim(email)) = ? LIMIT 2');
     $query->execute([$email]);
     $rows = $query->fetchAll();
-    if (count($rows) !== 1 || !in_array($rows[0]['status'], ['Active', 'Lapsed'], true) || empty($rows[0]['membership_id'])) {
+    if (count($rows) !== 1) {
         return null;
     }
-    return $rows[0];
+    $identity = $rows[0];
+    $hasId = trim((string) ($identity['membership_id'] ?? '')) !== '';
+    // Applicants may complete their own record before approval, but a Pending
+    // record with an unexpected permanent ID needs administrator resolution.
+    if (($identity['status'] === 'Pending' && !$hasId)
+        || (in_array($identity['status'], ['Active', 'Lapsed'], true) && $hasId)) {
+        return $identity;
+    }
+    return null;
 }
 
 function memberAuthOrigin(): string
