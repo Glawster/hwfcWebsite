@@ -99,3 +99,72 @@ h3 {
 @media print {
     .memberCard { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Homepage photography: retain original assets and frame them in the browser. */
+.homeNewsGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-areas: "heading photo" "copy photo";
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+}
+.homeNewsHeading { grid-area: heading; }
+.homeNewsCopy { grid-area: copy; }
+.homeNewsCopy .lead { margin-top: 0; }
+.homePage .homePhoto {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+}
+.homePage .homeNewsPhoto {
+    grid-area: photo;
+    align-self: center;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+}
+.homeActionPhoto { object-position: center 53%; }
+.homeFriendshipPhoto { object-position: center 86%; }
+
+.homePage .homeTeamCard {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+.homePage .homeTeamPhoto {
+    border-radius: 0;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: var(--hwfcDark);
+}
+.homePage .homeLadiesTeamPhoto {
+    /* The portrait source has empty sky and black framing above the team. */
+    object-fit: cover;
+    object-position: center 67%;
+    aspect-ratio: 1 / 1;
+}
+.homePage .homeMensTeamPhoto { aspect-ratio: 1 / 1; }
+.homeTeamCopy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.7rem, 4vw, 3rem);
+}
+.homeTeamCopy .button { margin-top: auto; }
+.homeClubLife {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: center;
+}
+@media (max-width: 850px) {
+    .homeNewsGrid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "heading" "photo" "copy";
+        row-gap: 1rem;
+    }
+    .homePage .homeNewsPhoto { max-width: 28rem; }
+    .homeClubLife { grid-template-columns: minmax(0, 1fr); }
+}

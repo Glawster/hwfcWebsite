@@ -1,5 +1,11 @@
 # Current increment
 
+## 0.7a7 — Homepage photography (2026-12-16)
+
+- [REQ-014](requirements/features/014-homepagePhotography.md) on `feature/014-homepagePhotography`, based on `release/0.7`. Five original club photos integrated into recruitment news, social football, team cards and club life; the minibus selfie is excluded. Women's recruitment remains first. Images are unchanged and framed in CSS.
+- Static photo and link verification complete. PHP lint and desktop/mobile rendered review are outstanding because PHP and a working local Chromium binary are unavailable in this environment. Next: stage and review 1280, 820 and 375 px, confirm publication permissions and integrate through a feature PR. No production deployment.
+
+
 - 2026-12-15: website administrator reports integrated 0.7a5 tests passed. Proceed with REQ-012 criterion 9. No independent test execution or production approval inferred.
 
 ## 0.7a5 — My Membership self-service details (2026-12-12)
