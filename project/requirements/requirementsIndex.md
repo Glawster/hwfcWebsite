@@ -18,7 +18,7 @@ Next available number: 016
 | 012 | [My Membership portal](features/012-myMembershipPortal.md) | Secure member sign-in, self-service and virtual membership card. | InProgress | [Prompt](prompt/012-myMembershipPortal.md) | [004](../adr/004-memberEmailSignIn.md) |
 | 013 | [HWFC event calendar and approval](features/013-eventCalendar.md) | Independent HWFC calendar, event submissions and administrator approval. | ToDo | [Prompt](prompt/013-eventCalendar.md) | — |
 | 014 | [Homepage photography](features/014-homepagePhotography.md) | Add authentic club photos to the responsive homepage without changing the people. | InProgress | [Prompt](prompt/014-homepagePhotography.md) | Not required |
-| 015 | [Member contact records](features/015-memberContactRecords.md) | Create, complete, check and export records that start with only a name and telephone number. | ToDo | [Prompt](prompt/015-memberContactRecords.md) | Not required |
+| 015 | [Member contact records](features/015-memberContactRecords.md) | Create, complete, check and export records that start with only a name and telephone number. | InProgress | [Prompt](prompt/015-memberContactRecords.md) | Not required |
 
 ## Prompt index
 

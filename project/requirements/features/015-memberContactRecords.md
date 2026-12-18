@@ -2,7 +2,7 @@
 
 ## Status
 
-ToDo
+InProgress
 
 ## Outcome
 
@@ -80,9 +80,11 @@ records found:
 3. Given a Pending record missing details, when an administrator edits only
    first name, last name, preferred name, email address or telephone number,
    then the change is saved without requiring the other details. The save is
-   refused if the record changed since the form was opened. History lists the
-   changed field names only. Accepting the membership still requires the
-   complete details.
+   refused if the record changed since the form was opened. History records
+   each changed field's old and new value, as Edit Details does. Such a record
+   may be accepted with partial details while the register is being built;
+   new applications submitted through the website form must still be
+   complete.
 4. Given a telephone number already held by another record, when an
    administrator adds a record, edits a telephone number or previews an import,
    then a warning names the other record before anything is saved, and saving
@@ -119,6 +121,12 @@ records found:
   - no HWFC or HWWFC section is stored, because people can belong to both
     groups; and
   - Lapsed members are left out of the contacts export.
+- Decided 2026-12-18 by the club:
+  - new applications through the website form need complete details, but
+    records built from other sources may be accepted with partial details
+    while the register is being built; and
+  - administrator edits record old and new values in History, consistently
+    with Edit Details.
 - External: the organiseMyFooty attendance tool uses the contacts imported
   from this export (organiseMyFooty requirement 006).
 - Architecture decision not required: the database schema does not change.
@@ -144,3 +152,8 @@ records found:
   stored, so the export uses `HWFC` for everyone; Lapsed members are excluded
   from the export. The club section criterion and its architecture decision
   were removed.
+- 2026-12-18: delivery started in 0.7a9 with acceptance criteria 1 and 3.
+- 2026-12-18: refined during delivery. Criterion 3 now records old and new
+  values in History, consistent with Edit Details, and allows records built
+  from other sources to be accepted with partial details; new website
+  applications must still be complete.
