@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../members/lib/memberAuth.php';
 require_once __DIR__ . '/../members/lib/memberPortal.php';
 require_once __DIR__ . '/../members/lib/memberSelfService.php';
+require_once __DIR__ . '/../members/lib/conductDeclaration.php';
 memberAuthSessionStart();
 try {
     $db = hwfcMemberDb();
@@ -12,6 +13,8 @@ try {
     if ($summary === null) {
         throw new RuntimeException('Signed-in member record not found.');
     }
+    $conduct = hwfcConductEvidence($db, (string) $identity['application_uuid']);
+    $conductCurrent = $conduct !== null && $conduct['code_of_conduct_version'] === HWFC_CONDUCT_VERSION && !empty($conduct['code_of_conduct_accepted_at']);
     $selfServiceRecord = memberSelfServiceRecord($db, (string) $identity['application_uuid']);
     $missing = $selfServiceRecord !== null ? memberSelfServiceMissing($selfServiceRecord) : [];
     $birthMissing = $selfServiceRecord !== null && memberSelfServiceDateOfBirthMissing($selfServiceRecord);
@@ -91,6 +94,18 @@ $notRecorded = 'Not recorded';
                         <p>Check your address, telephone number, emergency contacts, health information and photography choice, and change them when they are out of date.</p>
                         <p><a class="button buttonPrimary" href="/my-membership/details.php">Update My Details</a></p>
                         <p><a class="textLink" href="/my-membership/identity.php">Request Membership Details Change</a></p>
+                        <h2>Code Of Conduct</h2>
+                        <p><a class="textLink" href="/code-of-conduct/" target="_blank" rel="noopener">Read the current Code of Conduct</a> (version <?= $esc(HWFC_CONDUCT_VERSION) ?>).</p>
+                        <?php if ($conductCurrent): ?>
+                        <p class="notice" role="status">Current Code of Conduct accepted on <?= $esc((string) $conduct['code_of_conduct_accepted_at']) ?>.</p>
+                        <?php else: ?>
+                        <form method="post" action="/my-membership/conduct.php">
+                            <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">
+                            <input type="hidden" name="version" value="<?= $esc(HWFC_CONDUCT_VERSION) ?>">
+                            <p class="humanCheck"><input type="checkbox" id="conductAgreed" name="agreed" value="yes" required><label for="conductAgreed">I have read and agree to the current Code of Conduct.</label></p>
+                            <button class="button buttonPrimary" type="submit">Record My Agreement</button>
+                        </form>
+                        <?php endif; ?>
                     </div>
                     <?php if ($summary['cardValid']): ?>
                     <div class="memberCardColumn">

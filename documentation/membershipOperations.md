@@ -39,6 +39,8 @@ A unique case-insensitive name/email match records version and UTC acceptance ti
 
 Administrators can open Members, filter by acceptance, and use Review Code of Conduct declarations to attach a verified declaration to the correct record or dismiss it. Verify identity before attaching. The policy version and acceptance time are shown in Data Protection; declaration audit events record method and actor.
 
+From 0.7a8, a signed-in member can agree to the current version directly from My Membership without another email verification. Administrators can record an existing signed paper declaration on the member's Data Protection tab; check the document against the current version, enter its signing date and confirm the evidence. The recorded timestamp is when the system records the agreement, and the paper signing date is retained separately in the audit. Repeating a current declaration does not replace its recorded evidence. Neither route approves an application, issues a membership ID or changes membership status.
+
 ### Declaration deployment and retest checklist
 
 - Confirm the SQLite migration on a backup and a test copy; inspect nullable acceptance fields and the declaration table.
