@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
+require_once __DIR__ . '/../members/lib/conductDeclaration.php';
 
 hwfcRequireAdmin();
 
@@ -465,6 +466,19 @@ function memberTabUrl(string $uuid, string $tab): string
                         <div>
                             <dt>Code of Conduct</dt>
                             <dd><?= $application['codeOfConductAcceptedAt'] ? 'Accepted — version ' . adminEsc($application['codeOfConductVersion']) . ' on ' . adminEsc($application['codeOfConductAcceptedAt']) : 'Not recorded' ?></dd>
+                            <?php if ($application['status'] !== 'Rejected' && ($application['codeOfConductVersion'] !== HWFC_CONDUCT_VERSION || !$application['codeOfConductAcceptedAt'])): ?>
+                            <dd>
+                                <form method="post" action="/admin/memberConduct.php">
+                                    <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                                    <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
+                                    <input type="hidden" name="version" value="<?= adminEsc(HWFC_CONDUCT_VERSION) ?>">
+                                    <label for="paperSignedDate">Paper Declaration Date</label>
+                                    <input type="date" id="paperSignedDate" name="paperSignedDate" required>
+                                    <p class="humanCheck"><input type="checkbox" id="paperEvidence" name="evidence" value="yes" required><label for="paperEvidence">I have checked the signed paper declaration against the current Code of Conduct (version <?= adminEsc(HWFC_CONDUCT_VERSION) ?>).</label></p>
+                                    <button class="button buttonPrimary" type="submit">Record Paper Agreement</button>
+                                </form>
+                            </dd>
+                            <?php endif; ?>
                         </div>
                         <div>
                             <dt>Submitted</dt>
