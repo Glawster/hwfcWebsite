@@ -9,7 +9,8 @@ instructions first. Deliver acceptance criteria 1-7, starting with criterion 1
 Do not relax the validation for accepting a membership, for member
 self-service or for spreadsheet import. Do not merge duplicate records
 automatically. Do not implement Visiting Players, which belong to REQ-004.
-Record History with field names only, never values. Follow the Dry-Run Pattern
+Record administrator edits in History with old and new values, as Edit
+Details does. Follow the Dry-Run Pattern
 for command-line changes. Do not change the database schema. Use fictional
 people in tests and examples.
 

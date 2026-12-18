@@ -153,7 +153,7 @@ function hwfcConductConfirm(PDO $db, string $token): bool
         }
         $now = gmdate('c');
         $query = $db->prepare("SELECT application_uuid, first_name, last_name, email, membership_id, status FROM membership_applications
-            WHERE lower(trim(email)) = :email OR (lower(trim(first_name)) = lower(:first) AND lower(trim(last_name)) = lower(:last))
+            WHERE (:email <> '' AND lower(trim(email)) = :email) OR (lower(trim(first_name)) = lower(:first) AND lower(trim(last_name)) = lower(:last))
             OR (:mid <> '' AND upper(membership_id) = :mid)");
         $query->execute([':email' => $d['email'], ':first' => $d['first_name'], ':last' => $d['last_name'], ':mid' => $d['membership_id']]);
         $matches = $query->fetchAll();

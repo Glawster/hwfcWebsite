@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
+require_once __DIR__ . '/../members/lib/memberContactEdit.php';
 require_once __DIR__ . '/../members/lib/conductDeclaration.php';
 
 hwfcRequireAdmin();
@@ -105,6 +106,7 @@ if (!in_array($activeTab, $allowedTabs, true)) {
     $activeTab = 'details';
 }
 
+$contactEditAvailable = false;
 try {
     $db = hwfcMemberDb();
     hwfcMembershipLapsesApply($db);
@@ -140,6 +142,9 @@ try {
     $application = $stmt->fetch();
 
     $returningMatches = $application && $application['status'] === 'Pending' ? hwfcMemberReturningMatchesFind($db, $uuid) : [];
+    // REQ-015: a Pending record still missing details can have its name and contact changed on their own.
+    $contactRecord = $application ? memberContactEditRecord($db, $uuid) : null;
+    $contactEditAvailable = $contactRecord !== null && memberContactEditEligible($contactRecord);
 
     $acceptanceSince = '';
     $acceptanceStart = '';
@@ -360,7 +365,10 @@ function memberTabUrl(string $uuid, string $tab): string
                         </div>
                     </dl>
                     <p class="adminHelp">Edit Details changes these details, the emergency contacts, health information and photography consent. Each change is recorded in History.</p>
-                    <p><a class="button buttonPrimary" href="/admin/memberEdit.php?id=<?= adminEsc(rawurlencode($uuid)) ?>">Edit Details</a></p>
+                    <?php if ($contactEditAvailable): ?>
+                    <p class="adminHelp">This record is missing details. Edit Contact Details changes just the name, email and telephone number without completing the rest.</p>
+                    <?php endif; ?>
+                    <p class="buttonRow"><a class="button buttonPrimary" href="/admin/memberEdit.php?id=<?= adminEsc(rawurlencode($uuid)) ?>">Edit Details</a><?php if ($contactEditAvailable): ?> <a class="button buttonSecondary" href="/admin/memberContactEdit.php?id=<?= adminEsc(rawurlencode($uuid)) ?>">Edit Contact Details</a><?php endif; ?></p>
                 </section>
 
                 <section class="adminDetailPanel" aria-labelledby="formAnswersHeading">

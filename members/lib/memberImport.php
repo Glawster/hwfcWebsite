@@ -612,6 +612,7 @@ function hwfcMemberImportMarkDuplicates(PDO $db, array $candidates, bool $update
     return $candidates;
 }
 
+/** An existing record with the same name and either the same date of birth or email. Blank values never match. */
 function hwfcMemberImportExistingMatch(PDO $db, array $record): ?string
 {
     $stmt = $db->prepare(<<<'SQL'
@@ -619,7 +620,8 @@ function hwfcMemberImportExistingMatch(PDO $db, array $record): ?string
         FROM membership_applications
         WHERE lower(first_name) = lower(:first_name)
           AND lower(last_name) = lower(:last_name)
-          AND (date_of_birth = :date_of_birth OR lower(email) = lower(:email))
+          AND ((:date_of_birth <> '' AND date_of_birth = :date_of_birth)
+               OR (trim(:email) <> '' AND lower(trim(email)) = lower(trim(:email))))
         LIMIT 1
         SQL);
     $stmt->execute([

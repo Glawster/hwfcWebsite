@@ -135,7 +135,7 @@ People apply on the website's Members page, and their application arrives in the
 
 ### Returning members
 
-If someone who used to be a member applies again, their new application shows a **Possible Returning Member** panel on Member Details. It appears when the application has the same name and date of birth, or the same email address, as an existing Active or Lapsed member.
+If someone who used to be a member applies again, their new application shows a **Possible Returning Member** panel on Member Details. It appears when the application has the same name and date of birth, or the same email address, as an existing Active or Lapsed member. A missing email address or date of birth never counts as the same, so records with only a name and phone number aren't matched with each other.
 
 1. Open the existing member from the link in the panel and check it is the same person.
 2. Back on the new application, set **New Membership Start Date** to the start of their new membership year (normally the date they paid).
@@ -196,6 +196,17 @@ Change what you need and select **Save Changes**, or **Cancel** to leave the rec
 - **History:** each save adds a **Member Details Updated** entry under your name, showing each changed field's old and new value. Health details are shown only as "Changed", never what they say.
 - **Email address:** changing it changes where My Membership sign-in links go, and signs the member out if they are signed in. If another record has the same address, the message after saving says so, because neither member can sign in to My Membership until one address is changed. Changing only capitals or spaces in an address keeps the stored address as it is.
 - **Changes made at the same time:** if the member, an import or another administrator changes the record while you have the form open, your save is refused. The form reloads with the current details so you can make your changes again.
+
+### Edit Contact Details
+
+Some Pending records hold little more than a name and a telephone number, for example people added from the club's WhatsApp groups. **Edit Details** needs every answer before it will save, so for these records the Member Details tab also shows **Edit Contact Details**.
+
+It changes only the first name, last name, preferred name, email address and telephone number. Only the first name is required. Everything else on the record stays as it is; use **Edit Details** once you have the address, emergency contact, health and photography answers.
+
+- The button only appears on Pending records that are still missing details. Accepted members and complete applications use **Edit Details**.
+- **History** adds a **Member Details Updated** entry under your name showing each changed field's old and new value, as Edit Details does.
+- You can accept these records before every detail is in while the register is being built. New applications through the website form always arrive complete.
+- As with Edit Details, a save is refused if the record changed while you had the form open, and you're told if another record already has the same email address.
 
 ### Many corrections at once
 
