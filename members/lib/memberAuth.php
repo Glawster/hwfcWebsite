@@ -94,9 +94,12 @@ function memberAuthEmailNormalize(string $email): string
     return strtolower(trim($email));
 }
 
-/** Check uniqueness across every status, not only eligible accounts. */
+/** Check uniqueness across every status, not only eligible accounts. A blank email identifies no one. */
 function memberAuthIdentity(PDO $db, string $email): ?array
 {
+    if (trim($email) === '') {
+        return null;
+    }
     $query = $db->prepare('SELECT application_uuid, membership_id, email, status FROM membership_applications WHERE lower(trim(email)) = ? LIMIT 2');
     $query->execute([$email]);
     $rows = $query->fetchAll();

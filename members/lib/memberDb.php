@@ -387,8 +387,9 @@ const HWFC_MEMBER_REJOIN_FIELDS = [
 
 /**
  * Accepted members (Active or Lapsed) who look like the person on a Pending application:
- * same first and last name and date of birth, or the same email address. The import's
- * placeholder date of birth (01/01/1970) never counts as a match on its own.
+ * same first and last name and date of birth, or the same email address. Blank values never
+ * match: records created from a declaration or a contact list often have no email address or
+ * date of birth, and the import's placeholder date of birth (01/01/1970) is treated as blank.
  */
 function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
 {
@@ -396,16 +397,16 @@ function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
         SELECT m.application_uuid AS applicationUuid, m.membership_id AS membershipId, m.first_name AS firstName,
                m.last_name AS lastName, m.status, m.member_since_date AS memberSinceDate,
                m.membership_expiry_date AS membershipExpiryDate,
-               (lower(m.email) = lower(a.email)) AS emailMatch,
+               (trim(a.email) <> '' AND lower(trim(m.email)) = lower(trim(a.email))) AS emailMatch,
                (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
-                    AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01') AS nameMatch
+                    AND m.date_of_birth = a.date_of_birth AND a.date_of_birth NOT IN ('', '1970-01-01')) AS nameMatch
         FROM membership_applications a
         JOIN membership_applications m ON m.application_uuid <> a.application_uuid
         WHERE a.application_uuid = :uuid AND a.status = 'Pending'
           AND m.status IN ('Active', 'Lapsed') AND m.membership_id IS NOT NULL
-          AND (lower(m.email) = lower(a.email)
+          AND ((trim(a.email) <> '' AND lower(trim(m.email)) = lower(trim(a.email)))
                OR (lower(trim(m.first_name)) = lower(trim(a.first_name)) AND lower(trim(m.last_name)) = lower(trim(a.last_name))
-                   AND m.date_of_birth = a.date_of_birth AND a.date_of_birth <> '1970-01-01'))
+                   AND m.date_of_birth = a.date_of_birth AND a.date_of_birth NOT IN ('', '1970-01-01')))
         ORDER BY m.membership_id
         SQL);
     $stmt->execute([':uuid' => $applicationUuid]);

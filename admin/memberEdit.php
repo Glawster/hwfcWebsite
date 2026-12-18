@@ -49,9 +49,11 @@ try {
         if (in_array($outcome['result'], ['saved', 'unchanged'], true)) {
             $message = $outcome['result'] === 'saved' ? 'Member details saved: ' . implode(', ', $outcome['changed']) . '.' : 'No changes were made.';
             if ($outcome['result'] === 'saved') {
-                $shared = $db->prepare('SELECT COUNT(*) FROM membership_applications WHERE lower(trim(email)) = lower(trim(?)) AND application_uuid <> ?');
-                $shared->execute([(string) (memberSelfServiceRecord($db, $uuid)['email'] ?? ''), $uuid]);
-                if ((int) $shared->fetchColumn() > 0) {
+                // A blank email is not shared: many records created from declarations or contact lists have none.
+                $savedEmail = trim((string) (memberSelfServiceRecord($db, $uuid)['email'] ?? ''));
+                $shared = $db->prepare('SELECT COUNT(*) FROM membership_applications WHERE lower(trim(email)) = lower(?) AND application_uuid <> ?');
+                $shared->execute([$savedEmail, $uuid]);
+                if ($savedEmail !== '' && (int) $shared->fetchColumn() > 0) {
                     $message .= ' Another record has the same email address, so neither member can sign in to My Membership until one is changed.';
                 }
             }

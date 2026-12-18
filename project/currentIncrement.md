@@ -1,5 +1,14 @@
 # Current increment
 
+## 0.7a9 — Member contact records: blank emails and identity-only edit (2026-12-18)
+
+- [REQ-015](requirements/features/015-memberContactRecords.md) acceptance criteria 1 and 3 on `feature/015-blankEmailIdentityEdit`, based on `release/0.7` after 0.7a8 (#18) and the REQ-015 requirement (#17).
+- Criterion 1: blank email and blank or placeholder date of birth never match in returning members and Rejoin, import duplicates, declaration matching, `memberAuthIdentity()` and the Edit Details shared-email warning.
+- Criterion 3: **Edit Contact Details** (`admin/memberContactEdit.php`, `members/lib/memberContactEdit.php`) for Pending records still missing details: first name required; last name, preferred name, email and telephone optional; stale and eligibility rechecked in the write transaction; History records old and new values, as Edit Details does.
+- Tests: `tests/test_memberContactRecordsHttp.py` (9 passing; the three criterion 1 tests fail with the fix removed). Full suite: 112 passed; 1 failure (`testReturningMemberRejoinsExistingRecord`, "one record for the person") and 7 kit errors (PHP test server did not start) also occur on unchanged `release/0.7`.
+- 2026-12-18 decisions: records built from other sources may be accepted with partial details while the register is built (new website applications stay complete), so acceptance is unchanged; administrator edits record old and new values, consistent with Edit Details. REQ-015 criterion 3 updated.
+- Next: staging retest from the [0.7a9 release notes](../documentation/v0.7a9.md), PR #19 into `release/0.7`. No production deployment.
+
 ## 0.7a8 — Complete membership records and declarations (2026-12-16)
 
 Branch: `feature/012-completeMembershipDeclarations`, based on `release/0.7` at 0.7a7.
