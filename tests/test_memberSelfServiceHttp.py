@@ -84,6 +84,33 @@ class MemberSelfServiceHttpTest(MemberHttpBase):
         data.update(changes or {})
         return browser.open(DETAILS, data)
 
+    def testConductAgreementUsesSignedInRecord(self):
+        browser = self.signIn("one@example.invalid")
+        path = "/my-membership/conduct.php"
+        before = self.record()
+        other = self.record("member-two")
+        data = {"csrf": browser.csrf("/my-membership/account.php"),
+                "version": "1", "agreed": "yes", "uuid": "member-two"}
+        self.assertEqual(405, browser.open(path)[0])
+        self.assertEqual(403, browser.open(path, dict(data, csrf="bad"))[0])
+        self.assertEqual(422, browser.open(path, dict(data, agreed=""))[0])
+        self.assertEqual(422, browser.open(path, dict(data, version="0"))[0])
+        self.assertEqual(before, self.record())
+        self.assertEqual(303, browser.open(path, data)[0])
+        row = self.record()
+        self.assertEqual("1", row["code_of_conduct_version"])
+        self.assertTrue(row["code_of_conduct_accepted_at"])
+        for column in ("status", "membership_id"):
+            self.assertEqual(before[column], row[column])
+        self.assertEqual(other, self.record("member-two"))
+        self.assertEqual(303, browser.open(path, data)[0])
+        self.assertEqual(row, self.record())
+        self.assertEqual(1, len(self.audit()))
+        uuid, event, details = self.audit()[0]
+        self.assertEqual(("member-one", "code_of_conduct_accepted"), (uuid, event))
+        self.assertEqual("My Membership", json.loads(details)["method"])
+        self.assertIn("Current Code of Conduct accepted", browser.open("/my-membership/account.php")[1])
+
     def testMemberUpdatesOwnDetailsWithHistory(self):
         browser = self.signIn("one@example.invalid")
         status, _, headers = self.save(browser)
@@ -347,6 +374,34 @@ class AdminMemberEditHttpTest(MemberHttpBase):
         from test_adminAuthHttp import Browser
 
         return Browser(self.url)
+
+    def testPaperConductDeclarationRequiresEvidenceAndPreservesMembership(self):
+        browser = self.browser()
+        path = "/admin/memberConduct.php"
+        pagePath = "/admin/member.php?id=" + ADMIN_UUID + "&tab=dataProtection"
+        before = self.record(ADMIN_UUID)
+        data = {"csrf": browser.csrf(pagePath), "id": ADMIN_UUID, "version": "1",
+                "paperSignedDate": "2025-01-01", "evidence": "yes"}
+        self.assertEqual(405, browser.open(path)[0])
+        self.assertEqual(400, browser.open(path, dict(data, csrf="bad"))[0])
+        self.assertEqual(422, browser.open(path, dict(data, evidence=""))[0])
+        self.assertEqual(422, browser.open(path, dict(data, paperSignedDate="2025-02-30"))[0])
+        self.assertEqual(422, browser.open(path, dict(data, version="0"))[0])
+        self.assertEqual(before, self.record(ADMIN_UUID))
+        self.assertEqual(303, browser.open(path, data)[0])
+        row = self.record(ADMIN_UUID)
+        self.assertEqual("1", row["code_of_conduct_version"])
+        self.assertTrue(row["code_of_conduct_accepted_at"])
+        for column in ("status", "membership_id"):
+            self.assertEqual(before[column], row[column])
+        self.assertEqual(303, browser.open(path, data)[0])
+        self.assertEqual(row, self.record(ADMIN_UUID))
+        self.assertEqual(1, len(self.audit()))
+        uuid, event, details = self.audit()[0]
+        self.assertEqual((ADMIN_UUID, "code_of_conduct_accepted"), (uuid, event))
+        self.assertEqual("paper declaration", json.loads(details)["method"])
+        self.assertEqual("2025-01-01", json.loads(details)["paperSignedDate"])
+        self.assertEqual("local-development-admin", json.loads(details)["actor"])
 
     def testAdminEditsIdentityAndContactDetailsWithValuesInHistory(self):
         browser = self.browser()

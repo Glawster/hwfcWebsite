@@ -96,6 +96,45 @@ function hwfcConductRecord(PDO $db, string $uuid, string $version, string $at, s
     hwfcAudit($db, $uuid, 'code_of_conduct_accepted', ['version' => $version, 'acceptedAt' => $at, 'method' => $method, 'actor' => $actor]);
 }
 
+/** Read declaration evidence without exposing contact or other private information. */
+function hwfcConductEvidence(PDO $db, string $uuid): ?array
+{
+    $stmt = $db->prepare('SELECT status, code_of_conduct_version, code_of_conduct_accepted_at FROM membership_applications WHERE application_uuid = ?');
+    $stmt->execute([$uuid]);
+    $record = $stmt->fetch();
+    return $record ?: null;
+}
+
+/** Called inside an immediate transaction, after caller authentication and consent checks. */
+function hwfcConductRecordCurrent(PDO $db, string $uuid, string $method, string $actor, ?string $paperSignedDate = null): bool
+{
+    $record = hwfcConductEvidence($db, $uuid);
+    if ($record === null || $record['status'] === 'Rejected') {
+        throw new DomainException('Record is not eligible for declaration.');
+    }
+    // A repeated submission must not replace current acceptance evidence.
+    if ($record['code_of_conduct_version'] === HWFC_CONDUCT_VERSION && !empty($record['code_of_conduct_accepted_at'])) {
+        return false;
+    }
+    $now = gmdate('c');
+    $stmt = $db->prepare('UPDATE membership_applications SET code_of_conduct_version = ?, code_of_conduct_accepted_at = ?, updated_at = ? WHERE application_uuid = ?');
+    $stmt->execute([HWFC_CONDUCT_VERSION, $now, $now, $uuid]);
+    $details = [
+        'version' => HWFC_CONDUCT_VERSION,
+        'acceptedAt' => $now,
+        'method' => $method,
+        'actor' => $actor,
+        'fromVersion' => $record['code_of_conduct_version'],
+        'fromAcceptedAt' => $record['code_of_conduct_accepted_at'],
+    ];
+    if ($paperSignedDate !== null) {
+        // A paper declaration gives a date, not necessarily an exact signing time.
+        $details['paperSignedDate'] = $paperSignedDate;
+    }
+    hwfcAudit($db, $uuid, 'code_of_conduct_accepted', $details);
+    return true;
+}
+
 function hwfcConductConfirm(PDO $db, string $token): bool
 {
     hwfcConductSchema($db);
