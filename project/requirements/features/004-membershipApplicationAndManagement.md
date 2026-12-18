@@ -184,6 +184,8 @@ The solution must support the club's data-protection obligations, including tran
 
 ## Change history
 
+- 2026-12-17: contacts export (acceptance criterion 21) refined by [REQ-015](015-memberContactRecords.md) to include telephone number and email, use `HWFC` as the organisation for everyone and exclude Lapsed members.
+
 - 2026-12-14: add Visiting Players and independent Home Club affiliation to 0.7 scope; implementation and verification pending.
 
 - 2026-12-11: reconcile active scope and verification with REQ-010; move member-facing self-service and virtual card to REQ-012, retaining superseded criterion numbers for traceability.
