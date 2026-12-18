@@ -100,6 +100,7 @@ function adminDate(string $iso): string
                 <div class="adminSummaryCard"><span>Rejected</span><strong><?= $counts['rejected'] ?></strong></div>
             </div>
 
+            <div class="buttonRow"><a class="button buttonPrimary" href="/admin/memberContactAdd.php">Add Contact</a></div>
             <p><a class="textLink" href="/admin/conductReview.php">Review Code of Conduct declarations</a></p>
             <section class="adminPanel" aria-labelledby="memberDetailsHeading">
                 <div class="adminPanelHeader">
@@ -142,8 +143,8 @@ function adminDate(string $iso): string
                             <tr class="adminClickableRow" data-conduct="<?= $application['conductAt'] && $application['conductVersion'] === '1' ? 'accepted' : 'outstanding' ?>" data-href="<?= adminEsc($detailUrl) ?>" tabindex="0" role="link" aria-label="Open <?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?>">
                                 <td><?= adminEsc(adminReference((string) $application['applicationUuid'])) ?></td>
                                 <td><a class="adminTableLink" href="<?= adminEsc($detailUrl) ?>"><?= adminEsc(trim($application['firstName'] . ' ' . $application['lastName'])) ?></a></td>
-                                <td><?= adminEsc($application['email']) ?></td>
-                                <td><?= adminEsc($application['phone']) ?></td>
+                                <td data-sort-value="<?= adminEsc(trim((string) $application['email'])) ?>"><?= adminEsc(hwfcNotSupplied($application['email'])) ?></td>
+                                <td data-sort-value="<?= adminEsc(trim((string) $application['phone'])) ?>"><?= adminEsc(hwfcNotSupplied($application['phone'])) ?></td>
                                 <td><span class="adminStatus"><?= adminEsc($application['status']) ?></span></td>
                                 <td data-sort-value="<?= adminEsc((string) $application['submittedAt']) ?>"><?= adminEsc(adminDate((string) $application['submittedAt'])) ?></td>
                                 <td data-sort-value="<?= adminEsc($application['membershipId'] ?? '') ?>"><?= adminEsc($application['membershipId'] ?: '—') ?></td>
@@ -165,7 +166,10 @@ function adminDate(string $iso): string
             const body = memberTable.tBodies[0];
             const buttons = Array.from(memberTable.querySelectorAll('.adminSortButton'));
             const originalOrder = new Map(Array.from(body.rows, (row, index) => [row, index]));
-            const collator = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
+            const collator = new Intl.Collator('en-GB', {
+                numeric: true,
+                sensitivity: 'base'
+            });
             let sortColumn = 5;
             let ascending = false;
 
@@ -190,7 +194,6 @@ function adminDate(string $iso): string
                 }
                 return (ascending ? result : -result) || originalOrder.get(left) - originalOrder.get(right);
             }
-
             buttons.forEach((button) => {
                 button.addEventListener('click', () => {
                     const column = Number(button.dataset.sortColumn);
@@ -210,7 +213,6 @@ function adminDate(string $iso): string
                 });
             });
         }
-
         const search = document.getElementById('memberSearch');
         if (search) {
             const conductFilter = document.getElementById('conductFilter');

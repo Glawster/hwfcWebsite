@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
-require_once __DIR__ . '/../members/lib/memberDb.php';
+require_once __DIR__ . '/../members/lib/memberContacts.php';
 
 hwfcRequireAdmin();
 
@@ -100,10 +100,8 @@ try {
         ]);
         $successMessage = 'Application accepted and Membership ID ' . $membershipId . ' assigned. Status: ' . $newStatus . '.';
         // Do not prompt existing members to pay again merely because they supplied a declaration.
-        $source = $db->prepare("SELECT 1 FROM membership_audit WHERE application_uuid = ? AND event_type IN ('member_imported', 'conduct_pending_member_created') LIMIT 1");
-        $source->execute([$uuid]);
         $redirectToAcceptancePreview = $newStatus === 'Active' && $expiryDate !== null
-            && array_key_exists('membershipStartDate', $_POST) && $source->fetchColumn() === false;
+            && array_key_exists('membershipStartDate', $_POST) && !memberRecordFromOtherSource($db, $uuid);
     } elseif ($action === 'reject') {
         if ($application['status'] !== 'Pending') {
             throw new RuntimeException('Only pending applications can be rejected.');

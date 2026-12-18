@@ -110,8 +110,8 @@ function memberContactEditValidate(array $input): array
 /**
  * Saves an administrator's identity-only changes.
  *
- * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'ineligible', 'errors' => [...],
- * 'changed' => [labels]]. Nothing is written unless the result is 'saved'.
+ * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'ineligible' | 'sharedPhone', 'errors' => [...],
+ * 'changed' => [labels]], plus 'matches' and 'phoneKey' for 'sharedPhone'. Nothing is written unless the result is 'saved'.
  */
 function memberContactEditSave(PDO $db, string $applicationUuid, array $input, string $version, string $adminActor): array
 {
@@ -150,6 +150,16 @@ function memberContactEditSave(PDO $db, string $applicationUuid, array $input, s
         if (!$changes) {
             $db->exec('COMMIT');
             return ['result' => 'unchanged', 'errors' => [], 'changed' => []];
+        }
+
+        // REQ-015: a new telephone number already held by another record needs the administrator's confirmation.
+        if (array_key_exists('phone', $changes) && hwfcMemberPhoneKey((string) $changes['phone']) !== hwfcMemberPhoneKey((string) $record['phone'])
+            && !hwfcMemberSharedPhoneConfirmed($input, (string) $changes['phone'])) {
+            $matches = hwfcMemberPhoneMatches($db, (string) $changes['phone'], $applicationUuid);
+            if ($matches) {
+                $db->exec('COMMIT');
+                return ['result' => 'sharedPhone', 'errors' => [], 'changed' => [], 'matches' => $matches, 'phoneKey' => hwfcMemberPhoneKey((string) $changes['phone'])];
+            }
         }
 
         $assignments = implode(', ', array_map(static fn (string $c): string => "{$c} = :{$c}", array_keys($changes)));

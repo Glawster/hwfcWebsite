@@ -97,10 +97,13 @@ records found:
    administrator can choose to include Visiting Players once they exist.
    Records without a telephone number are left out and counted in the page's
    summary.
-6. Given a record identifier, when `members/bin/memberData.php` export,
-   correct or delete is run with `--uuid`, then it acts on that record whether
-   or not it has an email address. The correctable fields list contains only
-   existing columns.
+6. Given a person's first (or preferred) name and surname, when
+   `members/bin/memberData.php` export, correct or delete is run with
+   `--name`, then it acts on that one record whether or not it has an email
+   address. When more than one record matches a name or email address, it
+   changes nothing and lists the matches with the `--uuid` to use instead.
+   Correct and delete are dry runs until `--confirm`. The correctable fields
+   list contains only existing columns.
 7. Given a record with a blank date of birth, email, privacy notice version or
    History details, when the member page, member list, History or export is
    viewed, then each missing value shows as "Not supplied" and no error occurs.
@@ -138,8 +141,9 @@ records found:
   refusal and History; shared-telephone warnings; contacts export content,
   inclusion of Pending and Active and exclusion of Lapsed and Rejected,
   and summary counts; incomplete-record display.
-- Command tests: `memberData.php` export, correct and delete by `--uuid`,
-  including a record without email.
+- Command tests: `memberData.php` export, correct and delete by `--name`,
+  including a record without email; refusal when several records match;
+  `--uuid` fallback; dry runs.
 - Staging check: import the vCard file into a phone and confirm names,
   numbers, emails and the `HWFC` organisation.
 
@@ -153,6 +157,17 @@ records found:
   from the export. The club section criterion and its architecture decision
   were removed.
 - 2026-12-18: delivery started in 0.7a9 with acceptance criteria 1 and 3.
+- 2026-12-18: criteria 2 (Add Contact) and 5 (vCard contacts export) delivered in 0.7a9 on `feature/015-completeContactRecords`.
+- 2026-12-18: criterion 4 (shared telephone warnings) delivered in 0.7a9. The admin Edit Details form is included; members using My Membership are not warned, so other records are never shown to them.
+- 2026-12-18: criterion 6 changed to find records by name (`--name`),
+  decided by the club: duplicate names are unlikely, and the command refuses
+  and lists the matches if they occur, with `--uuid` as the fallback.
+  Delivered in 0.7a9.
+- 2026-12-18: criterion 7 delivered in 0.7a9. "Export" is the member
+  responses CSV export; the import reads "Not supplied" back as blank so an
+  unedited export still changes nothing. The `memberData.php` JSON export
+  keeps blank values blank. The import's 01/01/1970 placeholder date of
+  birth is still shown as a date.
 - 2026-12-18: refined during delivery. Criterion 3 now records old and new
   values in History, consistent with Edit Details, and allows records built
   from other sources to be accepted with partial details; new website

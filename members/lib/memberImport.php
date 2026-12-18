@@ -15,6 +15,9 @@ const HWFC_MEMBER_IMPORT_SOURCE = 'Member Responses Google Form';
 const HWFC_MEMBER_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 const HWFC_MEMBER_IMPORT_PLACEHOLDER_DOB = '1970-01-01';
 
+/** Member export columns that read "Not supplied" when blank (REQ-015). */
+const HWFC_MEMBER_EXPORT_NOT_SUPPLIED = ['dateOfBirth', 'email'];
+
 const HWFC_MEMBER_IMPORT_COLUMNS = [
     'timestamp' => 'Timestamp',
     'fullName' => 'Full name',
@@ -321,6 +324,10 @@ function hwfcMemberImportCandidates(array $rows, ?string $defaultStartDate = nul
         $values = array_fill_keys(array_keys(HWFC_MEMBER_IMPORT_OPTIONAL_COLUMNS), '') + ['address' => ''];
         foreach ($columns as $key => $index) {
             $values[$key] = trim((string) ($row[$index] ?? ''));
+            // The member export writes "Not supplied" for a blank value; it means blank here too.
+            if (strcasecmp($values[$key], HWFC_NOT_SUPPLIED) === 0) {
+                $values[$key] = '';
+            }
         }
         $values = hwfcMemberImportAddressTidy($values);
         $candidates[] = hwfcMemberImportCandidate((int) $rowNumber, $values, $defaultStartDate);
@@ -609,6 +616,45 @@ function hwfcMemberImportMarkDuplicates(PDO $db, array $candidates, bool $update
     }
     unset($candidate);
 
+    return hwfcMemberImportMarkSharedPhones($db, $candidates);
+}
+
+/**
+ * REQ-015: flags New and Update rows whose telephone number another record, or an earlier row of
+ * the spreadsheet, already holds. The preview leaves these rows unticked, so saving one needs the
+ * administrator to tick it.
+ */
+function hwfcMemberImportMarkSharedPhones(PDO $db, array $candidates): array
+{
+    $seenPhones = [];
+    foreach ($candidates as &$candidate) {
+        unset($candidate['sharedPhone']);
+        if ($candidate['result'] === 'New') {
+            $phone = (string) ($candidate['record']['phone'] ?? '');
+            $exclude = null;
+        } elseif ($candidate['result'] === 'Update' && array_key_exists('phone', $candidate['update']['set'] ?? [])) {
+            $phone = (string) $candidate['update']['set']['phone'];
+            $exclude = (string) $candidate['update']['uuid'];
+        } else {
+            continue;
+        }
+        $key = hwfcMemberPhoneKey($phone);
+        if ($key === '') {
+            continue;
+        }
+        $labels = array_map('hwfcMemberPhoneMatchLabel', hwfcMemberPhoneMatches($db, $phone, $exclude));
+        if (isset($seenPhones[$key])) {
+            $labels[] = 'spreadsheet row ' . $seenPhones[$key];
+        }
+        if ($labels) {
+            $candidate['sharedPhone'] = true;
+            $candidate['messages'][] = 'Telephone number already held by ' . implode('; ', $labels)
+                . '. Check it is not the same person; tick the row to save it anyway.';
+        }
+        $seenPhones[$key] ??= $candidate['rowNumber'];
+    }
+    unset($candidate);
+
     return $candidates;
 }
 
@@ -727,7 +773,12 @@ function hwfcMemberExportRows(PDO $db): array
 
     $rows = [array_values(HWFC_MEMBER_RESPONSES_HEADINGS)];
     foreach ($members as $member) {
-        $rows[] = array_map('hwfcMemberExportCell', array_values(hwfcMemberExportValues($member)));
+        $values = hwfcMemberExportValues($member);
+        // REQ-015: a blank date of birth or email reads "Not supplied"; the importer reads it back as blank.
+        foreach (HWFC_MEMBER_EXPORT_NOT_SUPPLIED as $key) {
+            $values[$key] = hwfcNotSupplied($values[$key]);
+        }
+        $rows[] = array_map('hwfcMemberExportCell', array_values($values));
     }
 
     return $rows;

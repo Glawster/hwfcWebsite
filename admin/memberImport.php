@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberImport.php';
+require_once __DIR__ . '/../members/lib/memberContacts.php';
 
 hwfcRequireAdmin();
 
@@ -92,6 +93,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
+        if ($action === 'contacts') {
+            // REQ-015: phone contacts for Pending and Active records with a telephone number.
+            hwfcMembershipLapsesApply($db);
+            $export = memberContactsExportRecords($db);
+            $contactsName = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Ymd') . ' HWFC Contacts.vcf';
+            header('Content-Type: text/vcard; charset=utf-8');
+            header('Content-Disposition: attachment; filename="' . $contactsName . '"');
+            header('Cache-Control: no-store');
+            echo memberContactsVcardFile($export['contacts']);
+            exit;
+        }
+
         if ($action === 'cancel') {
             unset($_SESSION['memberImport']);
             $_SESSION['admin_flash'] = 'Member import cancelled. No member records were changed.';
@@ -130,9 +143,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$contactsSummary = null;
+try {
+    $summaryDb = hwfcMemberDb();
+    hwfcMembershipLapsesApply($summaryDb);
+    $contactsSummary = memberContactsExportRecords($summaryDb);
+    $contactCount = count($contactsSummary['contacts']);
+    $withoutPhone = $contactsSummary['withoutPhone'];
+} catch (Throwable $e) {
+    error_log('Admin contacts export summary failed: ' . $e->getMessage());
+}
+
 $candidates = is_array($preview) ? ($preview['candidates'] ?? []) : [];
 $counts = array_merge(['New' => 0, 'Update' => 0, 'Unchanged' => 0, 'Duplicate' => 0, 'Invalid' => 0], array_count_values(array_column($candidates, 'result')));
 $actionable = $counts['New'] + $counts['Update'];
+// Rows whose telephone number another record holds start unticked: ticking one confirms it.
+$sharedPhoneRows = count(array_filter($candidates, static fn (array $candidate): bool => !empty($candidate['sharedPhone'])));
+$preselected = $actionable - $sharedPhoneRows;
 ?>
 <!doctype html>
 <html lang="en-GB">
@@ -156,7 +183,7 @@ $actionable = $counts['New'] + $counts['Update'];
             <p><a class="textLink" href="/admin/">← Back To Administration</a></p>
             <p class="eyebrow">Members</p>
             <h1>Member Import/Export</h1>
-            <p class="lead">Import members from the club's member responses Google Form, update existing members, or export the register as CSV. Review the preview before anything is saved.</p>
+            <p class="lead">Import members from the club's member responses Google Form, update existing members, export the register as CSV, or export phone contacts. Review the preview before anything is saved.</p>
 
             <?php if ($flash): ?><div class="adminSuccess" role="status"><?= importEsc($flash) ?></div><?php endif; ?>
             <?php if ($error): ?><div class="adminError" role="alert"><?= importEsc($error) ?></div><?php endif; ?>
@@ -211,13 +238,13 @@ $actionable = $counts['New'] + $counts['Update'];
 
             <section class="adminActionPanel" aria-labelledby="importActionsHeading">
                 <h2 id="importActionsHeading">Confirm Import</h2>
-                <p>Previewing <?= importEsc((string) $preview['fileName']) ?><?= !empty($preview['updateMode']) ? ' with updates to existing members' : '' ?>. Only the ticked New and Update rows are saved. Each is checked against the register again when you confirm.</p>
+                <p>Previewing <?= importEsc((string) $preview['fileName']) ?><?= !empty($preview['updateMode']) ? ' with updates to existing members' : '' ?>. Only the ticked New and Update rows are saved. Each is checked against the register again when you confirm.<?php if ($sharedPhoneRows > 0): ?> <?= $sharedPhoneRows ?> <?= $sharedPhoneRows === 1 ? 'row has a telephone number' : 'rows have telephone numbers' ?> already held by another record and <?= $sharedPhoneRows === 1 ? 'is' : 'are' ?> not ticked; check each one and tick it to save it anyway.<?php endif; ?></p>
                 <div class="adminActionRow">
                     <?php if ($actionable > 0): ?>
                     <form method="post" action="/admin/memberImport.php" id="importCommitForm">
                         <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
                         <input type="hidden" name="action" value="commit">
-                        <button class="button buttonPrimary" type="submit">Apply <span data-selected-count><?= $actionable ?></span> Selected <?= $actionable === 1 ? 'Row' : 'Rows' ?></button>
+                        <button class="button buttonPrimary" type="submit">Apply <span data-selected-count><?= $preselected ?></span> Selected <?= $preselected === 1 ? 'Row' : 'Rows' ?></button>
                     </form>
                     <button class="button buttonSecondary" type="button" data-select-rows="all">Check All</button>
                     <button class="button buttonSecondary" type="button" data-select-rows="none">Uncheck All</button>
@@ -255,7 +282,7 @@ $actionable = $counts['New'] + $counts['Update'];
                             <tr>
                                 <td>
                                     <?php if (in_array($candidate['result'], ['New', 'Update'], true)): ?>
-                                    <input type="checkbox" name="rows[]" value="<?= (int) $candidate['rowNumber'] ?>" form="importCommitForm" checked aria-label="Apply spreadsheet row <?= (int) $candidate['rowNumber'] ?>" data-import-row>
+                                    <input type="checkbox" name="rows[]" value="<?= (int) $candidate['rowNumber'] ?>" form="importCommitForm" <?= empty($candidate['sharedPhone']) ? 'checked' : 'data-shared-phone' ?> aria-label="Apply spreadsheet row <?= (int) $candidate['rowNumber'] ?>" data-import-row>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= (int) $candidate['rowNumber'] ?></td>
@@ -286,6 +313,8 @@ $actionable = $counts['New'] + $counts['Update'];
                     document.querySelectorAll('[data-select-rows]').forEach((button) => {
                         button.addEventListener('click', () => {
                             boxes.forEach((box) => {
+                                // Check All leaves shared-telephone rows to be ticked one by one.
+                                if (button.dataset.selectRows === 'all' && 'sharedPhone' in box.dataset) return;
                                 box.checked = button.dataset.selectRows === 'all';
                             });
                             refresh();
@@ -309,6 +338,28 @@ $actionable = $counts['New'] + $counts['Update'];
                     <p class="adminHelp">Downloads every Pending, Active and Lapsed member as a CSV file with the same columns as the member responses Google Form, followed by Member since, Membership start date, Membership ID, status, membership expiry date (worked out from the start date; changes to it are ignored), second emergency contact relationship and application reference. It can be worked on offline and imported again. Rejected applications are not included. Members who applied on the website have no form answers, so those columns are blank for them.</p>
                     <p class="adminHelp">The file contains health and emergency-contact details. Keep it on a club device only and delete it when you have finished. To apply offline changes, import it with “Update existing members matched by Membership ID” ticked.</p>
                     <button class="button buttonPrimary" type="submit">Export CSV</button>
+                </form>
+            </section>
+
+            <section class="adminDetailPanel">
+                <h2>Export Phone Contacts</h2>
+                <form method="post" action="/admin/memberImport.php" class="adminMembershipForm">
+                    <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
+                    <input type="hidden" name="action" value="contacts">
+                    <p class="adminHelp">Downloads a contacts file (.vcf) to import into a phone, so WhatsApp shows the names held here. Each contact has the full name, telephone number, email address where held and HWFC as the organisation. Pending and Active records are included; Lapsed and Rejected records are not.</p>
+                    <?php if ($contactsSummary === null): ?>
+                    <div class="adminError" role="alert">The membership database could not be read, so the number of contacts is not known.</div>
+                    <?php else: ?>
+                    <div class="adminSummaryGrid" aria-label="Phone contacts summary">
+                        <div class="adminSummaryCard"><span>Contacts To Export</span><strong><?= $contactCount ?></strong></div>
+                        <div class="adminSummaryCard"><span>Left Out: No Telephone Number</span><strong><?= $withoutPhone ?></strong></div>
+                    </div>
+                    <?php if ($withoutPhone > 0): ?>
+                    <p class="adminHelp"><?= $withoutPhone ?> Pending or Active <?= $withoutPhone === 1 ? 'record has' : 'records have' ?> no telephone number and <?= $withoutPhone === 1 ? 'is' : 'are' ?> left out. Add the number on the member record to include <?= $withoutPhone === 1 ? 'it' : 'them' ?>.</p>
+                    <?php endif; ?>
+                    <?php endif; ?>
+                    <p class="adminHelp">The file contains names, telephone numbers and email addresses. Delete it from the computer once it is imported into the phone.</p>
+                    <button class="button buttonPrimary" type="submit">Export Contacts</button>
                 </form>
             </section>
         </div>

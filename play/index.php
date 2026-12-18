@@ -133,9 +133,9 @@ $activeNav = 'play';
             <div class="shell narrow">
                 <p class="eyebrow">Members</p>
                 <h2>Keep your member details up to date</h2>
-                <p class="lead">If you are already an HWFC member, please complete our member details form so we have the contact, emergency and other information we may need to administer the club and help keep members safe.</p>
-                <p>The form is hosted using Google Forms. Please see our <a class="textLink" href="/privacy/">Privacy Policy</a> for information about how HWFC handles personal information.</p>
-                <div class="buttonRow"><a class="button buttonPrimary" href="https://docs.google.com/forms/d/e/1FAIpQLScyUqbWcvOLKTFX0r_Er9qADa1iV08DMU2hHMEUonuDbf6NBw/viewform" target="_blank" rel="noopener">Complete Member Details Form</a></div>
+                <p class="lead">If you are already an HWFC member, please sign in to My Membership and check your details, so we have the contact, emergency and other information we may need to administer the club and help keep members safe.</p>
+                <p>Please see our <a class="textLink" href="/privacy/">Privacy Policy</a> for information about how HWFC handles personal information.</p>
+                <div class="buttonRow"><a class="button buttonPrimary" href="/my-membership/">Go To My Membership</a></div>
             </div>
         </section>
         <section class="section sectionSoft">

@@ -83,7 +83,7 @@ $plural = fn (int $n, string $word) => $n . ' ' . $word . ($n === 1 ? '' : 's');
                         $openKitOrders !== null ? $plural($openKitOrders, 'open order') : null
                     ) ?>
                     <?= adminTile('Membership Details Change Requests', 'Review requests to change member names, dates of birth and registered emails.', '/admin/identityRequests.php', 'Review Requests', $identityPending !== null ? $identityPending . ' pending' : null) ?>
-                    <?= adminTile('Member Import/Export', 'Import from the member responses Google Form, update from an edited export, or export the register as CSV.', '/admin/memberImport.php', 'Open Member Import/Export') ?>
+                    <?= adminTile('Member Import/Export', 'Import from the member responses Google Form, update from an edited export, export the register as CSV, or export phone contacts.', '/admin/memberImport.php', 'Open Member Import/Export') ?>
                 </div>
             </section>
 

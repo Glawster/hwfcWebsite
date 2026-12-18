@@ -26,8 +26,18 @@ class KitHttpTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix="hwfc-kit-http-")
-        cls.private = Path(cls.temp.name)
-        (cls.private / "orders").mkdir(mode=0o700)
+        base = Path(cls.temp.name)
+        cls.private = base / "private"
+        (cls.private / "orders").mkdir(parents=True, mode=0o700)
+        # The kit only reads its configuration from the webroot's protected config folder, so
+        # serve a copy of the site whose config folder holds the test configuration.
+        cls.webroot = base / "webroot"
+        cls.webroot.mkdir()
+        for entry in ROOT.iterdir():
+            if entry.name not in ("config", ".git"):
+                (cls.webroot / entry.name).symlink_to(entry)
+        (cls.webroot / "config").mkdir()
+        (cls.webroot / "config/.htaccess").write_text("Require all denied\n")
         cls.config = json.loads((ROOT / "kit/config.example.json").read_text())
         cls.config["storageDir"] = str(cls.private / "orders")
         cls.config["window"]["opens"] = (
@@ -36,7 +46,7 @@ class KitHttpTest(unittest.TestCase):
         cls.config["window"]["closes"] = (
             datetime.now(timezone.utc) + timedelta(days=1)
         ).isoformat(timespec="seconds")
-        cls.config_path = cls.private / "config.json"
+        cls.config_path = cls.webroot / "config/kitConfig.json"
         cls.config_path.write_text(json.dumps(cls.config))
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -58,7 +68,7 @@ class KitHttpTest(unittest.TestCase):
                 "-S",
                 f"127.0.0.1:{port}",
                 "-t",
-                str(ROOT),
+                str(cls.webroot),
             ],
             env=env,
             stdout=cls.log,
@@ -150,10 +160,10 @@ class KitHttpTest(unittest.TestCase):
         )
         confirm, review = self.review(data)
         self.assertIn("£36.00", review)
-        self.assertIn("New member free shirt – £0.00", review)
+        self.assertIn("New Member Free Shirt – £0.00", review)
         status, html = self.request(confirm)
         self.assertEqual(200, status)
-        self.assertIn("Thank you – your kit order has been received", html)
+        self.assertIn("Thank You – Your Kit Order Has Been Received", html)
         self.assertIn("£36.00", html)
         self.assertIn("as the payment reference", html)
         orders = list((self.private / "orders").glob("*.json"))
@@ -181,7 +191,7 @@ class KitHttpTest(unittest.TestCase):
             "Payment Pending",
             "test-autumn-2026",
             "£36.00",
-            "New member free shirt",
+            "New Member Free Shirt",
         ]:
             self.assertIn(text, messages[0]["body"])
         self.request(confirm)
@@ -242,12 +252,14 @@ class KitHttpTest(unittest.TestCase):
                 "-d",
                 f'sendmail_path=/usr/bin/python3 {ROOT / "tests/mailSink.py"}',
                 str(ROOT / "kit/retryNotifications.php"),
+                "--confirm",
             ],
             env=dict(
                 os.environ,
                 HWFC_KIT_CONFIG=str(self.config_path),
                 HWFC_TEST_MAIL_DIR=str(self.private),
             ),
+            cwd=self.webroot,
             capture_output=True,
             text=True,
         )
@@ -315,14 +327,14 @@ class KitHttpTest(unittest.TestCase):
                 page.locator("#city").fill("Test City")
                 page.locator("#postcode").fill("TEST")
                 page.locator("#human").check()
-                page.get_by_role("button", name="Review Kit Order", exact=True).click()
+                page.get_by_role("button", name="Review Order", exact=True).click()
                 self.assertIn("£36.00", page.locator("main").inner_text())
                 page.get_by_role("button", name="Back / Change Order").click()
                 self.assertEqual("Browser Member", page.locator("#name").input_value())
-                page.get_by_role("button", name="Review Kit Order", exact=True).click()
+                page.get_by_role("button", name="Review Order", exact=True).click()
                 page.get_by_role("button", name="Submit Kit Order", exact=True).click()
                 page.get_by_role(
-                    "heading", name="Thank you – your kit order has been received"
+                    "heading", name="Thank You – Your Kit Order Has Been Received"
                 ).wait_for()
                 self.assertIn("£36.00", page.locator("main").inner_text())
                 page.close()
