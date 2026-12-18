@@ -84,13 +84,28 @@ class MemberSelfServiceHttpTest(MemberHttpBase):
         data.update(changes or {})
         return browser.open(DETAILS, data)
 
+    def testMemberIsNotToldAboutOtherRecordsSharingTheirNumber(self):
+        # REQ-015 criterion 4 is for administrators: a member never sees other records' names.
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
+            db.execute(
+                "UPDATE membership_applications SET phone = '+44 7000 000111' WHERE application_uuid = 'member-two'"
+            )
+        browser = self.signIn("one@example.invalid")
+        status, _, headers = self.save(browser)
+        self.assertEqual(303, status)
+        self.assertEqual("07000 000111", self.record()["phone"])
+
     def testConductAgreementUsesSignedInRecord(self):
         browser = self.signIn("one@example.invalid")
         path = "/my-membership/conduct.php"
         before = self.record()
         other = self.record("member-two")
-        data = {"csrf": browser.csrf("/my-membership/account.php"),
-                "version": "1", "agreed": "yes", "uuid": "member-two"}
+        data = {
+            "csrf": browser.csrf("/my-membership/account.php"),
+            "version": "1",
+            "agreed": "yes",
+            "uuid": "member-two",
+        }
         self.assertEqual(405, browser.open(path)[0])
         self.assertEqual(403, browser.open(path, dict(data, csrf="bad"))[0])
         self.assertEqual(422, browser.open(path, dict(data, agreed=""))[0])
@@ -109,7 +124,10 @@ class MemberSelfServiceHttpTest(MemberHttpBase):
         uuid, event, details = self.audit()[0]
         self.assertEqual(("member-one", "code_of_conduct_accepted"), (uuid, event))
         self.assertEqual("My Membership", json.loads(details)["method"])
-        self.assertIn("Current Code of Conduct accepted", browser.open("/my-membership/account.php")[1])
+        self.assertIn(
+            "Current Code of Conduct accepted",
+            browser.open("/my-membership/account.php")[1],
+        )
 
     def testMemberUpdatesOwnDetailsWithHistory(self):
         browser = self.signIn("one@example.invalid")
@@ -380,12 +398,19 @@ class AdminMemberEditHttpTest(MemberHttpBase):
         path = "/admin/memberConduct.php"
         pagePath = "/admin/member.php?id=" + ADMIN_UUID + "&tab=dataProtection"
         before = self.record(ADMIN_UUID)
-        data = {"csrf": browser.csrf(pagePath), "id": ADMIN_UUID, "version": "1",
-                "paperSignedDate": "2025-01-01", "evidence": "yes"}
+        data = {
+            "csrf": browser.csrf(pagePath),
+            "id": ADMIN_UUID,
+            "version": "1",
+            "paperSignedDate": "2025-01-01",
+            "evidence": "yes",
+        }
         self.assertEqual(405, browser.open(path)[0])
         self.assertEqual(400, browser.open(path, dict(data, csrf="bad"))[0])
         self.assertEqual(422, browser.open(path, dict(data, evidence=""))[0])
-        self.assertEqual(422, browser.open(path, dict(data, paperSignedDate="2025-02-30"))[0])
+        self.assertEqual(
+            422, browser.open(path, dict(data, paperSignedDate="2025-02-30"))[0]
+        )
         self.assertEqual(422, browser.open(path, dict(data, version="0"))[0])
         self.assertEqual(before, self.record(ADMIN_UUID))
         self.assertEqual(303, browser.open(path, data)[0])
@@ -471,6 +496,31 @@ class AdminMemberEditHttpTest(MemberHttpBase):
             "Another record has the same email address",
             browser.open(headers["Location"])[1],
         )
+
+    def testSharedTelephoneNeedsConfirmation(self):
+        # REQ-015 criterion 4: member-two already holds the number, written differently.
+        with closing(sqlite3.connect(str(self.dbPath))) as db, db:
+            db.execute(
+                "UPDATE membership_applications SET phone = '+44 7000 000111', first_name = 'Lee', last_name = 'Other' WHERE application_uuid = 'member-two'"
+            )
+        browser = self.browser()
+        before = self.record(ADMIN_UUID)
+        status, page, _ = self.save(browser)
+        self.assertEqual(409, status)
+        self.assertIn("This telephone number is already held by another record", page)
+        self.assertIn("Lee Other (HWFC-000002, Lapsed)", page)
+        self.assertIn('name="confirmSharedPhone" value="07000000111"', page)
+        self.assertIn('value="07000 000111"', page)
+        self.assertEqual(before, self.record(ADMIN_UUID))
+        self.assertEqual([], self.audit())
+
+        status, _, _ = self.save(browser, {"confirmSharedPhone": "07000000111"})
+        self.assertEqual(303, status)
+        self.assertEqual("07000 000111", self.record(ADMIN_UUID)["phone"])
+
+        # Saving again without changing the number does not ask again.
+        status, _, _ = self.save(browser, {"preferred_name": "Annie B"})
+        self.assertEqual(303, status)
 
     def testProtectedColumnsAreNotChangedByAdminForm(self):
         browser = self.browser()

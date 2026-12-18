@@ -230,8 +230,9 @@ function memberSelfServiceValidate(array $input, bool $admin = false): array
 /**
  * Saves the member's changes to their own record.
  *
- * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'forbidden', 'errors' => [...],
- * 'changed' => [labels]]. Nothing is written unless the result is 'saved'.
+ * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'forbidden' | 'sharedPhone', 'errors' => [...],
+ * 'changed' => [labels]], plus 'matches' and 'phoneKey' for 'sharedPhone' (administrator edits only).
+ * Nothing is written unless the result is 'saved'.
  */
 function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, string $version, ?string $adminActor = null): array
 {
@@ -274,6 +275,17 @@ function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, s
         if (!$changes) {
             $db->exec('COMMIT');
             return ['result' => 'unchanged', 'errors' => [], 'changed' => []];
+        }
+
+        // REQ-015: a new telephone number already held by another record needs the administrator's confirmation.
+        // Members are never told about other records.
+        if ($admin && array_key_exists('phone', $changes) && hwfcMemberPhoneKey((string) $changes['phone']) !== hwfcMemberPhoneKey((string) $record['phone'])
+            && !hwfcMemberSharedPhoneConfirmed($input, (string) $changes['phone'])) {
+            $matches = hwfcMemberPhoneMatches($db, (string) $changes['phone'], $applicationUuid);
+            if ($matches) {
+                $db->exec('COMMIT');
+                return ['result' => 'sharedPhone', 'errors' => [], 'changed' => [], 'matches' => $matches, 'phoneKey' => hwfcMemberPhoneKey((string) $changes['phone'])];
+            }
         }
 
         $assignments = implode(', ', array_map(static fn (string $c): string => "{$c} = :{$c}", array_keys($changes)));

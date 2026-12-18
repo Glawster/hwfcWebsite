@@ -412,3 +412,75 @@ function hwfcMemberReturningMatchesFind(PDO $db, string $applicationUuid): array
     $stmt->execute([':uuid' => $applicationUuid]);
     return $stmt->fetchAll();
 }
+
+/**
+ * REQ-015: a telephone number reduced to the form used to compare numbers. Spaces and the usual
+ * separators are ignored, and an international +44 (or 0044) prefix is the same as a leading 0,
+ * so "+44 7700 900001", "07700 900001" and "07700-900-001" all compare equal. Blank stays blank.
+ */
+function hwfcMemberPhoneKey(?string $phone): string
+{
+    $key = preg_replace('/[\s\-().\/]+/u', '', (string) $phone) ?? '';
+    if (str_starts_with($key, '0044')) {
+        $key = '+44' . substr($key, 4);
+    }
+    if (str_starts_with($key, '+44')) {
+        $rest = substr($key, 3);
+        $key = '0' . (str_starts_with($rest, '0') ? substr($rest, 1) : $rest);
+    }
+    return $key;
+}
+
+/**
+ * Other records holding the same telephone number (compared with hwfcMemberPhoneKey()), for
+ * the administrator's shared-telephone warning. A blank number never matches.
+ */
+function hwfcMemberPhoneMatches(PDO $db, ?string $phone, ?string $excludeUuid = null): array
+{
+    $key = hwfcMemberPhoneKey($phone);
+    if ($key === '') {
+        return [];
+    }
+    $rows = $db->query(<<<'SQL'
+        SELECT application_uuid AS applicationUuid, membership_id AS membershipId, first_name AS firstName,
+               last_name AS lastName, status, phone
+        FROM membership_applications
+        WHERE trim(phone) <> ''
+        ORDER BY id
+        SQL)->fetchAll();
+    return array_values(array_filter(
+        $rows,
+        static fn (array $row): bool => $row['applicationUuid'] !== $excludeUuid && hwfcMemberPhoneKey((string) $row['phone']) === $key
+    ));
+}
+
+/** How a matching record is named in a shared-telephone warning: name, Membership ID or reference, and status. */
+function hwfcMemberPhoneMatchLabel(array $match): string
+{
+    $name = trim($match['firstName'] . ' ' . $match['lastName']);
+    $id = $match['membershipId'] ?: 'reference ' . strtoupper(substr((string) $match['applicationUuid'], 0, 10));
+    return ($name !== '' ? $name : 'Unnamed record') . ' (' . $id . ', ' . $match['status'] . ')';
+}
+
+/**
+ * Whether the administrator confirmed saving a number that other records hold. The form's
+ * confirmation carries the number it was given for, so it does not carry over to a different number.
+ */
+function hwfcMemberSharedPhoneConfirmed(array $input, ?string $phone): bool
+{
+    $confirmed = $input['confirmSharedPhone'] ?? '';
+    return is_string($confirmed) && $confirmed !== '' && hash_equals(hwfcMemberPhoneKey($phone), $confirmed);
+}
+
+/**
+ * REQ-015: what admin pages and the member export show for a value the record does not hold.
+ * Records built from contact lists and declarations often have no email address, date of birth
+ * or privacy notice version.
+ */
+const HWFC_NOT_SUPPLIED = 'Not supplied';
+
+/** The value itself, or "Not supplied" when it is blank. */
+function hwfcNotSupplied(?string $value): string
+{
+    return trim((string) $value) === '' ? HWFC_NOT_SUPPLIED : (string) $value;
+}

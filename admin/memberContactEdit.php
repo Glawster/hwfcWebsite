@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberContactEdit.php';
+require_once __DIR__ . '/lib/sharedPhoneWarning.php';
 
 hwfcRequireAdmin();
 
@@ -30,6 +31,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 $detailsUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=details';
 $errors = [];
 $notice = null;
+$sharedPhone = null;
 
 try {
     $db = hwfcMemberDb();
@@ -70,7 +72,14 @@ try {
             header('Location: ' . $detailsUrl, true, 303);
             exit;
         }
-        if ($outcome['result'] === 'stale') {
+        if ($outcome['result'] === 'sharedPhone') {
+            // Nothing saved: keep what was typed and ask for confirmation.
+            http_response_code(409);
+            $sharedPhone = $outcome;
+            foreach (array_keys(HWFC_MEMBER_CONTACT_EDIT_FIELDS) as $column) {
+                $values[$column] = is_string($_POST[$column] ?? null) ? $_POST[$column] : '';
+            }
+        } elseif ($outcome['result'] === 'stale') {
             http_response_code(409);
             $record = memberContactEditRecord($db, $uuid) ?? $record;
             $values = memberContactEditFormValues($record);
@@ -126,7 +135,9 @@ $displayName = trim($record['first_name'] . ' ' . $record['last_name']);
             <p class="eyebrow">Member Record</p>
             <h1>Edit Contact Details: <?= memberContactEditEsc($displayName) ?></h1>
 
-            <?php if ($notice !== null): ?>
+            <?php if ($sharedPhone !== null): ?>
+            <?= adminSharedPhoneNotice($sharedPhone['matches']) ?>
+            <?php elseif ($notice !== null): ?>
             <div class="adminError" role="alert"><?= memberContactEditEsc($notice) ?></div>
             <?php elseif ($errors): ?>
             <div class="adminError" role="alert">Nothing has been saved yet. Please correct the highlighted details and save again.</div>
@@ -147,6 +158,9 @@ $displayName = trim($record['first_name'] . ' ' . $record['last_name']);
                         <?= $textField('phone', 'Telephone Number', ' inputmode="tel"', true) ?>
                     </div>
                     <p class="adminHelp">Each change is recorded in History with the old and new value.</p>
+                    <?php if ($sharedPhone !== null): ?>
+                    <?= adminSharedPhoneConfirm($sharedPhone['phoneKey']) ?>
+                    <?php endif; ?>
                     <div class="buttonRow">
                         <button class="button buttonPrimary" type="submit">Save Changes</button>
                         <a class="button buttonSecondary" href="<?= memberContactEditEsc($detailsUrl) ?>">Cancel</a>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberDb.php';
-require_once __DIR__ . '/../members/lib/memberContactEdit.php';
+require_once __DIR__ . '/../members/lib/memberContacts.php';
 require_once __DIR__ . '/../members/lib/conductDeclaration.php';
 
 hwfcRequireAdmin();
@@ -150,9 +150,7 @@ try {
     $acceptanceStart = '';
     $existingApplication = false;
     if ($application && $application['status'] === 'Pending') {
-        $source = $db->prepare("SELECT 1 FROM membership_audit WHERE application_uuid = ? AND event_type IN ('member_imported', 'conduct_pending_member_created') LIMIT 1");
-        $source->execute([$uuid]);
-        $existingApplication = $source->fetchColumn() !== false;
+        $existingApplication = memberRecordFromOtherSource($db, $uuid);
         $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
         $acceptanceStart = (string) ($application['membershipStartDate'] ?? '');
         $acceptanceSince = (string) ($application['memberSinceDate'] ?? '');
@@ -324,7 +322,7 @@ function memberTabUrl(string $uuid, string $tab): string
                         </div>
                         <div>
                             <dt>Last Name</dt>
-                            <dd><?= adminEsc($application['lastName']) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied($application['lastName'])) ?></dd>
                         </div>
                         <div>
                             <dt>Preferred Name</dt>
@@ -336,32 +334,32 @@ function memberTabUrl(string $uuid, string $tab): string
                         </div><?php endif; ?>
                         <div class="adminDetailRowStart adminMemberDob">
                             <dt>Date Of Birth</dt>
-                            <dd><?= adminEsc(adminDisplayDate($application['dateOfBirth'])) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied(trim((string) $application['dateOfBirth']) === '' ? '' : adminDisplayDate($application['dateOfBirth']))) ?></dd>
                         </div>
                         <div class="adminDetailSpanThree adminDetailRowStart adminMemberAddress">
                             <dt>Home Address</dt>
-                            <dd><?= nl2br(adminEsc($application['address'])) ?></dd>
+                            <dd><?= nl2br(adminEsc(hwfcNotSupplied($application['address']))) ?></dd>
                         </div>
                         <div class="adminMemberPostcode">
                             <dt>Postcode</dt>
-                            <dd><?= adminEsc($application['postcode']) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied($application['postcode'])) ?></dd>
                         </div>
                         <div class="adminDetailRowStart adminMemberEmail">
                             <dt>Email</dt>
-                            <dd><?= adminEsc($application['email']) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied($application['email'])) ?></dd>
                         </div>
                         <div class="adminMemberTelephone">
                             <dt>Telephone</dt>
-                            <dd><?= adminEsc($application['phone']) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied($application['phone'])) ?></dd>
                         </div>
                         <div class="adminMemberContact">
                             <dt>Preferred Contact</dt>
-                            <dd><?= adminEsc(match ((string) $application['preferredContact']) {
+                            <dd><?= adminEsc(hwfcNotSupplied(match ((string) $application['preferredContact']) {
                                 'whatsapp' => 'WhatsApp',
                                 'text' => 'Text Message',
                                 'phone' => 'Phone Call',
                                 default => ucfirst((string) $application['preferredContact']),
-                            }) ?></dd>
+                            })) ?></dd>
                         </div>
                     </dl>
                     <p class="adminHelp">Edit Details changes these details, the emergency contacts, health information and photography consent. Each change is recorded in History.</p>
@@ -469,7 +467,7 @@ function memberTabUrl(string $uuid, string $tab): string
                     <dl class="adminDetailGrid">
                         <div>
                             <dt>Privacy Notice Version</dt>
-                            <dd><?= adminEsc($application['privacyVersion']) ?></dd>
+                            <dd><?= adminEsc(hwfcNotSupplied($application['privacyVersion'])) ?></dd>
                         </div>
                         <div>
                             <dt>Code of Conduct</dt>
@@ -520,13 +518,16 @@ function memberTabUrl(string $uuid, string $tab): string
                             <?php foreach ($auditHistory as $event): ?>
                             <tbody class="adminAuditGroup">
                                 <?php $audit = adminAuditRows($event['details'], (string) $event['event_type']); ?>
-                                <?php $parts = $audit['rows'] ?: [['label' => '', 'from' => null, 'to' => null]]; ?>
+                                <?php $parts = $audit['rows'] ?: [['label' => '', 'from' => null, 'to' => null, 'notSupplied' => true]]; ?>
                                 <?php foreach ($parts as $index => $part): ?>
                                 <tr>
                                     <?php if ($index === 0): ?>
                                     <td rowspan="<?= count($parts) ?>"><?= adminEsc(adminDate((string) $event['event_at'])) ?></td>
                                     <td rowspan="<?= count($parts) ?>"><?= adminEsc(ucwords(str_replace('_', ' ', memberAuditDisplayKey((string) $event['event_type'])))) ?></td>
                                     <?php endif; ?>
+                                    <?php if (!empty($part['notSupplied'])): ?>
+                                    <td colspan="2"><?= adminEsc(HWFC_NOT_SUPPLIED) ?></td>
+                                    <?php else: ?>
                                     <?php foreach (['from', 'to'] as $column): ?>
                                     <td>
                                         <?php if ($part[$column] !== null): ?>
@@ -539,6 +540,7 @@ function memberTabUrl(string $uuid, string $tab): string
                                         <?php endif; ?>
                                     </td>
                                     <?php endforeach; ?>
+                                    <?php endif; ?>
                                     <?php if ($index === 0): ?>
                                     <td rowspan="<?= count($parts) ?>"><?= $audit['who'] ? adminEsc(implode(', ', $audit['who'])) : '—' ?></td>
                                     <?php endif; ?>

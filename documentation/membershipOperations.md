@@ -203,6 +203,26 @@ On desktop, Member Details places Membership ID beside the three name fields. Da
 - **Shared email:** the saved message warns when another record has the same non-blank email address. Blank email addresses are never treated as shared.
 - Code: `members/lib/memberContactEdit.php`, `admin/memberContactEdit.php`. Tests: `tests/test_memberContactRecordsHttp.py`.
 
+### Add Contact (0.7a9)
+
+[REQ-015](../project/requirements/features/015-memberContactRecords.md) acceptance criterion 2. **Add Contact** on the Members page (`/admin/memberContactAdd.php`) creates a Pending record from a first name, a telephone number and where the details came from; last name, preferred name and email are optional. It replaces the direct SQL used for the 2026-12-17 WhatsApp records.
+
+- **Stored:** status `Pending`, no Membership ID, date of birth, address, postcode, preferred contact, emergency contact and privacy notice version blank, Code of Conduct not accepted. Email is stored in lower case. Admin notes record the source, never the telephone number.
+- **History:** `member_contact_created` with `source` and `actor` only.
+- **No email** is sent. The record then shows **Edit Contact Details**, and a member with a unique email can complete it through My Membership.
+- **Acceptance:** like imported and declaration records (`memberRecordFromOtherSource()`), acceptance leaves the dates blank by default and does not open the new-member acceptance email.
+- **Shared telephone:** see [Shared telephone numbers](#shared-telephone-numbers-07a9).
+- Code: `members/lib/memberContacts.php`, `admin/memberContactAdd.php`. Tests: `tests/test_memberContactRecordsHttp.py`.
+
+### Shared telephone numbers (0.7a9)
+
+[REQ-015](../project/requirements/features/015-memberContactRecords.md) acceptance criterion 4. Numbers are compared by `hwfcMemberPhoneKey()`: spaces, hyphens, dots, slashes and brackets are ignored, and `+44` or `0044` (with or without a following `(0)`) is the same as a leading `0`. Blank numbers never match. Stored numbers are not changed.
+
+- **Add Contact, Edit Contact Details and Edit Details:** when the number being saved is held by another record, nothing is saved (HTTP 409). The form is shown again with what was typed, a notice naming each other record (name, Membership ID or reference, status, linked in a new tab) and a confirmation checkbox. The checkbox carries the compared number, so it only confirms that number. The edits check only when the number changes (by compared form); re-spacing a number or editing other fields does not ask again. The check runs inside the save's write transaction.
+- **My Membership:** members are never warned or shown other records.
+- **Import preview:** New rows, and Update rows that change the number, are flagged when another record or an earlier spreadsheet row holds the number. They start unticked, **Check All** leaves them unticked, and ticking one confirms it. The commit does not repeat the check.
+- Code: `members/lib/memberDb.php` (`hwfcMemberPhoneKey`, `hwfcMemberPhoneMatches`, `hwfcMemberSharedPhoneConfirmed`), `admin/lib/sharedPhoneWarning.php`, `hwfcMemberImportMarkSharedPhones()`.
+
 ### Membership dates and Lapsed
 
 Membership payments, payment plans and session takings are not tracked on the website ([REQ-010](../project/requirements/features/010-removeFinancialTracking.md)). Members still pay by bank transfer using the details in the acceptance email; the treasurer keeps those records outside the website.
@@ -277,12 +297,29 @@ Mapping from the form:
 
 Export CSV on the same page downloads every `Pending`, `Active` and `Lapsed` member in the same column layout as the Google Form, followed by Member since, Membership start date, Membership ID, Status, Membership expiry date, Second emergency contact relationship and Application reference. The file can be worked on offline and read by the import. Rejected applications are excluded.
 
+From 0.7a9 a blank date of birth or email address is written as `Not supplied`. The import treats a cell reading `Not supplied` (any capitals) as blank: in update mode it changes nothing, and for a new row it is the same as a missing value. The `memberData.php` JSON export keeps blank values blank.
+
 - Health information is split back into the form's questions using the labels the import created. Health text from the website application form has no labels, so it is placed under the medical-condition question.
 - Membership type, club news, WhatsApp, volunteering, the original photo answer and the four confirmation answers are read from Form Answers by their labels. They are blank for members who applied on the website.
 - The trailing "Email Address" column is always blank.
 - Values that a spreadsheet would treat as a formula are prefixed with an apostrophe; the import removes it again.
 
 The file name defaults to `yyyymmdd HWFC Member Export.csv` using today's date and can be changed before downloading; `.csv` is added automatically.
+
+### Not supplied (0.7a9)
+
+On the member page, Member Details shows `Not supplied` for a blank last name, date of birth, home address, postcode, email, telephone or preferred contact, and the Data Protection tab for a blank privacy notice version. The Members list shows it for a blank email or telephone; those rows sort after the others and a search for "not supplied" finds them. A History event recorded without details shows `Not supplied` across From and To.
+
+The import's placeholder date of birth (01/01/1970) is still shown as a date: it cannot be told apart from a real 1 January 1970 birthday.
+
+### Phone contacts export (0.7a9)
+
+[REQ-015](../project/requirements/features/015-memberContactRecords.md) acceptance criterion 5. **Export Contacts** on Member Import/Export downloads `yyyymmdd HWFC Contacts.vcf` (vCard 3.0, UTF-8, CRLF, lines folded at 75 octets) for importing into the organiser's phone, so WhatsApp and the organiseMyFooty attendance tool see the website's names.
+
+- **Included:** `Pending` and `Active` records with a telephone number, sorted by name. `Lapsed` and `Rejected` records are left out. The page shows how many contacts will be exported and how many Pending or Active records are left out for having no telephone number.
+- **Each card:** `N` and `FN` from first and last name, `NICKNAME` when a preferred name is held, `ORG:HWFC` for everyone (people can belong to both HWFC and HWWFC), `TEL;TYPE=CELL` as stored, `EMAIL` when held, and `UID` from the application UUID so a phone can match a re-imported contact.
+- **Visiting Players** are not in the register yet (REQ-004); the option to include them comes with that work.
+- Automatic lapsing runs before the export, as for the CSV export.
 
 ### Updating members from an edited export
 
@@ -326,16 +363,24 @@ The member record's Data Protection tab groups privacy-notice information and ph
 
 Run them from the repository root using the same `HWFC_MEMBER_DB` environment value as the website.
 
+### Finding the record (0.7a9)
+
+Name the person with `--name='First Surname'`. The first name or the preferred name matches, together with the surname; capitals and extra spaces are ignored. A record with no surname is found by its first name alone. This works for records with no email address, such as those added with Add Contact.
+
+`--email=member@example.com` still works.
+
+The command acts only when exactly one record matches. When several do (two people with the same name, or a couple sharing an email address), it changes nothing, lists the matching records, and gives each one's `--uuid=…` to re-run with. The same value is the `id=` at the end of the record's admin page address.
+
 ### Export data held for a person
 
 ```bash
-php members/bin/memberData.php export --email=member@example.com
+php members/bin/memberData.php export --name='Robin Example'
 ```
 
-The command returns the matching membership application record(s) and associated audit events as JSON. Redirect to a protected file when preparing a subject-access response:
+The command returns the record and its History events as JSON. Redirect to a protected file when preparing a subject-access response:
 
 ```bash
-php members/bin/memberData.php export --email=member@example.com > /secure/path/member-export.json
+php members/bin/memberData.php export --name='Robin Example' > /secure/path/member-export.json
 ```
 
 Do not store exports beneath the public web root.
@@ -346,24 +391,29 @@ Example:
 
 ```bash
 php members/bin/memberData.php correct \
-  --email=member@example.com \
+  --name='Robin Example' \
   --field=phone \
   --value='07700 900000'
 ```
 
-Only an explicit field allow-list can be corrected through this tool. The correction creates a timestamped audit event naming the field changed but does not copy the old/new personal value into the audit log.
+Without `--confirm` it is a dry run: it names the record and field it would change and changes nothing. Add `--confirm` to save the correction.
+
+Only these fields can be corrected through this tool: `first_name`, `last_name`, `preferred_name`, `date_of_birth`, `address`, `postcode`, `email`, `phone`, `preferred_contact`, `emergency_name`, `emergency_relationship`, `emergency_phone`, `second_emergency_name`, `second_emergency_relationship`, `second_emergency_phone`, `health_details`, `photo_consent` and `form_answers`. Status, dates and Membership IDs are changed on the member's admin page. The correction creates a timestamped History event naming the field changed but does not copy the old or new value into it.
 
 ### Delete personal membership-application data
 
 Before deletion, export and review the record and determine whether any legal/insurance/other retention requirement applies.
 
-Deletion requires an explicit confirmation flag:
+Without `--confirm` it is a dry run that names the record it would delete:
 
 ```bash
-php members/bin/memberData.php delete --email=member@example.com --confirm
+php members/bin/memberData.php delete --name='Robin Example'
+php members/bin/memberData.php delete --name='Robin Example' --confirm
 ```
 
 The personal application row is deleted. A non-personal audit event containing the application UUID, action and timestamp remains to record that a deletion process occurred.
+
+Before 0.7a9 this command did not run: it printed its usage for every command. It also acted on every record sharing an email address.
 
 ## Tidying existing addresses and postcodes (0.6a6)
 

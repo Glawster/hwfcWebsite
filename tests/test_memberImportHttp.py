@@ -21,6 +21,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
+import zlib
 from xml.sax.saxutils import escape
 from httpTestCompat import legacyMemberColumnRemove
 
@@ -80,7 +81,8 @@ def member(full_name, email, dob_serial, **overrides):
         "Date of birth": dob_serial,
         "Home address": "1 Test Street, Testtown",
         "Postcode": "bt00 1aa",
-        "Telephone number": "07000 000000",
+        # A different fictional number per person, so rows are not flagged as sharing one.
+        "Telephone number": "07000 %06d" % (zlib.crc32(email.encode()) % 1000000),
         "Email address": email,
         "Preferred method of contact": "WhatsApp",
         "Emergency contact full name": "Test Contact",
@@ -603,6 +605,48 @@ class MemberImportHttpTest(unittest.TestCase):
             2,
         )
         self.assertNotIn("Selected Row", page)
+
+    def testBlankDateOfBirthAndEmailExportAsNotSuppliedAndReimportUnchanged(self):
+        """REQ-015 criterion 7: the export says "Not supplied" and the importer reads it as blank."""
+        self.importAndAccept()
+        with sqlite3.connect(str(self.db_path)) as db:
+            db.execute(
+                "UPDATE membership_applications SET email = '', date_of_birth = '' WHERE membership_id = 'HWFC-000002'"
+            )
+        content = self.export()
+        heading, records = self.rowsOf(content)
+        sam = {r["Membership ID"]: r for r in records}["HWFC-000002"]
+        self.assertEqual("Not supplied", sam["Email address"])
+        self.assertEqual("Not supplied", sam["Date of birth"])
+        before = self.members()
+        page = self.upload(content, "export.csv", update=True)
+        self.assertEqual(
+            re.findall(r'<span class="adminStatus">(\w+)</span>', page).count(
+                "Unchanged"
+            ),
+            2,
+        )
+        self.assertEqual(before, self.members())
+
+    def testNotSuppliedCellsImportAsBlank(self):
+        self.importAndAccept()
+        heading, records = self.rowsOf(self.export())
+        with sqlite3.connect(str(self.db_path)) as db:
+            db.execute("DELETE FROM membership_applications")
+        record = dict(records[0], **{"Membership ID": ""})
+        missingEmail = dict(record, **{"Email address": "not supplied"})
+        missingDob = dict(record, **{"Date of birth": "Not supplied"})
+        page = self.upload(
+            self.toCsv(heading, [missingEmail, missingDob]), "export.csv"
+        )
+        # Read as blank: the usual missing-value messages, not "invalid email" or "invalid date".
+        self.assertIn("Email address is missing.", page)
+        self.assertIn("Date of birth is missing; 01/01/1970 will be used", page)
+        self.assertNotIn("Email address is invalid", page)
+        self.commit()
+        self.assertEqual(
+            ["1970-01-01"], [m["date_of_birth"] for m in self.members().values()]
+        )
 
     def testUpdateModePreviewsChangesAndAppliesSelectedRows(self):
         self.importAndAccept()

@@ -683,7 +683,10 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertIn("Home address", event["changedFields"])
         self.assertNotIn("9 New Road", json.dumps(event))
         _, members, _ = self.open("/admin/members.php")
-        self.assertEqual(1, members.count("HWFC-000001"), "one record for the person")
+        # Count the displayed Membership ID cells; the cell's sort value repeats the ID.
+        self.assertEqual(
+            1, members.count(">HWFC-000001</td>"), "one record for the person"
+        )
 
     def testEmailMatchAlsoOffersRejoin(self):
         self.addApplication(
@@ -741,7 +744,11 @@ class RemoveFinancialDataHttpTest(unittest.TestCase):
         self.assertNotIn("memberAcceptanceEmail.php", headers["Location"])
         row = self.row("pending")
         self.assertEqual("Active", row["status"])
-        for column in ("member_since_date", "membership_start_date", "membership_expiry_date"):
+        for column in (
+            "member_since_date",
+            "membership_start_date",
+            "membership_expiry_date",
+        ):
             self.assertIsNone(row[column])
 
     def testImportedAcceptancePreservesDates(self):

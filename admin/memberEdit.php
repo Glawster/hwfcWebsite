@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberSelfService.php';
+require_once __DIR__ . '/lib/sharedPhoneWarning.php';
 
 hwfcRequireAdmin();
 
@@ -31,6 +32,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 $detailsUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=details';
 $errors = [];
 $notice = null;
+$sharedPhone = null;
 
 try {
     $db = hwfcMemberDb();
@@ -61,7 +63,14 @@ try {
             header('Location: ' . $detailsUrl, true, 303);
             exit;
         }
-        if ($outcome['result'] === 'stale') {
+        if ($outcome['result'] === 'sharedPhone') {
+            // Nothing saved: keep what was typed and ask for confirmation.
+            http_response_code(409);
+            $sharedPhone = $outcome;
+            foreach (array_keys(memberDetailsFields(true)) as $column) {
+                $values[$column] = is_string($_POST[$column] ?? null) ? $_POST[$column] : '';
+            }
+        } elseif ($outcome['result'] === 'stale') {
             http_response_code(409);
             $record = memberSelfServiceRecord($db, $uuid) ?? $record;
             $values = memberSelfServiceFormValues($record, true);
@@ -118,7 +127,9 @@ $textField = static function (string $column, string $label, string $attributes 
             <h1>Edit Details: <?= memberEditEsc(trim($record['first_name'] . ' ' . $record['last_name'])) ?></h1>
             <?php if ($record['membership_id']): ?><p class="adminMeta"><?= memberEditEsc((string) $record['membership_id']) ?></p><?php endif; ?>
 
-            <?php if ($notice !== null): ?>
+            <?php if ($sharedPhone !== null): ?>
+            <?= adminSharedPhoneNotice($sharedPhone['matches']) ?>
+            <?php elseif ($notice !== null): ?>
             <div class="adminError" role="alert"><?= memberEditEsc($notice) ?></div>
             <?php elseif ($errors): ?>
             <div class="adminError" role="alert">Nothing has been saved yet. Please correct the highlighted details and save again.</div>
@@ -175,6 +186,9 @@ $textField = static function (string $column, string $label, string $attributes 
                         <div class="humanCheck"><input type="radio" id="photo_no" name="photo_consent" value="no" <?= $checked('photo_consent', 'no') ?>><label for="photo_no">No</label></div><?= $errorFor('photo_consent') ?>
                     </fieldset>
                     <p class="adminHelp">Only record Yes if the member clearly agreed.</p>
+                    <?php if ($sharedPhone !== null): ?>
+                    <?= adminSharedPhoneConfirm($sharedPhone['phoneKey']) ?>
+                    <?php endif; ?>
                     <div class="buttonRow">
                         <button class="button buttonPrimary" type="submit">Save Changes</button>
                         <a class="button buttonSecondary" href="<?= memberEditEsc($detailsUrl) ?>">Cancel</a>

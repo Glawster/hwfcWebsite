@@ -1,4 +1,5 @@
 """Compatibility helpers for HTTP regression tests on the Python 3.6 hosting runtime."""
+
 import os
 import re
 import time

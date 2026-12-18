@@ -208,6 +208,25 @@ It changes only the first name, last name, preferred name, email address and tel
 - You can accept these records before every detail is in while the register is being built. New applications through the website form always arrive complete.
 - As with Edit Details, a save is refused if the record changed while you had the form open, and you're told if another record already has the same email address.
 
+### Adding someone known only by name and telephone number
+
+Use **Add Contact** on the **Members** page for someone the club knows only from a WhatsApp group or a phone contact.
+
+- Enter the first name, telephone number and where the details came from (for example "Club WhatsApp group"). Last name, preferred name and email address are optional.
+- The record is saved as **Pending** with everything else blank and the Code of Conduct not accepted. **No email is sent.**
+- **History** shows **Member Contact Created** under your name, with where the details came from. The telephone number is not written into History.
+- Fill in more later with **Edit Contact Details**. Once the record has an email address that no other record uses, the member can sign in to My Membership and complete it themselves.
+- If someone else on the register already has that telephone number, nothing is saved yet: see **Shared telephone numbers** below.
+
+### Shared telephone numbers
+
+When you add a contact, or change a telephone number with **Edit Contact Details** or **Edit Details**, the website checks whether any other record already has that number. Spaces don't matter, and +44 7700 900001 counts as the same as 07700 900001.
+
+- If one does, **nothing is saved yet**. The page names the other record (or records); each name opens in a new tab so you can check it.
+- If it is the same person, cancel and update their existing record instead.
+- If the number really is shared, for example by a couple, tick **I have checked: save this telephone number even though another record holds it** and save again.
+- In the import preview, rows with a number already on the register (or earlier in the spreadsheet) say so and start unticked. **Check All** leaves them unticked; tick each one you have checked.
+
 ### Many corrections at once
 
 For corrections to many records, use the import:
@@ -217,7 +236,7 @@ For corrections to many records, use the import:
 3. Upload the edited file under **Upload Member Responses** with **update mode** ticked.
 4. The preview lists each change. Tick only the rows you mean to change and confirm.
 
-Blank cells leave the existing value unchanged. Status and Membership ID can't be changed this way. Export a fresh file just before you edit it. If a member has changed their details in My Membership since your export, the preview shows their newer details being changed back; untick those rows.
+Blank cells leave the existing value unchanged. A blank date of birth or email address is exported as "Not supplied"; the import reads that as blank, so leaving it changes nothing. Replace it with the real value to fill it in. Status and Membership ID can't be changed this way. Export a fresh file just before you edit it. If a member has changed their details in My Membership since your export, the preview shows their newer details being changed back; untick those rows.
 
 ## Adding members from the Google Form
 
@@ -231,6 +250,14 @@ New responses to the club's member responses Google Form can be brought in witho
 If a date of birth is missing, the member is given 01/01/1970 with a note on their record so it can be corrected.
 
 Addresses are saved on one line with commas between the parts, and postcodes in the usual form, such as BT27 5EU. If the Google Form asks for the address in separate questions (**Address line 1**, **Address line 2**, **Town or city** and **County**, with those exact headings), the parts are joined for you. An address typed on several lines is joined with commas too, but one typed on a single line, such as "7, The Close Lisburn", is kept as typed; correct it as described under **Correcting member details**. The preview warns about any postcode that isn't a UK postcode.
+
+## Phone contacts
+
+**Export Contacts** on **Member Import/Export** downloads a contacts file (.vcf) to import into the phone used for the club WhatsApp groups, so WhatsApp shows the names held on the website.
+
+- It includes everyone **Pending** or **Active** who has a telephone number, with their full name, number, email address if held, and **HWFC** as the organisation. **Lapsed** and **Rejected** records are left out.
+- The page shows how many contacts will be exported and how many are left out because they have no telephone number. Add the missing numbers on the member records to include them.
+- Send the file to the phone and open it to import the contacts, then delete it from the computer.
 
 ## Looking after member data
 

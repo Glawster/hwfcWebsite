@@ -56,7 +56,7 @@ function errorFor(string $key): string
                 <p class="eyebrow">HWFC Membership</p>
                 <h1>Members</h1>
                 <p class="heroLead">Apply to join Hillsborough Walking Football Club, or keep the details we already hold about you up to date.</p>
-                <div class="buttonRow"><a class="button buttonPrimary" href="#application">Apply for Membership</a><a class="button buttonSecondary" href="https://docs.google.com/forms/d/e/1FAIpQLScyUqbWcvOLKTFX0r_Er9qADa1iV08DMU2hHMEUonuDbf6NBw/viewform" target="_blank" rel="noopener">Update Existing Member Details</a></div>
+                <div class="buttonRow"><a class="button buttonPrimary" href="#application">Apply for Membership</a><a class="button buttonSecondary" href="/my-membership/">Update Existing Member Details</a></div>
             </div>
         </section>
 
@@ -71,8 +71,8 @@ function errorFor(string $key): string
                 <article class="infoCard">
                     <p class="eyebrow">Existing members</p>
                     <h2>Update your details</h2>
-                    <p>If you are already a member, use the current member-information form to make sure the club has the details it may need for communication and safety.</p>
-                    <p><a class="textLink" href="https://docs.google.com/forms/d/e/1FAIpQLScyUqbWcvOLKTFX0r_Er9qADa1iV08DMU2hHMEUonuDbf6NBw/viewform" target="_blank" rel="noopener">Open the existing-member form</a></p>
+                    <p>If you are already a member, sign in to My Membership with your registered email address to check and update the details the club holds for communication and safety.</p>
+                    <p><a class="textLink" href="/my-membership/">Go to My Membership</a></p>
                 </article>
                 <article class="infoCard">
                     <p class="eyebrow">Existing members</p>

@@ -5,7 +5,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[1]
 PHOTO_DIGESTS = {
     "homeLadiesAction.webp": "3c9f31fa6ac23686ae0a670035e4574a57ab212f50e8b368a19dc3369a96646d",
