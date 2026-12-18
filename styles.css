@@ -15,6 +15,16 @@ h3 {
     margin-top: 1.5rem;
 }
 
+/* Use the same authoritative version for the public header and footer. */
+.siteHeader .brandName::after {
+    content: "Version " var(--siteVersion);
+    display: block;
+    margin-top: .25rem;
+    font-size: .75rem;
+    font-weight: 400;
+    color: var(--hwfcDark);
+}
+
 .siteFooter::after {
     content: "Website version " var(--siteVersion);
     display: block;
