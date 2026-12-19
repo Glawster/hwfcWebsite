@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberContactEdit.php';
-require_once __DIR__ . '/lib/sharedPhoneWarning.php';
+require_once __DIR__ . '/lib/sharedContactWarning.php';
 
 hwfcRequireAdmin();
 
@@ -31,7 +31,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 $detailsUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=details';
 $errors = [];
 $notice = null;
-$sharedPhone = null;
+$sharedContact = null;
 
 try {
     $db = hwfcMemberDb();
@@ -54,15 +54,6 @@ try {
         $outcome = memberContactEditSave($db, $uuid, $_POST, is_string($_POST['version'] ?? null) ? $_POST['version'] : '', hwfcAdminActor());
         if (in_array($outcome['result'], ['saved', 'unchanged'], true)) {
             $message = $outcome['result'] === 'saved' ? 'Contact details saved: ' . implode(', ', $outcome['changed']) . '.' : 'No changes were made.';
-            if ($outcome['result'] === 'saved') {
-                // A blank email is not shared: many records created from declarations or contact lists have none.
-                $savedEmail = trim((string) (memberContactEditRecord($db, $uuid)['email'] ?? ''));
-                $shared = $db->prepare('SELECT COUNT(*) FROM membership_applications WHERE lower(trim(email)) = lower(?) AND application_uuid <> ?');
-                $shared->execute([$savedEmail, $uuid]);
-                if ($savedEmail !== '' && (int) $shared->fetchColumn() > 0) {
-                    $message .= ' Another record has the same email address, so neither member can sign in to My Membership until one is changed.';
-                }
-            }
             $_SESSION['admin_flash'] = $message;
             header('Location: ' . $detailsUrl, true, 303);
             exit;
@@ -72,10 +63,10 @@ try {
             header('Location: ' . $detailsUrl, true, 303);
             exit;
         }
-        if ($outcome['result'] === 'sharedPhone') {
+        if ($outcome['result'] === 'sharedContact') {
             // Nothing saved: keep what was typed and ask for confirmation.
             http_response_code(409);
-            $sharedPhone = $outcome;
+            $sharedContact = $outcome;
             foreach (array_keys(HWFC_MEMBER_CONTACT_EDIT_FIELDS) as $column) {
                 $values[$column] = is_string($_POST[$column] ?? null) ? $_POST[$column] : '';
             }
@@ -135,8 +126,8 @@ $displayName = trim($record['first_name'] . ' ' . $record['last_name']);
             <p class="eyebrow">Member Record</p>
             <h1>Edit Contact Details: <?= memberContactEditEsc($displayName) ?></h1>
 
-            <?php if ($sharedPhone !== null): ?>
-            <?= adminSharedPhoneNotice($sharedPhone['matches']) ?>
+            <?php if ($sharedContact !== null): ?>
+            <?= adminSharedContactNotice($sharedContact) ?>
             <?php elseif ($notice !== null): ?>
             <div class="adminError" role="alert"><?= memberContactEditEsc($notice) ?></div>
             <?php elseif ($errors): ?>
@@ -158,8 +149,8 @@ $displayName = trim($record['first_name'] . ' ' . $record['last_name']);
                         <?= $textField('phone', 'Telephone Number', ' inputmode="tel"', true) ?>
                     </div>
                     <p class="adminHelp">Each change is recorded in History with the old and new value.</p>
-                    <?php if ($sharedPhone !== null): ?>
-                    <?= adminSharedPhoneConfirm($sharedPhone['phoneKey']) ?>
+                    <?php if ($sharedContact !== null): ?>
+                    <?= adminSharedContactConfirm($sharedContact) ?>
                     <?php endif; ?>
                     <div class="buttonRow">
                         <button class="button buttonPrimary" type="submit">Save Changes</button>

@@ -94,6 +94,7 @@ h3 {
 .memberMissing { background: #fff7e6; border-color: #e0b664; }
 .memberDetailsForm h2 { margin-top: 2rem; }
 .memberDetailsForm h2:first-of-type { margin-top: 0; }
+.memberDetailsForm .memberEditTopButtons { margin: 0 0 2rem; }
 .memberDetailsForm .formGrid, .memberDetailsForm fieldset, .memberDetailsForm > .field { margin-bottom: 1rem; }
 .memberDetailsForm [aria-invalid="true"] { border-color: var(--hwfcRed); }
 .fieldError { color: var(--hwfcRedDark); font-weight: 700; }

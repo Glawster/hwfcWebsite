@@ -472,6 +472,69 @@ function hwfcMemberSharedPhoneConfirmed(array $input, ?string $phone): bool
     return is_string($confirmed) && $confirmed !== '' && hash_equals(hwfcMemberPhoneKey($phone), $confirmed);
 }
 
+/** An email address in the form used to compare addresses: trimmed, lower case. Blank stays blank. */
+function hwfcMemberEmailKey(?string $email): string
+{
+    return strtolower(trim((string) $email));
+}
+
+/** Other records holding the same email address, for the administrator's shared-email warning. A blank address never matches. */
+function hwfcMemberEmailMatches(PDO $db, ?string $email, ?string $excludeUuid = null): array
+{
+    $key = hwfcMemberEmailKey($email);
+    if ($key === '') {
+        return [];
+    }
+    $stmt = $db->prepare(<<<'SQL'
+        SELECT application_uuid AS applicationUuid, membership_id AS membershipId, first_name AS firstName,
+               last_name AS lastName, status
+        FROM membership_applications
+        WHERE trim(email) <> '' AND lower(trim(email)) = :email AND application_uuid <> :exclude
+        ORDER BY id
+        SQL);
+    $stmt->execute([':email' => $key, ':exclude' => (string) $excludeUuid]);
+    return $stmt->fetchAll();
+}
+
+/** Whether the administrator confirmed saving an email address that other records hold; only for the address it was shown for. */
+function hwfcMemberSharedEmailConfirmed(array $input, ?string $email): bool
+{
+    $confirmed = $input['confirmSharedEmail'] ?? '';
+    return is_string($confirmed) && $confirmed !== '' && hash_equals(hwfcMemberEmailKey($email), $confirmed);
+}
+
+/**
+ * REQ-015: an administrator's save that gives a record a telephone number or email address
+ * another record already holds is held back until confirmed. $new holds the values being saved
+ * ('phone' and 'email', either may be absent), $old the record's current values; a value only
+ * counts as new when its compared form changes. Returns null when the save may go ahead, or
+ * ['result' => 'sharedContact', 'errors' => [], 'changed' => [], 'phone' => ?[...], 'email' => ?[...]]
+ * where each present entry is ['matches' => [...], 'key' => compared form] for the confirmation.
+ */
+function hwfcMemberSharedContactCheck(PDO $db, array $input, array $new, array $old, ?string $excludeUuid): ?array
+{
+    $found = ['phone' => null, 'email' => null];
+    $checks = [
+        'phone' => ['hwfcMemberPhoneKey', 'hwfcMemberPhoneMatches', 'hwfcMemberSharedPhoneConfirmed'],
+        'email' => ['hwfcMemberEmailKey', 'hwfcMemberEmailMatches', 'hwfcMemberSharedEmailConfirmed'],
+    ];
+    foreach ($checks as $field => [$keyOf, $matchesOf, $confirmed]) {
+        if (!array_key_exists($field, $new)) {
+            continue;
+        }
+        $value = (string) $new[$field];
+        if ($keyOf($value) === '' || $keyOf($value) === $keyOf((string) ($old[$field] ?? '')) || $confirmed($input, $value)) {
+            continue;
+        }
+        $matches = $matchesOf($db, $value, $excludeUuid);
+        if ($matches) {
+            $found[$field] = ['matches' => $matches, 'key' => $keyOf($value)];
+        }
+    }
+    return $found['phone'] === null && $found['email'] === null ? null
+        : ['result' => 'sharedContact', 'errors' => [], 'changed' => []] + $found;
+}
+
 /**
  * REQ-015: what admin pages and the member export show for a value the record does not hold.
  * Records built from contact lists and declarations often have no email address, date of birth

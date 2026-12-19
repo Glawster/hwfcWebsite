@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberContacts.php';
-require_once __DIR__ . '/lib/sharedPhoneWarning.php';
+require_once __DIR__ . '/lib/sharedContactWarning.php';
 
 hwfcRequireAdmin();
 
@@ -26,7 +26,7 @@ function memberContactAddEsc(?string $value): string
 $fields = ['first_name', 'last_name', 'preferred_name', 'email', 'phone', 'source'];
 $values = array_fill_keys($fields, '');
 $errors = [];
-$sharedPhone = null;
+$sharedContact = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['admin_csrf'], (string) ($_POST['csrf'] ?? ''))) {
@@ -38,22 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $outcome = memberContactAdd($db, $_POST, hwfcAdminActor());
         if ($outcome['result'] === 'created') {
             $message = 'Contact added as a Pending record. No email has been sent.';
-            // A blank email is not shared: most contacts added here have none.
-            $email = strtolower(preg_replace('/\s+/u', '', (string) ($_POST['email'] ?? '')) ?? '');
-            if ($email !== '') {
-                $shared = $db->prepare('SELECT COUNT(*) FROM membership_applications WHERE lower(trim(email)) = ? AND application_uuid <> ?');
-                $shared->execute([$email, $outcome['uuid']]);
-                if ((int) $shared->fetchColumn() > 0) {
-                    $message .= ' Another record has the same email address, so neither member can sign in to My Membership until one is changed.';
-                }
-            }
             $_SESSION['admin_flash'] = $message;
             header('Location: /admin/member.php?id=' . rawurlencode($outcome['uuid']) . '&tab=details', true, 303);
             exit;
         }
-        if ($outcome['result'] === 'sharedPhone') {
+        if ($outcome['result'] === 'sharedContact') {
             http_response_code(409);
-            $sharedPhone = $outcome;
+            $sharedContact = $outcome;
         } else {
             http_response_code(422);
             $errors = $outcome['errors'];
@@ -101,8 +92,8 @@ $textField = static function (string $field, string $label, string $attributes =
             <p class="eyebrow">Members</p>
             <h1>Add Contact</h1>
 
-            <?php if ($sharedPhone !== null): ?>
-            <?= adminSharedPhoneNotice($sharedPhone['matches']) ?>
+            <?php if ($sharedContact !== null): ?>
+            <?= adminSharedContactNotice($sharedContact) ?>
             <?php elseif ($errors): ?>
             <div class="adminError" role="alert">Nothing has been saved yet. Please correct the highlighted details and save again.</div>
             <?php endif; ?>
@@ -126,8 +117,8 @@ $textField = static function (string $field, string $label, string $attributes =
                         <option value="Session sign-in sheet">
                     </datalist>
                     <p class="adminHelp">History records that you added the record and where the details came from, but not the telephone number.</p>
-                    <?php if ($sharedPhone !== null): ?>
-                    <?= adminSharedPhoneConfirm($sharedPhone['phoneKey']) ?>
+                    <?php if ($sharedContact !== null): ?>
+                    <?= adminSharedContactConfirm($sharedContact) ?>
                     <?php endif; ?>
                     <div class="buttonRow">
                         <button class="button buttonPrimary" type="submit">Add Contact</button>

@@ -13,6 +13,7 @@
 - Tests: full suite 135 passed, 0 failed. The tests failing on `release/0.7` before 0.7a9 are fixed (kit tests now serve a webroot with a protected config folder; the Rejoin test counts displayed Membership ID cells). PHPUnit: `~/.config/composer/vendor/bin/phpunit tests/KitOrderTest.php`, 18 passed.
 - Still to do: the staging retest (steps 1–12 in the release notes), including importing the vCard file into a phone. All seven REQ-015 criteria are implemented; REQ-015 stays InProgress until that check.
 - Tidy-up on that branch: the public Members and Play pages send existing members to My Membership instead of the Google Form (approved 2026-12-18); the Google Form import stays on the admin Member Import/Export page.
+- Follow-up on `feature/006-editDetailsTopButtons` (2026-12-19, during the staging retest): the admin Edit Details form has Save Changes and Cancel at the top as well as the bottom; a new email address another record holds now needs confirming before it is saved on Add Contact, Edit Contact Details and Edit Details (same pattern as shared telephone numbers), replacing the after-save message; the phone contacts export puts each person's emergency contacts in the vCard NOTE.
 - No production deployment.
 
 ## 0.7a8 — Complete membership records and declarations (2026-12-16)

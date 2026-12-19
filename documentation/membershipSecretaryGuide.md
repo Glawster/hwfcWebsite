@@ -194,7 +194,7 @@ On the member's **Member Details** tab, select **Edit Details**. The form has:
 Change what you need and select **Save Changes**, or **Cancel** to leave the record as it was. The same checks as the application form apply, and nothing is saved if anything is wrong. Status, Membership ID and dates aren't on this form: use the Member Details actions and the **Date Details** tab.
 
 - **History:** each save adds a **Member Details Updated** entry under your name, showing each changed field's old and new value. Health details are shown only as "Changed", never what they say.
-- **Email address:** changing it changes where My Membership sign-in links go, and signs the member out if they are signed in. If another record has the same address, the message after saving says so, because neither member can sign in to My Membership until one address is changed. Changing only capitals or spaces in an address keeps the stored address as it is.
+- **Email address:** changing it changes where My Membership sign-in links go, and signs the member out if they are signed in. If another record already has the address, nothing is saved until you confirm it (see Shared telephone numbers and email addresses below), because neither member can sign in to My Membership while they share one. Changing only capitals or spaces in an address keeps the stored address as it is.
 - **Changes made at the same time:** if the member, an import or another administrator changes the record while you have the form open, your save is refused. The form reloads with the current details so you can make your changes again.
 
 ### Edit Contact Details
@@ -206,7 +206,7 @@ It changes only the first name, last name, preferred name, email address and tel
 - The button only appears on Pending records that are still missing details. Accepted members and complete applications use **Edit Details**.
 - **History** adds a **Member Details Updated** entry under your name showing each changed field's old and new value, as Edit Details does.
 - You can accept these records before every detail is in while the register is being built. New applications through the website form always arrive complete.
-- As with Edit Details, a save is refused if the record changed while you had the form open, and you're told if another record already has the same email address.
+- As with Edit Details, a save is refused if the record changed while you had the form open, and a telephone number or email address another record already holds needs your confirmation first.
 
 ### Adding someone known only by name and telephone number
 
@@ -218,13 +218,13 @@ Use **Add Contact** on the **Members** page for someone the club knows only from
 - Fill in more later with **Edit Contact Details**. Once the record has an email address that no other record uses, the member can sign in to My Membership and complete it themselves.
 - If someone else on the register already has that telephone number, nothing is saved yet: see **Shared telephone numbers** below.
 
-### Shared telephone numbers
+### Shared telephone numbers and email addresses
 
-When you add a contact, or change a telephone number with **Edit Contact Details** or **Edit Details**, the website checks whether any other record already has that number. Spaces don't matter, and +44 7700 900001 counts as the same as 07700 900001.
+When you add a contact, or change a telephone number or email address with **Edit Contact Details** or **Edit Details**, the website checks whether any other record already has it. For numbers, spaces don't matter, and +44 7700 900001 counts as the same as 07700 900001. For email addresses, capitals and spaces don't matter. While two records share an email address, neither member can sign in to My Membership.
 
 - If one does, **nothing is saved yet**. The page names the other record (or records); each name opens in a new tab so you can check it.
 - If it is the same person, cancel and update their existing record instead.
-- If the number really is shared, for example by a couple, tick **I have checked: save this telephone number even though another record holds it** and save again.
+- If it really is shared, for example by a couple, tick **I have checked: save this telephone number (or email address) even though another record holds it** and save again. If both are shared, there is a box for each.
 - In the import preview, rows with a number already on the register (or earlier in the spreadsheet) say so and start unticked. **Check All** leaves them unticked; tick each one you have checked.
 
 ### Many corrections at once
@@ -255,9 +255,9 @@ Addresses are saved on one line with commas between the parts, and postcodes in 
 
 **Export Contacts** on **Member Import/Export** downloads a contacts file (.vcf) to import into the phone used for the club WhatsApp groups, so WhatsApp shows the names held on the website.
 
-- It includes everyone **Pending** or **Active** who has a telephone number, with their full name, number, email address if held, and **HWFC** as the organisation. **Lapsed** and **Rejected** records are left out.
+- It includes everyone **Pending** or **Active** who has a telephone number, with their full name, number, email address if held, and **HWFC** as the organisation. Their emergency contacts (name, relationship and number) are in the contact's notes, so they are on the phone at sessions. **Lapsed** and **Rejected** records are left out.
 - The page shows how many contacts will be exported and how many are left out because they have no telephone number. Add the missing numbers on the member records to include them.
-- Send the file to the phone and open it to import the contacts, then delete it from the computer.
+- The file holds emergency contacts as well as members' own details. Move it to the phone by cable, AirDrop or Nearby Share rather than email, then delete it from the computer and the phone's downloads.
 
 ## Looking after member data
 

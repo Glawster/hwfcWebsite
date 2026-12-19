@@ -168,6 +168,12 @@ records found:
   unedited export still changes nothing. The `memberData.php` JSON export
   keeps blank values blank. The import's 01/01/1970 placeholder date of
   birth is still shown as a date.
+- 2026-12-19: during the 0.7a9 staging retest the club asked for a shared
+  email address to be warned about before saving, as for telephone numbers,
+  instead of in the message after saving. Criterion 4's warning and
+  confirmation now cover email addresses on Add Contact, Edit Contact
+  Details and Edit Details. Saving is not blocked, because couples may
+  share an address.
 - 2026-12-18: refined during delivery. Criterion 3 now records old and new
   values in History, consistent with Edit Details, and allows records built
   from other sources to be accepted with partial details; new website

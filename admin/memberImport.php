@@ -346,7 +346,7 @@ $preselected = $actionable - $sharedPhoneRows;
                 <form method="post" action="/admin/memberImport.php" class="adminMembershipForm">
                     <input type="hidden" name="csrf" value="<?= importEsc($_SESSION['admin_csrf']) ?>">
                     <input type="hidden" name="action" value="contacts">
-                    <p class="adminHelp">Downloads a contacts file (.vcf) to import into a phone, so WhatsApp shows the names held here. Each contact has the full name, telephone number, email address where held and HWFC as the organisation. Pending and Active records are included; Lapsed and Rejected records are not.</p>
+                    <p class="adminHelp">Downloads a contacts file (.vcf) to import into a phone, so WhatsApp shows the names held here. Each contact has the full name, telephone number, email address where held, HWFC as the organisation and, in the contact's notes, their emergency contacts where held. Pending and Active records are included; Lapsed and Rejected records are not.</p>
                     <?php if ($contactsSummary === null): ?>
                     <div class="adminError" role="alert">The membership database could not be read, so the number of contacts is not known.</div>
                     <?php else: ?>
@@ -358,7 +358,7 @@ $preselected = $actionable - $sharedPhoneRows;
                     <p class="adminHelp"><?= $withoutPhone ?> Pending or Active <?= $withoutPhone === 1 ? 'record has' : 'records have' ?> no telephone number and <?= $withoutPhone === 1 ? 'is' : 'are' ?> left out. Add the number on the member record to include <?= $withoutPhone === 1 ? 'it' : 'them' ?>.</p>
                     <?php endif; ?>
                     <?php endif; ?>
-                    <p class="adminHelp">The file contains names, telephone numbers and email addresses. Delete it from the computer once it is imported into the phone.</p>
+                    <p class="adminHelp">The file contains names, telephone numbers, email addresses and emergency contacts. Delete it from the computer once it is imported into the phone.</p>
                     <button class="button buttonPrimary" type="submit">Export Contacts</button>
                 </form>
             </section>

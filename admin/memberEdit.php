@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/adminAuth.php';
 require_once __DIR__ . '/../members/lib/memberSelfService.php';
-require_once __DIR__ . '/lib/sharedPhoneWarning.php';
+require_once __DIR__ . '/lib/sharedContactWarning.php';
 
 hwfcRequireAdmin();
 
@@ -32,7 +32,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $uuid)) {
 $detailsUrl = '/admin/member.php?id=' . rawurlencode($uuid) . '&tab=details';
 $errors = [];
 $notice = null;
-$sharedPhone = null;
+$sharedContact = null;
 
 try {
     $db = hwfcMemberDb();
@@ -50,23 +50,14 @@ try {
         $outcome = memberSelfServiceSave($db, $uuid, $_POST, is_string($_POST['version'] ?? null) ? $_POST['version'] : '', hwfcAdminActor());
         if (in_array($outcome['result'], ['saved', 'unchanged'], true)) {
             $message = $outcome['result'] === 'saved' ? 'Member details saved: ' . implode(', ', $outcome['changed']) . '.' : 'No changes were made.';
-            if ($outcome['result'] === 'saved') {
-                // A blank email is not shared: many records created from declarations or contact lists have none.
-                $savedEmail = trim((string) (memberSelfServiceRecord($db, $uuid)['email'] ?? ''));
-                $shared = $db->prepare('SELECT COUNT(*) FROM membership_applications WHERE lower(trim(email)) = lower(?) AND application_uuid <> ?');
-                $shared->execute([$savedEmail, $uuid]);
-                if ($savedEmail !== '' && (int) $shared->fetchColumn() > 0) {
-                    $message .= ' Another record has the same email address, so neither member can sign in to My Membership until one is changed.';
-                }
-            }
             $_SESSION['admin_flash'] = $message;
             header('Location: ' . $detailsUrl, true, 303);
             exit;
         }
-        if ($outcome['result'] === 'sharedPhone') {
+        if ($outcome['result'] === 'sharedContact') {
             // Nothing saved: keep what was typed and ask for confirmation.
             http_response_code(409);
-            $sharedPhone = $outcome;
+            $sharedContact = $outcome;
             foreach (array_keys(memberDetailsFields(true)) as $column) {
                 $values[$column] = is_string($_POST[$column] ?? null) ? $_POST[$column] : '';
             }
@@ -127,8 +118,8 @@ $textField = static function (string $column, string $label, string $attributes 
             <h1>Edit Details: <?= memberEditEsc(trim($record['first_name'] . ' ' . $record['last_name'])) ?></h1>
             <?php if ($record['membership_id']): ?><p class="adminMeta"><?= memberEditEsc((string) $record['membership_id']) ?></p><?php endif; ?>
 
-            <?php if ($sharedPhone !== null): ?>
-            <?= adminSharedPhoneNotice($sharedPhone['matches']) ?>
+            <?php if ($sharedContact !== null): ?>
+            <?= adminSharedContactNotice($sharedContact) ?>
             <?php elseif ($notice !== null): ?>
             <div class="adminError" role="alert"><?= memberEditEsc($notice) ?></div>
             <?php elseif ($errors): ?>
@@ -140,6 +131,10 @@ $textField = static function (string $column, string $label, string $attributes 
                     <input type="hidden" name="csrf" value="<?= memberEditEsc($_SESSION['admin_csrf']) ?>">
                     <input type="hidden" name="id" value="<?= memberEditEsc($uuid) ?>">
                     <input type="hidden" name="version" value="<?= memberEditEsc($version) ?>">
+                    <div class="buttonRow memberEditTopButtons">
+                        <button class="button buttonPrimary" type="submit">Save Changes</button>
+                        <a class="button buttonSecondary" href="<?= memberEditEsc($detailsUrl) ?>">Cancel</a>
+                    </div>
                     <h2>Personal Details</h2>
                     <p class="adminHelp">Changing the email address changes where My Membership sign-in links go and signs the member out. Status, Membership ID and dates are changed on the Member Details and Date Details tabs.</p>
                     <div class="formGrid">
@@ -186,8 +181,8 @@ $textField = static function (string $column, string $label, string $attributes 
                         <div class="humanCheck"><input type="radio" id="photo_no" name="photo_consent" value="no" <?= $checked('photo_consent', 'no') ?>><label for="photo_no">No</label></div><?= $errorFor('photo_consent') ?>
                     </fieldset>
                     <p class="adminHelp">Only record Yes if the member clearly agreed.</p>
-                    <?php if ($sharedPhone !== null): ?>
-                    <?= adminSharedPhoneConfirm($sharedPhone['phoneKey']) ?>
+                    <?php if ($sharedContact !== null): ?>
+                    <?= adminSharedContactConfirm($sharedContact) ?>
                     <?php endif; ?>
                     <div class="buttonRow">
                         <button class="button buttonPrimary" type="submit">Save Changes</button>
