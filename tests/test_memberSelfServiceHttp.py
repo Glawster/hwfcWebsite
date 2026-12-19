@@ -428,6 +428,26 @@ class AdminMemberEditHttpTest(MemberHttpBase):
         self.assertEqual("2025-01-01", json.loads(details)["paperSignedDate"])
         self.assertEqual("local-development-admin", json.loads(details)["actor"])
 
+    def testAdminFormHasSaveAndCancelAtTopAndBottom(self):
+        page = self.browser().open(ADMIN_EDIT)[1]
+        form = re.search(
+            r'<form class="memberDetailsForm".*?</form>', page, re.S
+        ).group(0)
+        cancel = (
+            '<a class="button buttonSecondary" href="/admin/member.php?id='
+            + ADMIN_UUID
+            + '&amp;tab=details">Cancel</a>'
+        )
+        self.assertEqual(
+            2,
+            form.count(
+                '<button class="button buttonPrimary" type="submit">Save Changes</button>'
+            ),
+        )
+        self.assertEqual(2, form.count(cancel), form[:2000])
+        # The first pair comes before the first field.
+        self.assertLess(form.index("Save Changes"), form.index("Personal Details"))
+
     def testAdminEditsIdentityAndContactDetailsWithValuesInHistory(self):
         browser = self.browser()
         page = browser.open("/admin/member.php?id=" + ADMIN_UUID)[1]
@@ -484,18 +504,39 @@ class AdminMemberEditHttpTest(MemberHttpBase):
         self.assertEqual("member-changed", self.record(ADMIN_UUID)["phone"])
         self.assertEqual([], self.audit())
 
-    def testEmailCaseOnlyIsKeptAndSharedEmailIsFlagged(self):
+    def testEmailCaseOnlyIsKeptAndSharedEmailNeedsConfirmation(self):
         browser = self.browser()
         status, _, headers = self.save(browser, {"email": " one@example.invalid "})
         self.assertEqual(303, status)
         self.assertEqual("One@Example.invalid", self.record(ADMIN_UUID)["email"])
         self.assertNotIn("Email", self.audit()[-1][2])
 
-        status, _, headers = self.save(browser, {"email": "shared@example.invalid"})
-        self.assertIn(
-            "Another record has the same email address",
-            browser.open(headers["Location"])[1],
+        before = self.record(ADMIN_UUID)
+        count = len(self.audit())
+        status, page, _ = self.save(browser, {"email": "shared@example.invalid"})
+        self.assertEqual(409, status)
+        self.assertIn("This email address is already held by 2 other records", page)
+        self.assertIn("neither member can sign in to My Membership", page)
+        self.assertIn('value="shared@example.invalid"', page)
+        self.assertEqual(before, self.record(ADMIN_UUID))
+        self.assertEqual(count, len(self.audit()))
+
+        status, _, headers = self.save(
+            browser,
+            {
+                "email": "shared@example.invalid",
+                "confirmSharedEmail": "shared@example.invalid",
+            },
         )
+        self.assertEqual(303, status)
+        self.assertEqual("shared@example.invalid", self.record(ADMIN_UUID)["email"])
+        self.assertNotIn("same email address", browser.open(headers["Location"])[1])
+
+        # Saving again without changing the address does not ask again.
+        status, _, _ = self.save(
+            browser, {"email": "shared@example.invalid", "preferred_name": "Annie C"}
+        )
+        self.assertEqual(303, status)
 
     def testSharedTelephoneNeedsConfirmation(self):
         # REQ-015 criterion 4: member-two already holds the number, written differently.

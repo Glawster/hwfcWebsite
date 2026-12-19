@@ -302,19 +302,33 @@ class MemberContactRecordsHttpTest(MemberHttpBase):
         self.assertEqual("", self.record()["last_name"])
         self.assertEqual([], self.audit())
 
-    def testSharedEmailIsFlaggedButBlankEmailIsNot(self):
+    def testSharedEmailNeedsConfirmationButBlankEmailDoesNot(self):
         browser = self.browser()
         status, _, headers = self.save(browser, {"last_name": "Example"})
         self.assertEqual(303, status)
         page = browser.open(headers["Location"])[1]
-        self.assertNotIn("Another record has the same email address", page)
+        self.assertNotIn("email address is already held", page)
 
-        status, _, headers = self.save(browser, {"email": "one@example.invalid"})
-        self.assertEqual(303, status)
-        self.assertIn(
-            "Another record has the same email address",
-            browser.open(headers["Location"])[1],
+        before = self.record()
+        status, page, _ = self.save(browser, {"email": " One@Example.invalid"})
+        self.assertEqual(409, status)
+        self.assertIn("This email address is already held by another record", page)
+        self.assertIn("Synthetic Member (HWFC-000001, Active)", page)
+        self.assertIn("neither member can sign in to My Membership", page)
+        self.assertIn('name="confirmSharedEmail" value="one@example.invalid"', page)
+        self.assertNotIn("confirmSharedPhone", page)
+        self.assertEqual(before, self.record())
+
+        status, _, headers = self.save(
+            browser,
+            {
+                "email": "one@example.invalid",
+                "confirmSharedEmail": "one@example.invalid",
+            },
         )
+        self.assertEqual(303, status)
+        self.assertEqual("one@example.invalid", self.record()["email"])
+        self.assertNotIn("same email address", browser.open(headers["Location"])[1])
 
     def testProtectedColumnsAreNotChangedByContactEdit(self):
         browser = self.browser()
@@ -528,6 +542,48 @@ class MemberContactRecordsHttpTest(MemberHttpBase):
         uuid = re.search(r"id=([a-f0-9]{32})", headers["Location"]).group(1)
         self.assertEqual("+44 7700 900050", self.record(uuid)["phone"])
 
+    def testAddContactWarnsAboutSharedEmailAndTelephoneTogether(self):
+        self.sql(
+            "UPDATE membership_applications SET phone = '07700 900050' WHERE application_uuid = 'member-one'"
+        )
+        browser = self.browser()
+        shared = {"email": "shared@example.invalid"}
+        status, page, _ = self.addContact(browser, shared)
+        self.assertEqual(409, status)
+        self.assertIn("This telephone number is already held by another record", page)
+        self.assertIn("This email address is already held by 2 other records", page)
+        self.assertIn('name="confirmSharedPhone" value="07700900050"', page)
+        self.assertIn('name="confirmSharedEmail" value="shared@example.invalid"', page)
+
+        # Confirming one still asks about the other; a confirmation for another address does not count.
+        status, page, _ = self.addContact(
+            browser,
+            dict(
+                shared,
+                confirmSharedPhone="07700900050",
+                confirmSharedEmail="other@example.invalid",
+            ),
+        )
+        self.assertEqual(409, status)
+        self.assertNotIn("This telephone number is already held", page)
+        self.assertIn("This email address is already held", page)
+        self.assertNotIn("Morgan", [r["first_name"] for r in self.allRecords()])
+
+        status, _, headers = self.addContact(
+            browser,
+            dict(
+                shared,
+                confirmSharedPhone="07700900050",
+                confirmSharedEmail="shared@example.invalid",
+            ),
+        )
+        self.assertEqual(303, status)
+        page = browser.open(headers["Location"])[1]
+        self.assertIn(
+            "Contact added as a Pending record. No email has been sent.", page
+        )
+        self.assertNotIn("same email address", page)
+
     def testContactEditWarnsWhenTelephoneChangesToAShared(self):
         self.sql(
             "UPDATE membership_applications SET phone = '07700 900060' WHERE application_uuid = 'member-one'"
@@ -646,9 +702,37 @@ class MemberContactRecordsHttpTest(MemberHttpBase):
         self.assertIn("EMAIL;TYPE=INTERNET:one@example.invalid\r\n", active)
         self.assertIn("ORG:HWFC\r\n", active)
 
+        # No emergency contacts recorded: no note.
+        self.assertNotIn("NOTE", robin)
+
         # Lapsed and Rejected records are left out.
         self.assertNotIn("900012", body)
         self.assertNotIn("900013", body)
+
+    def testContactsExportPutsEmergencyContactsInTheNote(self):
+        self.sql(
+            """UPDATE membership_applications SET phone = '07700 900011',
+            emergency_name = 'Jo Example', emergency_relationship = 'Wife, carer',
+            emergency_phone = '07700 900002', second_emergency_name = 'Sam Example',
+            second_emergency_relationship = '', second_emergency_phone = '07700 900003'
+            WHERE application_uuid = 'member-one'"""
+        )
+        self.sql(
+            "UPDATE membership_applications SET emergency_phone = '07700 900004' WHERE application_uuid = ?",
+            (CONTACT_UUID,),
+        )
+        body = self.exportContacts(self.browser())[1]
+        unfolded = body.replace("\r\n ", "")
+        self.assertIn(
+            "NOTE:Emergency contact: Jo Example (Wife\\, carer) 07700 900002"
+            "\\nSecond emergency contact: Sam Example 07700 900003\r\n",
+            unfolded,
+        )
+        self.assertIn(
+            "NOTE:Emergency contact: Name not supplied 07700 900004\r\n", unfolded
+        )
+        for line in body.encode("utf-8").split(b"\r\n"):
+            self.assertLessEqual(len(line), 75)
 
     def testContactsExportSummaryCountsRecordsWithoutTelephone(self):
         page = self.browser().open("/admin/memberImport.php")[1]

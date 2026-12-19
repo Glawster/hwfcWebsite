@@ -200,7 +200,7 @@ On desktop, Member Details places Membership ID beside the three name fields. Da
 - **Concurrency:** the form carries a fingerprint of the five fields. The save runs in a `BEGIN IMMEDIATE` transaction, re-reads the record, and is refused if the fingerprint no longer matches (409, form reloaded) or the record is no longer eligible (redirect, nothing saved).
 - **History:** `member_details_updated` in the same form as Edit Details: `membershipId`, a `fromX`/`toX` pair per changed field (built by `memberDetailsChangeValues()`) and `actor`.
 - **Acceptance:** these records may be accepted with partial details while the register is being built. New applications through the website form still need complete details, which the form enforces.
-- **Shared email:** the saved message warns when another record has the same non-blank email address. Blank email addresses are never treated as shared.
+- **Shared email:** a new email address another record already holds needs confirmation before it is saved; see Shared telephone numbers and email addresses below. Blank email addresses are never treated as shared.
 - Code: `members/lib/memberContactEdit.php`, `admin/memberContactEdit.php`. Tests: `tests/test_memberContactRecordsHttp.py`.
 
 ### Add Contact (0.7a9)
@@ -214,14 +214,15 @@ On desktop, Member Details places Membership ID beside the three name fields. Da
 - **Shared telephone:** see [Shared telephone numbers](#shared-telephone-numbers-07a9).
 - Code: `members/lib/memberContacts.php`, `admin/memberContactAdd.php`. Tests: `tests/test_memberContactRecordsHttp.py`.
 
-### Shared telephone numbers (0.7a9)
+### Shared telephone numbers and email addresses (0.7a9)
 
 [REQ-015](../project/requirements/features/015-memberContactRecords.md) acceptance criterion 4. Numbers are compared by `hwfcMemberPhoneKey()`: spaces, hyphens, dots, slashes and brackets are ignored, and `+44` or `0044` (with or without a following `(0)`) is the same as a leading `0`. Blank numbers never match. Stored numbers are not changed.
 
 - **Add Contact, Edit Contact Details and Edit Details:** when the number being saved is held by another record, nothing is saved (HTTP 409). The form is shown again with what was typed, a notice naming each other record (name, Membership ID or reference, status, linked in a new tab) and a confirmation checkbox. The checkbox carries the compared number, so it only confirms that number. The edits check only when the number changes (by compared form); re-spacing a number or editing other fields does not ask again. The check runs inside the save's write transaction.
-- **My Membership:** members are never warned or shown other records.
+- **Email addresses (0.7a9 follow-up):** the same applies to a new email address, compared trimmed and in lower case (`hwfcMemberEmailKey()`); the notice adds that neither member can sign in to My Membership while the address is shared, and the confirmation is `confirmSharedEmail`. Both checks run together (`hwfcMemberSharedContactCheck()`), so one response can ask about both. This replaces the message that used to appear after saving.
+- **My Membership:** members are never warned or shown other records. Members cannot change their email address there.
 - **Import preview:** New rows, and Update rows that change the number, are flagged when another record or an earlier spreadsheet row holds the number. They start unticked, **Check All** leaves them unticked, and ticking one confirms it. The commit does not repeat the check.
-- Code: `members/lib/memberDb.php` (`hwfcMemberPhoneKey`, `hwfcMemberPhoneMatches`, `hwfcMemberSharedPhoneConfirmed`), `admin/lib/sharedPhoneWarning.php`, `hwfcMemberImportMarkSharedPhones()`.
+- Code: `members/lib/memberDb.php` (`hwfcMemberPhoneKey`, `hwfcMemberPhoneMatches`, `hwfcMemberSharedPhoneConfirmed`, `hwfcMemberEmailMatches`, `hwfcMemberSharedEmailConfirmed`, `hwfcMemberSharedContactCheck`), `admin/lib/sharedContactWarning.php`, `hwfcMemberImportMarkSharedPhones()`.
 
 ### Membership dates and Lapsed
 
@@ -317,7 +318,7 @@ The import's placeholder date of birth (01/01/1970) is still shown as a date: it
 [REQ-015](../project/requirements/features/015-memberContactRecords.md) acceptance criterion 5. **Export Contacts** on Member Import/Export downloads `yyyymmdd HWFC Contacts.vcf` (vCard 3.0, UTF-8, CRLF, lines folded at 75 octets) for importing into the organiser's phone, so WhatsApp and the organiseMyFooty attendance tool see the website's names.
 
 - **Included:** `Pending` and `Active` records with a telephone number, sorted by name. `Lapsed` and `Rejected` records are left out. The page shows how many contacts will be exported and how many Pending or Active records are left out for having no telephone number.
-- **Each card:** `N` and `FN` from first and last name, `NICKNAME` when a preferred name is held, `ORG:HWFC` for everyone (people can belong to both HWFC and HWWFC), `TEL;TYPE=CELL` as stored, `EMAIL` when held, and `UID` from the application UUID so a phone can match a re-imported contact.
+- **Each card:** `N` and `FN` from first and last name, `NICKNAME` when a preferred name is held, `ORG:HWFC` for everyone (people can belong to both HWFC and HWWFC), `TEL;TYPE=CELL` as stored, `EMAIL` when held, `NOTE` with the emergency contacts when held (one line each, "Emergency contact: name (relationship) number" then "Second emergency contact: …"; added 2026-12-19 at the club's request), and `UID` from the application UUID so a phone can match a re-imported contact.
 - **Visiting Players** are not in the register yet (REQ-004); the option to include them comes with that work.
 - Automatic lapsing runs before the export, as for the CSV export.
 

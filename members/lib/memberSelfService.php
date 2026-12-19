@@ -230,8 +230,9 @@ function memberSelfServiceValidate(array $input, bool $admin = false): array
 /**
  * Saves the member's changes to their own record.
  *
- * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'forbidden' | 'sharedPhone', 'errors' => [...],
- * 'changed' => [labels]], plus 'matches' and 'phoneKey' for 'sharedPhone' (administrator edits only).
+ * Returns ['result' => 'saved' | 'unchanged' | 'stale' | 'invalid' | 'forbidden' | 'sharedContact', 'errors' => [...],
+ * 'changed' => [labels]], plus 'phone' and 'email' for 'sharedContact' (administrator edits only; see
+ * hwfcMemberSharedContactCheck()).
  * Nothing is written unless the result is 'saved'.
  */
 function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, string $version, ?string $adminActor = null): array
@@ -277,14 +278,13 @@ function memberSelfServiceSave(PDO $db, string $applicationUuid, array $input, s
             return ['result' => 'unchanged', 'errors' => [], 'changed' => []];
         }
 
-        // REQ-015: a new telephone number already held by another record needs the administrator's confirmation.
-        // Members are never told about other records.
-        if ($admin && array_key_exists('phone', $changes) && hwfcMemberPhoneKey((string) $changes['phone']) !== hwfcMemberPhoneKey((string) $record['phone'])
-            && !hwfcMemberSharedPhoneConfirmed($input, (string) $changes['phone'])) {
-            $matches = hwfcMemberPhoneMatches($db, (string) $changes['phone'], $applicationUuid);
-            if ($matches) {
+        // REQ-015: a new telephone number or email address already held by another record needs the
+        // administrator's confirmation. Members are never told about other records.
+        if ($admin) {
+            $shared = hwfcMemberSharedContactCheck($db, $input, $changes, $record, $applicationUuid);
+            if ($shared !== null) {
                 $db->exec('COMMIT');
-                return ['result' => 'sharedPhone', 'errors' => [], 'changed' => [], 'matches' => $matches, 'phoneKey' => hwfcMemberPhoneKey((string) $changes['phone'])];
+                return $shared;
             }
         }
 

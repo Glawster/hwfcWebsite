@@ -55,8 +55,8 @@ function memberContactAddValidate(array $input): array
 }
 
 /**
- * Adds a contact-only Pending record. Returns ['result' => 'created' | 'invalid' | 'sharedPhone', 'uuid' => ...,
- * 'errors' => [...]], plus 'matches' and 'phoneKey' for 'sharedPhone'. Nothing is written unless the result is 'created'.
+ * Adds a contact-only Pending record. Returns ['result' => 'created' | 'invalid' | 'sharedContact', 'uuid' => ...,
+ * 'errors' => [...]], plus 'phone' and 'email' for 'sharedContact' (see hwfcMemberSharedContactCheck()). Nothing is written unless the result is 'created'.
  */
 function memberContactAdd(PDO $db, array $input, string $adminActor): array
 {
@@ -69,13 +69,11 @@ function memberContactAdd(PDO $db, array $input, string $adminActor): array
     $now = gmdate('c');
     $db->exec('BEGIN IMMEDIATE');
     try {
-        // A telephone number already held by another record needs the administrator's confirmation.
-        if (!hwfcMemberSharedPhoneConfirmed($input, $values['phone'])) {
-            $matches = hwfcMemberPhoneMatches($db, $values['phone']);
-            if ($matches) {
-                $db->exec('COMMIT');
-                return ['result' => 'sharedPhone', 'uuid' => null, 'errors' => [], 'matches' => $matches, 'phoneKey' => hwfcMemberPhoneKey($values['phone'])];
-            }
+        // A telephone number or email address already held by another record needs the administrator's confirmation.
+        $shared = hwfcMemberSharedContactCheck($db, $input, ['phone' => $values['phone'], 'email' => $values['email']], [], null);
+        if ($shared !== null) {
+            $db->exec('COMMIT');
+            return $shared + ['uuid' => null];
         }
         // Every other detail is blank and Code of Conduct is not accepted. The privacy notice
         // version stays blank: the person has not been shown the notice through the website.
@@ -122,7 +120,9 @@ function memberRecordFromOtherSource(PDO $db, string $applicationUuid): bool
 function memberContactsExportRecords(PDO $db): array
 {
     $rows = $db->query(<<<'SQL'
-        SELECT application_uuid, first_name, last_name, preferred_name, email, phone, status
+        SELECT application_uuid, first_name, last_name, preferred_name, email, phone, status,
+               emergency_name, emergency_relationship, emergency_phone,
+               second_emergency_name, second_emergency_relationship, second_emergency_phone
         FROM membership_applications
         WHERE status IN ('Pending', 'Active')
         ORDER BY lower(trim(first_name)), lower(trim(last_name)), id
@@ -184,10 +184,40 @@ function memberContactsVcard(array $record): string
     if ($email !== '') {
         $lines[] = 'EMAIL;TYPE=INTERNET:' . memberContactsVcardText($email);
     }
+    $note = memberContactsEmergencyNote($record);
+    if ($note !== '') {
+        $lines[] = 'NOTE:' . $note;
+    }
     // A stable identifier, so a phone can recognise a contact imported again from a later export.
     $lines[] = 'UID:urn:uuid:' . preg_replace('/^(.{8})(.{4})(.{4})(.{4})(.{12})$/', '$1-$2-$3-$4-$5', (string) $record['application_uuid']);
     $lines[] = 'END:VCARD';
     return implode('', array_map('memberContactsVcardFold', $lines));
+}
+
+/**
+ * The person's emergency contacts for the vCard NOTE, one per line (an escaped \n), such as
+ * "Emergency contact: Jo Example (Wife) 07700 900002". Blank when none is recorded.
+ */
+function memberContactsEmergencyNote(array $record): string
+{
+    $notes = [];
+    foreach (['' => 'Emergency contact', 'second_' => 'Second emergency contact'] as $prefix => $label) {
+        $name = trim((string) ($record[$prefix . 'emergency_name'] ?? ''));
+        $relationship = trim((string) ($record[$prefix . 'emergency_relationship'] ?? ''));
+        $phone = trim((string) ($record[$prefix . 'emergency_phone'] ?? ''));
+        if ($name === '' && $phone === '') {
+            continue;
+        }
+        $text = $label . ': ' . ($name !== '' ? $name : 'Name not supplied');
+        if ($relationship !== '') {
+            $text .= ' (' . $relationship . ')';
+        }
+        if ($phone !== '') {
+            $text .= ' ' . $phone;
+        }
+        $notes[] = memberContactsVcardText($text);
+    }
+    return implode('\\n', $notes);
 }
 
 /** The whole contacts file. */
