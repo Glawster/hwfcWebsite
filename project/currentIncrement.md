@@ -1,5 +1,12 @@
 # Current increment
 
+## Release 0.6.3 — 2026-12-31
+
+- Ladies Only session, Tuesday 20:30–21:30 at the Football Factory, on the home, Play and Ladies' pages.
+- Pending acceptance records Member Since and Membership Start Date, derives expiry, and can accept an expired period as Lapsed. New applications with current dates open the acceptance-email preview.
+- Code of Conduct declarations normalise uniformly cased names and keep mixed-case names.
+- `tests/test_removeFinancialDataHttp.py`: 13 passed. See `documentation/v0.6.3.md`. Tagged `v0.6.3` on `main`. Production deployment of this tag is separate.
+
 ## Release 0.6.2 — 2026-12-11
 
 - Carry the full-width public section rule from 0.7 back to the 0.6.1 release baseline; remove the narrower admin guide panel limit. Retain responsive gutters, readable paragraph lengths and intentional compact login forms or card grids.

@@ -141,6 +141,7 @@ The Home page should show only a compact summary.
 | Day | Time | Session |
 | --- | --- | --- |
 | Tuesday | 10:30–11:30 | All abilities |
+| Tuesday | 20:30–21:30 | Ladies only |
 | Wednesday | 11:00–12:00 | Gentle / social |
 | Thursday | 20:00–21:00 | Competitive |
 | Friday | 20:00–21:00 | Ladies' coaching & development |

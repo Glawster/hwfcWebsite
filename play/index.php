@@ -76,6 +76,13 @@ $activeNav = 'play';
                         <p>A relaxed kickabout for players aged 65 and over, alongside the existing Tuesday session.</p>
                     </article>
                     <article class="sessionCard">
+                        <p class="sessionDay">Tuesday</p>
+                        <h3>Ladies only</h3>
+                        <p class="sessionTime">20:30–21:30</p>
+                        <p class="sessionMeta">Football Factory<br>162 Moira Road, Lisburn, BT28 1JA</p>
+                        <p>A ladies-only session for women of all abilities.</p>
+                    </article>
+                    <article class="sessionCard">
                         <p class="sessionDay">Wednesday</p>
                         <h3>Gentle / social</h3>
                         <p class="sessionTime">11:00–12:00</p>

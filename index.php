@@ -101,6 +101,11 @@ $activeNav = 'home';
                         <p class="sessionTime">10:30–11:30</p>
                     </article>
                     <article class="sessionCard">
+                        <p class="sessionDay">Tuesday</p>
+                        <h3>Ladies only</h3>
+                        <p class="sessionTime">20:30–21:30</p>
+                    </article>
+                    <article class="sessionCard">
                         <p class="sessionDay">Wednesday</p>
                         <h3>Gentle / social</h3>
                         <p class="sessionTime">11:00–12:00</p>
