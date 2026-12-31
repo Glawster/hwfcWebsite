@@ -41,6 +41,7 @@ WHO IS IT FOR?
   No previous experience required
 
 LADIES' SESSIONS
+  Tuesday — Ladies only
   Friday — Coaching & development
   Sunday — Match session, all abilities
   [Play Walking Football]
@@ -118,6 +119,13 @@ Link to the detailed Play page.
 ### Heading
 
 **Ladies' sessions**
+
+#### Tuesday — Ladies only
+
+**20:30–21:30**  
+**Football Factory**
+
+A ladies-only session for women of all abilities.
 
 #### Friday — Coaching & development
 
@@ -297,6 +305,9 @@ The Ladies' page should give enough reassurance to encourage the visitor to cont
 │ [ I'D LIKE TO TRY ]          │
 ├──────────────────────────────┤
 │ LADIES' SESSIONS             │
+│ Tuesday 20:30                │
+│ Ladies only                  │
+│                              │
 │ Friday 20:00                 │
 │ Coaching & development       │
 │                              │

@@ -155,6 +155,14 @@ Lisburn, BT28 1LP
 
 Suitable for players of all abilities.
 
+### Tuesday — Ladies only
+
+**20:30–21:30**  
+**Football Factory**  
+162 Moira Road, Lisburn, BT28 1JA
+
+A ladies-only session for women of all abilities.
+
 ### Wednesday — Gentle / social
 
 **11:00–12:00**  

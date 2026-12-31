@@ -41,6 +41,29 @@ function hwfcConductSend(string $email, string $token): void
     }
 }
 
+/** Correct uniformly cased names without discarding intentional mixed casing. */
+function hwfcConductName(string $value): string
+{
+    $name = trim($value);
+    if (function_exists('mb_convert_case')) {
+        $lower = mb_strtolower($name, 'UTF-8');
+        $upper = mb_strtoupper($name, 'UTF-8');
+        if ($name !== $lower && $name !== $upper) {
+            return $name;
+        }
+        return mb_convert_case($lower, MB_CASE_TITLE, 'UTF-8');
+    }
+
+    // Without mbstring, do not corrupt non-ASCII names.
+    if (preg_match('/[^\x00-\x7F]/', $name)) {
+        return $name;
+    }
+    if ($name !== strtolower($name) && $name !== strtoupper($name)) {
+        return $name;
+    }
+    return ucwords(strtolower($name), " -'\t\r\n");
+}
+
 function hwfcConductRequest(PDO $db, array $input, string $ip): void
 {
     hwfcConductSchema($db);
@@ -57,7 +80,7 @@ function hwfcConductRequest(PDO $db, array $input, string $ip): void
         }
         $token = bin2hex(random_bytes(32));
         $stmt = $db->prepare('INSERT INTO conduct_declarations (token_hash, first_name, last_name, email, membership_id, policy_version, requested_at, expires_at, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
-        $stmt->execute([hash('sha256', $token), trim($input['firstName']), trim($input['lastName']), $email, strtoupper(trim($input['membershipId'] ?? '')), HWFC_CONDUCT_VERSION, $now, $now + 1800, $ipHash]);
+        $stmt->execute([hash('sha256', $token), hwfcConductName($input['firstName']), hwfcConductName($input['lastName']), $email, strtoupper(trim($input['membershipId'] ?? '')), HWFC_CONDUCT_VERSION, $now, $now + 1800, $ipHash]);
         $db->exec('COMMIT');
     } catch (Throwable $e) {
         $db->exec('ROLLBACK');
@@ -109,7 +132,7 @@ function hwfcConductConfirm(PDO $db, string $token): bool
             $uuid = bin2hex(random_bytes(16));
             $insert = $db->prepare("INSERT INTO membership_applications (application_uuid, first_name, last_name, email, date_of_birth, address, postcode, phone, preferred_contact, emergency_name, emergency_relationship, emergency_phone, privacy_version, submitted_at, updated_at, status, admin_notes)
                 VALUES (?, ?, ?, ?, '', '', '', '', '', '', '', '', ?, ?, ?, 'Pending', ?)");
-            $insert->execute([$uuid, $d['first_name'], $d['last_name'], $d['email'], hwfcPrivacyVersion(), $now, $now, 'Created from verified Code of Conduct declaration. Membership details, health information and photography preferences have not been supplied.']);
+            $insert->execute([$uuid, hwfcConductName($d['first_name']), hwfcConductName($d['last_name']), $d['email'], hwfcPrivacyVersion(), $now, $now, 'Created from verified Code of Conduct declaration. Membership details, health information and photography preferences have not been supplied.']);
             hwfcAudit($db, $uuid, 'conduct_pending_member_created', ['source' => 'verified declaration']);
             $state = 'recorded';
         }

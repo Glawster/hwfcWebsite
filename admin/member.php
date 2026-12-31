@@ -121,6 +121,22 @@ try {
 
     $returningMatches = $application && $application['status'] === 'Pending' ? hwfcMemberReturningMatchesFind($db, $uuid) : [];
 
+    $acceptanceSince = '';
+    $acceptanceStart = '';
+    $existingApplication = false;
+    if ($application && $application['status'] === 'Pending') {
+        $source = $db->prepare("SELECT 1 FROM membership_audit WHERE application_uuid = ? AND event_type IN ('member_imported', 'conduct_pending_member_created') LIMIT 1");
+        $source->execute([$uuid]);
+        $existingApplication = $source->fetchColumn() !== false;
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/London')))->format('Y-m-d');
+        $acceptanceStart = (string) ($application['membershipStartDate'] ?? '');
+        $acceptanceSince = (string) ($application['memberSinceDate'] ?? '');
+        if (!$existingApplication && $acceptanceStart === '' && $acceptanceSince === '') {
+            $acceptanceStart = $today;
+            $acceptanceSince = $today;
+        }
+    }
+
     $auditHistory = [];
     if ($activeTab === 'history') {
         $auditStmt = $db->prepare('SELECT event_type, event_at, details FROM membership_audit WHERE application_uuid = :uuid ORDER BY event_at DESC, id DESC');
@@ -189,13 +205,36 @@ function memberTabUrl(string $uuid, string $tab): string
                 <section class="adminActionPanel" aria-labelledby="applicationActionsHeading">
                     <h2 id="applicationActionsHeading">Application Actions</h2>
                     <p>Accepting assigns the next available HWFC Membership ID. Rejecting records the application as rejected and does not issue a Membership ID.</p>
-                    <div class="adminActionRow">
-                        <form method="post" action="/admin/applicationStatus.php">
-                            <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
-                            <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
-                            <input type="hidden" name="action" value="accept">
-                            <button class="button buttonPrimary" type="submit">Accept Application</button>
-                        </form>
+                    <form method="post" action="/admin/applicationStatus.php" class="adminMembershipForm">
+                        <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
+                        <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">
+                        <input type="hidden" name="action" value="accept">
+                        <div class="adminFormGrid">
+                            <label>Member Since
+                                <input type="date" name="memberSinceDate" value="<?= adminEsc($acceptanceSince) ?>">
+                            </label>
+                            <label>Membership Start Date
+                                <input type="date" name="membershipStartDate" value="<?= adminEsc($acceptanceStart) ?>">
+                            </label>
+                            <div>
+                                <strong>Expiry Date</strong>
+                                <p>Calculated on acceptance.</p>
+                            </div>
+                            <div>
+                                <strong>Membership Status</strong>
+                                <p>Active, or Lapsed if the membership has expired.</p>
+                            </div>
+                        </div>
+                        <p class="adminHelp">
+                            Confirm the actual membership dates before accepting. Member Since is when
+                            the member first joined; the start date is the latest annual subscription.
+                            Expiry is one year after the start date, less a day. A blank Member Since
+                            defaults to the start date. Leave unknown dates blank; acceptance does not
+                            confirm payment. With no start date, automatic lapsing is unavailable.
+                        </p>
+                        <button class="button buttonPrimary" type="submit">Accept Application</button>
+                    </form>
+                    <div class="adminActionRow adminSectionAction">
                         <form method="post" action="/admin/applicationStatus.php">
                             <input type="hidden" name="csrf" value="<?= adminEsc($_SESSION['admin_csrf']) ?>">
                             <input type="hidden" name="id" value="<?= adminEsc($uuid) ?>">

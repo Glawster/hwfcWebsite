@@ -241,6 +241,7 @@ These competition categories are not the normal eligibility rules for weekly clu
 | Day | Time | Venue | Public description |
 | --- | --- | --- | --- |
 | Tuesday | 10:30–11:30 | Lisburn Leisure Centre | **All abilities** — suitable for players of all abilities. |
+| Tuesday | 20:30–21:30 | Football Factory | **Ladies only** — a ladies-only session for women of all abilities. |
 | Wednesday | 11:00–12:00 | Football Factory | **Gentle / social** — best for new players, returning players or anyone looking for a gentler session. |
 | Thursday | 20:00–21:00 | Lisburn Leisure Centre | **Competitive** — for players looking for a more competitive game. |
 | Friday | 20:00–21:00 | Football Factory | **Ladies' coaching & development** — a Ladies' session focused on coaching and development. |
