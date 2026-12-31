@@ -34,7 +34,14 @@ $activeNav = 'ladies';
             <div class="shell">
                 <p class="eyebrow">Weekly football</p>
                 <h2>Ladies' sessions</h2>
-                <div class="contentGrid">
+                <div class="sessionGrid">
+                    <article class="sessionCard">
+                        <p class="sessionDay">Tuesday</p>
+                        <h3>Ladies only</h3>
+                        <p class="sessionTime">20:30–21:30</p>
+                        <p class="sessionMeta">Football Factory</p>
+                        <p>A ladies-only session for women of all abilities.</p>
+                    </article>
                     <article class="sessionCard">
                         <p class="sessionDay">Friday</p>
                         <h3>Coaching &amp; development</h3>
